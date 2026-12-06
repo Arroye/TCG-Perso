@@ -1071,7 +1071,7 @@ function findCode(k,name){const n=norm(name);if(!n)return '';
  if(k==='pokemon'){const p=Object.values(PCDX).find(p=>norm(p.name)===n)||Object.values(PCDX).find(p=>p.ids.some(id=>norm(setInfo(id)?.name)===n));return p?.code||''}
  return (XS[k]?.sets||[]).find(x=>norm(x.name)===n||x.id===name)?.id||''}
 async function packNew(mode,pre){pre=pre||{};const k=pre.tcg||(mode==='wish'?WT:'')||'pokemon';
- SF={mode,tcg:k,code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,cur:pre.cur??'',tg:''}};
+ SF={mode,tcg:k,grp:'',code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,cur:pre.cur??'',tg:''}};
  if(k!=='pokemon')await xSets(k).catch(()=>{});SF.code=findCode(k,pre.ext||'');drawPackNew()}
 function extOptions(k,sel){
  if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
@@ -1080,18 +1080,22 @@ function extOptions(k,sel){
 const NOPACK=/^(PR|MEE$|MEP$|SVE$|SVP$)/;
 function packItems(k){
  if(k==='pokemon')return PCD.slice(0,12).flatMap(([g,,L])=>L.filter(([c,,ids])=>!NOPACK.test(c)).flatMap(([c,n])=>packImgs(k,c).map((u,i)=>({code:c,name:n,group:g,pick:i,img:u}))));
- return (XS[k]?.sets||[]).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:x.kind||'',pick:i,img:u})));
+ const G=x=>{const t=String(x||'').toUpperCase();return t==='BOOSTER'?'Boosters':t==='EXTRA BOOSTER'?'Extra boosters':t==='PREMIUM BOOSTER'?'Premium boosters':/DECK/.test(t)?'Decks':t?'Autres':''},O=['Boosters','Extra boosters','Premium boosters','Decks','Autres'];
+ return (XS[k]?.sets||[]).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:G(x.kind),pick:i,img:u}))).sort((a,b)=>O.indexOf(a.group)-O.indexOf(b.group));
 }
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
- const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,items=packItems(k);SF.items=items;
+ const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,all=packItems(k);
+ // d'abord la série, puis seulement les boosters de cette série
+ const groups=[...new Set(all.map(it=>it.group).filter(Boolean))];
+ if(!groups.includes(SF.grp))SF.grp=all.find(it=>it.code===SF.code)?.group||groups[0]||'';
+ const items=groups.length>1?all.filter(it=>it.group===SF.grp):all;SF.items=items;
  let cur=items.findIndex(it=>it.code===SF.code&&it.pick===SF.pick);if(cur<0)cur=Math.max(0,items.findIndex(it=>it.code===SF.code));
  if(items.length){SF.code=items[cur].code;SF.pick=items[cur].pick}
  const num=(n,l,val,ph,req)=>`<label>${l}<input name="${n}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(val??'')}" placeholder="${ph||''}" ${req?'required':''}></label>`;
- const groups=k==='pokemon'?[...new Set(items.map(it=>it.group))]:[];
  sheet(`<h2>${w?'Booster souhaité':'Ajouter un booster'}</h2>
  <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${EMB[t]}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
- ${items.length?`${groups.length?`<div class="pkgr" id="pkgr">${groups.map(g=>`<button type="button" class="chip" data-pkg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
+ ${items.length?`${groups.length>1?`<span class="lab" style="margin-bottom:-6px">${k==='pokemon'?'Série':'Type'}</span><div class="pkgr" id="pkgr">${groups.map(g=>`<button type="button" class="chip${g===SF.grp?' on':''}" data-pkg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
   <div class="pkname"><b id="pkn"></b><small id="pkg"></small></div>
   <div class="pkcar" id="pkcar">${items.map((it,i)=>`<button type="button" class="pkc2" data-pki="${i}" aria-label="${esc(it.name)}">${it.img?`<img alt="" loading="lazy" src="${esc(it.img)}">`:packArt({tcg:k,ext:it.name,sid:it.code})}</button>`).join('')}</div>
   <p class="note" style="margin:0;text-align:center">Fais défiler les boosters : celui du centre est sélectionné.</p>`
@@ -1102,9 +1106,9 @@ function drawPackNew(){
   <div class="row full"><button class="btn" type="submit">${w?'Ajouter aux souhaits':'Ajouter ce booster'}</button></div></form>`);
  const car=$('#pkcar');if(!car)return;
  const label=i=>{const it=items[i];if(!it)return;SF.code=it.code;SF.pick=it.pick;
-  $('#pkn').textContent=it.name+(packImgs(k,it.code).length>1?` · visuel ${it.pick+1}`:'');$('#pkg').textContent=it.group;
-  car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on');
-  const gb=$('#pkgr');if(gb){gb.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pkg===it.group));gb.querySelector('.chip.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}};
+  $('#pkn').textContent=it.name+(packImgs(k,it.code).length>1?` · visuel ${it.pick+1}`:'');$('#pkg').textContent=items.length>1?`${i+1} / ${items.length}`:'';
+  car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on')};
+ const gb=$('#pkgr'),gc=gb?.querySelector('.chip.on');if(gb&&gc)gb.scrollLeft=gc.offsetLeft-gb.offsetLeft-(gb.clientWidth-gc.offsetWidth)/2;
  const center=()=>{const r=car.getBoundingClientRect(),mid=r.left+r.width/2;let best=0,bd=1e9;[...car.children].forEach((b,i)=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-mid);if(d<bd){bd=d;best=i}});return best};
  let raf=0;car.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>label(center()))},{passive:true});
  car.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();car.scrollBy({left:e.deltaY>0?126:-126,behavior:'smooth'})}},{passive:false});
@@ -1271,9 +1275,9 @@ document.addEventListener('click',ev=>{
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
- if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.code='';SF.pick=0;SF.vals.qty=SF.vals.qty||1;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
+ if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.grp='';SF.code='';SF.pick=0;SF.vals.qty=SF.vals.qty||1;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
  if(el.dataset.pki&&SF){SF.goTo?.(+el.dataset.pki,true);return}
- if(el.dataset.pkg&&SF){const i=SF.items.findIndex(it=>it.group===el.dataset.pkg);if(i>=0)SF.goTo?.(i,true);return}
+ if(el.dataset.pkg&&SF){if(el.dataset.pkg!==SF.grp){SF.grp=el.dataset.pkg;SF.code='';SF.pick=0;drawPackNew()}return}
  if(el.dataset.bt!=null&&route==='boosters'){BT=el.dataset.bt;render();return}
  if(el.dataset.dt!=null&&route==='tableau'){DT=el.dataset.dt;render();return}
  if(el.dataset.st){ST=el.dataset.st;searchQ=$('#q')?.value||searchQ;render();return}
