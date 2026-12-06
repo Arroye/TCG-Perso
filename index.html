@@ -884,6 +884,16 @@ function packFx(s,msg,done){
  let end=false;const close=()=>{if(end)return;end=true;fx.classList.add('out');setTimeout(()=>fx.remove(),250);done()};
  fx.addEventListener('click',close);setTimeout(close,1900);
 }
+/* lots identiques (même TCG, même extension, même visuel) : un seul lot, quantités additionnées */
+const packKey=s=>s.pimg||(MYPACKS[s.tcg+':'+(PCDX[s.sid]||s.tcg!=='pokemon'?s.sid:findCode(s.tcg,s.ext))]||[])[0]||'';
+function dedupSealed(){let ch=false;const seen={};
+ for(const s of S.sealed.filter(x=>!x.del).sort((a,b)=>(b.curAt||'').localeCompare(a.curAt||'')||(a.u||0)-(b.u||0))){
+  const k=s.tcg+'|'+norm(s.ext)+'|'+packKey(s)+'|'+(s.img||'');const t=seen[k];
+  if(!t){seen[k]=s;continue}
+  t.qty+=s.qty;if(t.cur==null&&s.cur!=null){t.cur=s.cur;t.curAt=s.curAt}if(!t.sid&&s.sid)t.sid=s.sid;
+  t.ph=(t.ph||[]).concat(s.ph||[]).sort((a,b)=>a[0].localeCompare(b[0])).filter((p,i,a)=>!i||a[i-1][0]!==p[0]);
+  t.u=Date.now();s.del=true;s.u=Date.now();ch=true}
+ return ch}
 function setCur(s,cur){s.cur=cur;s.curAt=ymd();if(cur!=null)s.ph=addHist(s.ph,cur)}
 function sealForm(s,pre){
  pre=pre||{};const tcg=s?.tcg||pre.tcg||'pokemon',ext=s?.ext||pre.ext||'';
@@ -1164,7 +1174,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  async sync(){
   if(!this.cid()){go('reglages');toast('Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
-  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks);S=merge(S,remote);LS.set('ctcg-state',S)}
+  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
    await this.push();S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
   }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
@@ -1256,7 +1266,7 @@ document.addEventListener('submit',ev=>{
  else if(f.id==='packf'&&SF){const k=SF.tcg,code=SF.code,name=code?extName(k,code):($('#sfname')?.value||'').trim();if(!name){toast('Choisis une extension.');return}
   const imgs=code?packImgs(k,code):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
   if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}
-  else{const q=Math.max(1,parseInt(d.qty)||1),c2=fl(d.cur),same=S.sealed.find(x=>!x.del&&x.tcg===k&&(x.sid||'')===(code||'')&&x.ext===name&&(x.pimg||'')===pimg);
+  else{const q=Math.max(1,parseInt(d.qty)||1),c2=fl(d.cur),same=S.sealed.find(x=>!x.del&&x.tcg===k&&norm(x.ext)===norm(name)&&packKey(x)===packKey({tcg:k,ext:name,sid:code,pimg})&&!x.img);
    if(same){same.qty+=q;if(c2!=null)setCur(same,c2);same.u=Date.now()}
    else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:q,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n)}
    const wp=SF.wp&&S.wpacks.find(x=>x.id===SF.wp);if(wp){wp.del=true;wp.u=Date.now()}toast('Booster ajouté.')}
@@ -1277,6 +1287,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 Drive.show(Drive.cid()?'need':'off');
 if(Drive.cid())Drive.sync();
+if(dedupSealed())save();
 if(!SERIES)loadSeries().catch(()=>{});
 if(Object.keys(S.cards).some(id=>id.startsWith('onepiece:')))xImgs('onepiece').then(()=>{if(route==='souhaits'||route==='tableau')render()});
 render();
