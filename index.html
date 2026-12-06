@@ -691,7 +691,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null?` <small>${eur(p)}</small>`:''}</span><span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span></div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${img?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(imgU(img,'high'))}"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${img?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(imgU(img,'high'))}" onerror="this.parentNode.outerHTML='<div class=nm>Pas d’image</div>'"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>

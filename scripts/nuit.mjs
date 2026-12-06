@@ -90,7 +90,7 @@ async function riftbound() {
         const j = await getJSON(url);
         listOf(j).forEach(c => cards.push(rhCard(c, code)));
         url = j.has_more && j.next_page ? new URL(j.next_page, RH).href : null;
-        await sleep(150);
+        await sleep(300);
       }
     } catch (e) { if (!/404/.test(e.message)) log('  ! Riftbound', code, e.message); }
     if (!cards.length) continue;
@@ -112,12 +112,13 @@ function pwPrice(cm, foil) {
   const p = P.find(x => foil ? /foil|holo/i.test(x.variant_type || '') : !/foil|holo/i.test(x.variant_type || '')) || P[0];
   return p ? first(p.trend, p.avg, p.avg7, p.avg30, p.low) : null;
 }
-async function onepiece(S, budget = 80) {
+let PW_LEFT = 90; // PokéWallet gratuit : 100 requêtes par heure, on en garde une marge
+async function onepiece(S) {
   if (!PW_KEY) { report.push('One Piece : ignoré (secret POKEWALLET_KEY absent)'); return; }
   const H = { 'X-API-Key': PW_KEY };
   const dir = path.join(ROOT, 'onepiece');
   const prev = await readJSON(path.join(dir, 'sets.json'), { sets: [] });
-  const raw = listOf(await getJSON(PW + '/sets', H)); budget--;
+  const raw = listOf(await getJSON(PW + '/sets', H)); PW_LEFT--;
   const sets = raw.filter(s => !s.language || /^en/i.test(s.language)).map(s => ({
     id: String(s.set_code || s.set_id || s.group_id), name: s.name, date: s.release_date || '', total: s.card_count || s.total || 0, sealed: s.sealed_count || 0
   })).filter(s => s.id);
@@ -127,15 +128,18 @@ async function onepiece(S, budget = 80) {
   for (const [id, e] of Object.entries(S?.cards || {})) if (id.startsWith('onepiece:')) mine.add(e.set);
   for (const s of S?.sealed || []) if (s.tcg === 'onepiece' && !s.del) { const m = sets.find(x => norm(x.name) === norm(s.ext) || norm(s.ext).includes(norm(x.id))); if (m) mine.add(m.id); }
   const order = sets.slice().sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || String(old[a.id]?.updated || '').localeCompare(String(old[b.id]?.updated || '')));
+  // les listes changent peu : une extension est relue au plus une fois par semaine (chaque jour pour les tiennes),
+  // et on laisse au moins 45 requêtes pour les prix de tes cartes
+  const age = id => old[id]?.updated ? (Date.now() - Date.parse(old[id].updated)) / 864e5 : 999;
   let done = 0;
   for (const s of order) {
-    if (budget <= 0) break;
+    if (PW_LEFT <= 45) break;
+    if (age(s.id) < (mine.has(s.id) ? 1 : 7)) continue;
     const cards = [], sealed = [];
     try {
-      for (let page = 1; page <= 5 && budget > 0; page++) {
-        const j = await getJSON(`${PW}/sets/${encodeURIComponent(s.id)}?page=${page}&limit=200`, H); budget--;
+      for (let page = 1; page <= 5 && PW_LEFT > 45; page++) {
+        const j = await getJSON(`${PW}/sets/${encodeURIComponent(s.id)}?page=${page}&limit=200`, H); PW_LEFT--;
         const L = listOf(j);
-        if (process.env.DEBUG_OP && !globalThis.__dbg) { globalThis.__dbg = 1; log('EXEMPLE ONE PIECE ' + JSON.stringify({ keys: Object.keys(j), card: L.find(c => (c.card_info || c).product_type !== 'sealed'), sealed: L.find(c => (c.card_info || c).product_type === 'sealed') }).slice(0, 4000)); }
         for (const c of L) {
           const ci = c.card_info || c;
           if ((ci.product_type || c.product_type) === 'sealed') { sealed.push({ name: ci.name, pn: pwPrice(c.cardmarket, false) }); continue; }
@@ -154,10 +158,11 @@ async function onepiece(S, budget = 80) {
     old[s.id] = { ...s, total: cards.length || s.total, art: art?.img || '', updated: ymd() };
     done++;
   }
+  report.push(`One Piece : ${done} extensions relues`);
   const list = sets.map(s => old[s.id] ? { ...old[s.id], name: s.name, date: s.date } : null).filter(Boolean)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'PokéWallet', sets: list });
-  report.push(`One Piece : ${done} extensions actualisées (${list.length} disponibles)`);
+
 }
 
 /* ---------- prix de la collection ---------- */
@@ -194,6 +199,16 @@ async function prices(S) {
     files[f] ??= await readJSON(f, null);
     const c = files[f]?.cards?.find(x => x.id === id);
     if (!c) continue;
+    if (tcg === 'onepiece' && c.pn == null && PW_KEY && PW_LEFT > 2) {
+      // les listes gratuites n'ont pas de prix : on lit la fiche de la carte
+      try {
+        const d = await getJSON(`${PW}/cards/${encodeURIComponent(id.slice(9))}`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
+        const card = d.data && !Array.isArray(d.data) ? d.data : d;
+        if (process.env.DEBUG_OP && !globalThis.__dbg) { globalThis.__dbg = 1; log('EXEMPLE FICHE ONE PIECE ' + JSON.stringify(d).slice(0, 3000)); }
+        c.pn = pwPrice(card.cardmarket, false); c.pf = null;
+        await sleep(300);
+      } catch (x) { log('  ! prix One Piece', id, x.message); }
+    }
     Object.assign(e, { pn: c.pn, ph: c.pf ?? c.pn, pr: c.pn, pt: today });
     if (c.pn != null) S.hist.c[id] = addHist(S.hist.c[id], c.pn);
     okX++;
@@ -205,7 +220,14 @@ async function prices(S) {
     const m = sets.find(x => s.sid === x.id || norm(s.ext) === norm(x.name) || norm(s.ext).includes(norm(x.id)));
     if (!m) continue;
     const f = await readJSON(path.join(ROOT, 'onepiece', m.id + '.json'), null);
-    const pack = (f?.sealed || []).filter(p => p.pn != null && /booster pack|booster(?! box)/i.test(p.name) && !/box|case|display/i.test(p.name))[0];
+    let pack = (f?.sealed || []).filter(p => p.pn != null && /booster/i.test(p.name) && !/box|case|display/i.test(p.name))[0];
+    if (!pack && PW_KEY && PW_LEFT > 3) try {
+      const j = await getJSON(`${PW}/search?q=${encodeURIComponent(m.name + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
+      const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
+      let pn = hit ? pwPrice(hit.cardmarket, false) : null;
+      if (hit && pn == null) { const d = await getJSON(`${PW}/cards/${encodeURIComponent(hit.id)}`, { 'X-API-Key': PW_KEY }); PW_LEFT--; pn = pwPrice((d.data && !Array.isArray(d.data) ? d.data : d).cardmarket, false); }
+      if (pn != null) pack = { name: (hit.card_info || hit).name, pn };
+    } catch (x) { log('  ! booster One Piece', s.ext, x.message); }
     if (!pack) continue;
     s.cur = pack.pn; s.curAt = today; s.ph = addHist(s.ph, pack.pn); s.auto = 'Cardmarket'; s.u = Date.now(); okB++;
   }
