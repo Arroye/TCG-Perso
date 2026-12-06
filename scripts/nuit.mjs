@@ -178,7 +178,7 @@ async function naruto(owned) {
       cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r) });
     }
     if (!cards.length) continue;
-    cards.sort((a, b) => (a.lid.startsWith('M') - b.lid.startsWith('M')) || (a._o - b._o) || a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
+    cards.sort((a, b) => (a.lid.startsWith('M') - b.lid.startsWith('M')) || (parseInt(a.lid) || 0) - (parseInt(b.lid) || 0) || (a._o - b._o) || a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
     cards.forEach(c => delete c._o);
     // fiches déjà possédées dont l'identifiant n'existe plus : on les garde telles quelles
     const ids = new Set(cards.map(c => c.id));
