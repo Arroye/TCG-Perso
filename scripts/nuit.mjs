@@ -203,6 +203,53 @@ async function opImage(card, pid) {
   return null;
 }
 
+
+/* ---------- prochaines sorties (Pokémon, One Piece, Riftbound) ---------- */
+const MOIS = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
+async function releases() {
+  const today = ymd(), out = [];
+  // Pokémon : dernières extensions de TCGdex (français, sinon anglais)
+  try {
+    const fr = await getJSON('https://api.tcgdex.net/v2/fr/sets');
+    for (const x of fr.slice(-12)) {
+      const d = await getJSON('https://api.tcgdex.net/v2/fr/sets/' + encodeURIComponent(x.id)).catch(() => null);
+      if (d?.releaseDate && d.releaseDate >= today && d.serie?.id !== 'tcgp') out.push({ id: 'auto:pokemon:' + x.id, tcg: 'pokemon', name: d.name, date: d.releaseDate });
+    }
+    const en = await getJSON('https://api.tcgdex.net/v2/en/sets');
+    for (const x of en.slice(-12).filter(x => !fr.some(f => f.id === x.id))) {
+      const d = await getJSON('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(x.id)).catch(() => null);
+      if (d?.releaseDate && d.releaseDate >= today && d.serie?.id !== 'tcgp') out.push({ id: 'auto:pokemon:' + x.id, tcg: 'pokemon', name: d.name, date: d.releaseDate });
+    }
+  } catch (e) { log('  ! sorties Pokémon', e.message); }
+  // Riftbound : RiftHunt
+  try {
+    for (const x of listOf(await getJSON(RH + '/sets'))) {
+      const d = String(x.released_at || x.release_date || '').slice(0, 10);
+      if (d >= today) out.push({ id: 'auto:riftbound:' + (x.code || x.id), tcg: 'riftbound', name: x.name, date: d });
+    }
+  } catch (e) { log('  ! sorties Riftbound', e.message); }
+  // One Piece : pages produits du site officiel français
+  try {
+    const home = await getText(OPFR + '/products/');
+    const links = [...new Set([...home.matchAll(/href="([^"]*\/products\/((?:op|eb|prb|st|peb)\d+[^"/]*)\.html)"/gi)].map(m => new URL(m[1], OPFR + '/products/').href))];
+    for (const u of links.slice(0, 12)) {
+      const h = await getText(u).catch(() => '');
+      const m = /(\d{1,2})\s*(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\s*(\d{4})/i.exec(h.replace(/<[^>]+>/g, ' '));
+      if (!m) continue;
+      const date = `${m[3]}-${String(MOIS[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      const t = unhtml(/<title>([\s\S]*?)<\/title>/i.exec(h)?.[1] || '').split(/[｜|]/)[0].trim();
+      const code = /\[([^\]]+)\]/.exec(t)?.[1] || u.split('/').pop().replace('.html', '').toUpperCase();
+      const nm = t.replace(/\s*\[[^\]]+\]\s*/, '').replace(/^(BOOSTER|EXTRA BOOSTER|PREMIUM BOOSTER|DECK [^-]*)\s*-?\s*/i, '').replace(/^-|-$/g, '').trim();
+      const pretty = nm === nm.toUpperCase() ? nm.toLowerCase().replace(/(^|[\s'(/-])(\p{L})/gu, (a, p, l) => p + l.toUpperCase()) : nm;
+      if (date >= today) out.push({ id: 'auto:onepiece:' + code, tcg: 'onepiece', name: `${code} « ${pretty || code} »`, date });
+      await sleep(500);
+    }
+  } catch (e) { log('  ! sorties One Piece', e.message); }
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  await writeJSON(path.join(ROOT, 'releases.json'), { updated: ymd(), list: out });
+  report.push(`Sorties à venir : ${out.length} (${out.map(r => r.tcg).join(', ') || 'aucune'})`);
+}
+
 /* ---------- prix de la collection ---------- */
 function addHist(arr, v) { if (v == null) return arr || []; arr = arr || []; const t = ymd(), l = arr[arr.length - 1]; if (l && l[0] === t) l[1] = v; else arr.push([t, v]); if (arr.length > 400) arr.splice(0, arr.length - 400); return arr; }
 const qty = e => e ? (e.n || 0) + (e.h || 0) + (e.r || 0) : 0;
@@ -278,6 +325,14 @@ async function prices(S) {
   if (cv > 0) S.hist.cv = addHist(S.hist.cv, r(cv));
   if (sc > 0) S.hist.sv = addHist(S.hist.sv, r(sc));
   if (cv + sc > 0) S.hist.total = addHist(S.hist.total, r(cv + sc));
+  S.hist.t = S.hist.t || {};
+  for (const k of ['pokemon', 'onepiece', 'naruto', 'riftbound']) {
+    let c = 0, b = 0;
+    for (const [id, e] of Object.entries(S.cards || {})) if (qty(e) > 0 && (e.tcg || (id.includes(':') ? id.split(':')[0] : 'pokemon')) === k) c += val(e);
+    for (const s of (S.sealed || []).filter(s => !s.del && s.tcg === k)) b += s.qty * (s.cur ?? 0);
+    const h = S.hist.t[k] || (S.hist.t[k] = { cv: [], sv: [] });
+    if (c > 0) h.cv = addHist(h.cv, r(c)); if (b > 0) h.sv = addHist(h.sv, r(b));
+  }
   S.night = { at: new Date().toISOString(), cards: okP + okX, packs: okB };
   report.push(`Images One Piece : ${okI} nouvelle${okI > 1 ? 's' : ''}`);
   report.push(`Prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`);
@@ -289,6 +344,7 @@ const skip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const g = await loadGist().catch(e => { log('! gist :', e.message); return null; });
 if (!g) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : 'Prix : ignorés (secret GIST_TOKEN absent)');
 if (only === 'all' || only === 'data') {
+  await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
 }
@@ -302,6 +358,8 @@ if (g && (only === 'all' || only === 'prices')) {
   const mh = (p, q) => { const m = {}; for (const [d, v] of [...(p || []), ...(q || [])]) m[d] = v; return Object.entries(m).sort((x, y) => x[0].localeCompare(y[0])); };
   cur.hist = cur.hist || {}; cur.hist.c = cur.hist.c || {};
   for (const k of ['total', 'cv', 'sv']) cur.hist[k] = mh(cur.hist[k], g.S.hist[k]);
+  cur.hist.t = cur.hist.t || {};
+  for (const [k, h] of Object.entries(g.S.hist.t || {})) cur.hist.t[k] = { cv: mh(cur.hist.t[k]?.cv, h.cv), sv: mh(cur.hist.t[k]?.sv, h.sv) };
   for (const id of Object.keys(g.S.hist.c)) cur.hist.c[id] = mh(cur.hist.c[id], g.S.hist.c[id]);
   cur.night = g.S.night;
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });

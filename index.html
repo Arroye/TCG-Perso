@@ -277,6 +277,8 @@ main{flex:1;min-height:0;position:relative}
 .cfx .ring{width:120px;height:120px;border-radius:50%;border:6px solid var(--orange);display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--green);animation:pop .5s cubic-bezier(.2,.8,.3,1.4)}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 .cfx.out{opacity:0;transition:opacity .25s}
+.qbar{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:7px 12px;border-radius:10px;background:#fbece6;color:var(--orange);font-size:13px}.qbar svg{width:18px;height:18px;flex:none}.qbar b{color:var(--orange)}
+.toast button{margin-left:10px;background:none;border:0;color:var(--gold);font-weight:800;font-size:14px;text-decoration:underline;cursor:pointer}
 .pickbar{flex:none;display:flex;align-items:center;gap:10px}
 .fl{display:grid;gap:6px}
 .kp4{grid-template-columns:repeat(4,1fr);gap:6px}.kp4>div{padding:7px 8px}.kp4 span{font-size:11px}.kp4 b{font-size:14px;white-space:nowrap}
@@ -343,7 +345,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 function cacheSet(k,v){if(LS.set(k,v))return;try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')&&x!==k).forEach(x=>localStorage.removeItem(x))}catch(e){}LS.set(k,v)}
-let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+let toastT,toastFn=null;function toast(m,act,fn){const t=$('#toast');t.innerHTML=esc(m)+(act?` <button type="button" id="toastb">${esc(act)}</button>`:'');toastFn=fn||null;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;toastFn=null},act?4000:2400)}
 /* images manquantes en français : on prend celles de la version anglaise de la même extension */
 async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return 0;const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n}
 async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -367,6 +369,7 @@ const I={
  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
  heartF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
 };
 const TCG={pokemon:{n:'Pokémon'},onepiece:{n:'One Piece'},naruto:{n:'Naruto Mythos'},riftbound:{n:'Riftbound'}};
@@ -410,9 +413,11 @@ const DEFAULT_REL=[
  {id:'r3',tcg:'naruto',name:'Chapitre 3 – Akatsuki Tōrai',date:'2027-01-29',u:1},
  {id:'r4',tcg:'onepiece',name:'OP-19 « Come In, World »',date:'2027-03-05',u:1},
  {id:'r5',tcg:'riftbound',name:'The Reckoning',date:'2027-04-30',u:1}];
-const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[]});
+const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{}});
 let S=Object.assign(blank(),LS.get('ctcg-state',{}));
-S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.logos=S.logos||{};S.wpacks=S.wpacks||[];
+S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.logos=S.logos||{};S.wpacks=S.wpacks||[];S.photos=S.photos||{};
+/* photo prise par Adrien : prioritaire sur l'image de la base */
+const cImg=(id,img,q)=>S.photos?.[id]?.d||imgU(img,q);
 function save(silent){S.updated=Date.now();if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
 const qty=e=>e?(e.n||0)+(e.h||0)+(e.r||0):0;
 const val=e=>e?(e.n||0)*(e.pn||0)+(e.h||0)*(e.ph||e.pn||0)+(e.r||0)*(e.pr||e.pn||0):0;
@@ -421,7 +426,8 @@ const wpHit=p=>!!(p&&!p.del&&p.tg!=null&&p.cur!=null&&p.cur<=p.tg);
 const owned=()=>Object.entries(S.cards).filter(([,e])=>qty(e)>0);
 function addHist(arr,v){if(v==null||isNaN(v))return arr;arr=arr||[];const t=ymd();const l=arr[arr.length-1];if(l&&l[0]===t)l[1]=v;else arr.push([t,v]);if(arr.length>400)arr.splice(0,arr.length-400);return arr}
 function recordTotals(T){const r=x=>Math.round(x*100)/100;
- if(T.cv+T.sc>0)S.hist.total=addHist(S.hist.total,r(T.cv+T.sc));if(T.cv>0)S.hist.cv=addHist(S.hist.cv,r(T.cv));if(T.sc>0)S.hist.sv=addHist(S.hist.sv,r(T.sc));save(true)}
+ if(T.cv+T.sc>0)S.hist.total=addHist(S.hist.total,r(T.cv+T.sc));if(T.cv>0)S.hist.cv=addHist(S.hist.cv,r(T.cv));if(T.sc>0)S.hist.sv=addHist(S.hist.sv,r(T.sc));
+ S.hist.t=S.hist.t||{};for(const k of Object.keys(TCG)){const x=totals(k),h=S.hist.t[k]||(S.hist.t[k]={cv:[],sv:[]});if(x.cv>0)h.cv=addHist(h.cv,r(x.cv));if(x.sc>0)h.sv=addHist(h.sv,r(x.sc))}save(true)}
 const hue=x=>{let h=0;for(const c of String(x))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
 const TCGH={onepiece:3,naruto:2,riftbound:1};
 const PCOL=['#2A4343','#416B66','#646756','#D35E36','#8a6a2e','#5b6f5e'];
@@ -454,9 +460,9 @@ function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));
  const mine=!s.img&&!s.pimg&&typeof MYPACKS!=='undefined'?(MYPACKS[s.tcg+':'+(PCDX[s.sid]||s.tcg!=='pokemon'?s.sid:findCode(s.tcg,s.ext))]||[])[0]:'';
  if(s.img||s.pimg||mine)return `<span class="pack photo"><img alt="" src="${esc(s.img||s.pimg||mine)}"></span>`;
  return `<span class="pack" style="--pc:${PCOL[h%PCOL.length]}"><span class="crimp"></span><span class="pbody"><span class="plogo">${x?.logo?logoImg(x.logo,s.ext):`<span>${esc(s.ext)}</span>`}</span></span><span class="crimp"></span></span>`}
-function totals(){
- const o=owned();let cv=0,n=0;for(const[,e]of o){cv+=val(e);n+=qty(e)}
- let sc=0,sq=0,sn=0;for(const s of S.sealed.filter(x=>!x.del)){sc+=s.qty*(s.cur??0);sq+=s.qty;if(s.cur==null)sn+=s.qty}
+function totals(k){
+ const o=owned().filter(([id,e])=>!k||tcgOf(id,e)===k);let cv=0,n=0;for(const[,e]of o){cv+=val(e);n+=qty(e)}
+ let sc=0,sq=0,sn=0;for(const s of S.sealed.filter(x=>!x.del&&(!k||x.tcg===k))){sc+=s.qty*(s.cur??0);sq+=s.qty;if(s.cur==null)sn+=s.qty}
  return{cv,n,u:o.length,sc,sq,sn};
 }
 
@@ -575,7 +581,13 @@ function render(){
 const TB={search:`<button class="ib" data-go="recherche" aria-label="Rechercher">${I.search}</button>`};
 
 /* ---------- accueil ---------- */
-function nextRel(){const today=ymd(),m={};for(const r of S.releases.filter(r=>!r.del&&r.date>=today).sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
+/* sorties : celles saisies par Adrien + celles relevées chaque nuit (data/releases.json) */
+let AUTOREL=LS.get('ctcg-rel',null);
+async function loadRel(){if(AUTOREL&&Date.now()-AUTOREL.t<6*36e5)return;try{const d=await xget('releases.json');AUTOREL={t:Date.now(),list:d.list||[]};LS.set('ctcg-rel',AUTOREL);if(route==='accueil'||route==='journal')render()}catch(e){}}
+function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map(r=>r.id)),mine=S.releases.filter(r=>!r.del),key=r=>r.tcg+'|'+norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18);
+ const seen=new Set(mine.map(key)),auto=(AUTOREL?.list||[]).filter(r=>!gone.has(r.id)&&!seen.has(key(r)));
+ return mine.concat(auto).filter(r=>r.date>=today)}
+function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){
  title('Classeur TCG');const T=totals();recordTotals(T);
@@ -644,43 +656,69 @@ async function vSerie(id){
 }
 
 /* ---------- recherche ---------- */
-let searchQ='',searchT,searchSeq=0,SRES=[];
+let searchQ='',searchT,searchSeq=0,SRES=[],ST='pokemon';
+const XIDX={};
+/* index d'un TCG à listes locales : toutes ses extensions chargées une fois */
+async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const all=[];
+ await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name})});
+ return XIDX[k]=all}
 function vSearch(){
  title('Recherche');
- app.innerHTML=`<div class="view"><input class="sel" id="q" type="search" placeholder="Extension ou carte (ex. Pikachu)" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc">${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+  <input class="sel" id="q" type="search" placeholder="${ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
  const q=$('#q');if(!searchQ)q.focus();runSearch();
 }
 async function runSearch(){
  const q=searchQ.trim(),sx=$('#sx'),sr=$('#sr');if(!sx)return;
+ const my=++searchSeq,opt={mode:'card',ratio:88/63,extra:18,gap:6,empty:'Aucune carte trouvée.'};
+ if(ST!=='pokemon'){
+  const sets=q.length>=2?(XS[ST]?.sets||[]).filter(x=>norm(x.name).includes(norm(q))||norm(x.id).includes(norm(q))).slice(0,12):[];
+  sx.innerHTML=sets.map(x=>`<button class="chip" data-go="x-${ST}-${esc(encodeURIComponent(x.id))}">${esc(x.name)}</button>`).join('');sx.hidden=!sets.length;
+  if(q.length<2){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 2 lettres ou un numéro.</p>';return}
+  sr.innerHTML='<p class="empty">Recherche…</p>';
+  try{const all=await xIndex(ST);if(my!==searchSeq||!$('#sr'))return;const nq=norm(q);
+   SRES=all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,300);PAGE.search=0;
+   pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)}
+  catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Listes de cartes injoignables pour le moment.</p>'}
+  return}
  if(!SERIES)try{await loadSeries()}catch(e){}
  const sets=q.length>=2?Object.values(PCDX).filter(p=>norm(p.name).includes(norm(q))).slice(0,12):[];
  sx.innerHTML=sets.map(p=>`<button class="chip" data-go="ext-${esc(encodeURIComponent(p.code))}">${esc(p.name)}</button>`).join('');
  sx.hidden=!sets.length;
  if(q.length<3){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 3 lettres.</p>';return}
  sr.innerHTML='<p class="empty">Recherche…</p>';
- const my=++searchSeq;
  try{const r=await api('/cards?name='+encodeURIComponent(q));if(my!==searchSeq||!$('#sr'))return;
   SRES=r.map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''}));PAGE.search=0;
-  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6,empty:'Aucune carte trouvée.'});
+  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt);
  }catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Recherche impossible pour le moment.</p>'}
 }
 
 /* ---------- classeur d'une extension ---------- */
 let F={show:'all',promo:false,rar:'',cat:'',sort:'num'},CUR=null,VIEW=[];
+/* saisie rapide : un toucher sur une carte = +1, un appui long = sa fiche */
+let QUICK=LS.get('ctcg-quick',false);
+const setTools=()=>`<button class="ib${QUICK?' on':''}" id="qbtn" data-act="quick" aria-pressed="${QUICK}" aria-label="Saisie rapide">${I.bolt}</button><button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`;
+function quickBar(){const b=$('#qbar');if(b)b.hidden=!QUICK}
+function quickAdd(c){
+ const t=DET[c.id],e=entry(c),was=full(),k=t?.has&&!t.has.n?(t.has.h?'h':'r'):'n';
+ e[k]=(e[k]||0)+1;e.u=Date.now();if(t)snap(t);save();if(PAGER)PAGER.draw();setHead();
+ toast(`${c.name} : ${qty(e)}`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x[k]=Math.max(0,(x[k]||0)-1);x.u=Date.now();if(!qty(x)&&!x.w)delete S.cards[c.id];save();if(PAGER)PAGER.draw();setHead()});
+ if(!was&&full())setTimeout(completeFx,350);
+}
 function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
- return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${imgU(img,'low')?`<img loading="lazy" alt="" src="${esc(imgU(img,'low'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
  const P=PCDX[code],ids=P?P.ids:[code],key=code;
  if(!CUR||CUR.id!==key){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};PAGE['set-'+key]=PAGE['set-'+key]||0}
  if(!SERIES)loadSeries().catch(()=>{});
- tools(`<button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`);
+ tools(setTools());
  CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
  title(CUR.set.name);
- app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><div class="grow" id="bd"></div></div>`;
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><p class="qbar" id="qbar" ${QUICK?'':'hidden'}>${I.bolt}<span><b>Saisie rapide</b> : touche une carte pour l’ajouter (+1), appui long pour ouvrir sa fiche.</span></p><div class="grow" id="bd"></div></div>`;
  if(!ids.length){CUR.loading=false;$('#bd').innerHTML='<p class="empty">La base de cartes TCGdex n’a pas encore la liste de cette extension.<br>Elle apparaîtra ici dès qu’elle sera ajoutée.</p>';setHead();return}
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
@@ -769,7 +807,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null?` <small>${eur(p)}</small>`:''}</span><span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span></div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${imgU(img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(imgU(img,'high'))}" onerror="this.parentNode.outerHTML='<div class=nm>Pas d’image</div>'"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onerror="this.parentNode.outerHTML='<div class=nm>Pas d’image</div>'"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
@@ -779,6 +817,7 @@ function modalHTML(c,t){
   ${cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:`<p class="note" style="margin:0">${k==='naruto'?'Pas de base de prix en ligne pour Naruto Mythos.':t?'Pas de prix Cardmarket pour cette carte.':'Chargement des prix…'}</p>`}
   <div class="row"><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
   ${e.w?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
+  <div class="row"><label class="btn alt" style="min-height:38px;font-size:13px">${S.photos[c.id]?'Changer ma photo':'Prendre en photo'}<input type="file" accept="image/*" capture="environment" data-cphoto="${esc(c.id)}" hidden></label>${S.photos[c.id]?`<button class="btn alt" style="min-height:38px;font-size:13px" data-act="cphotodel" data-id="${esc(c.id)}">Retirer ma photo</button>`:''}</div>
   <p class="pos">${M.list.length>1?`${M.i+1} / ${M.list.length} · glisse pour changer de carte`:''}</p>
  </div>`;
 }
@@ -937,7 +976,7 @@ function drawOpen(){
  if(!$('#ov')||!OPEN)return;
  const q=OPEN.q.trim(),nq=norm(q);OPEN.view=q?OPEN.cards.filter(c=>norm(c.name).includes(nq)||String(c.lid)===q):OPEN.cards;
  pager($('#ov'),'open',OPEN.view,c=>{const P=PICK[c.id],k=pq(P);
-  return `<button class="pk${k?' pick':''}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${imgU(c.img,'low')?`<img loading="lazy" alt="" src="${esc(imgU(c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${esc(c.lid||'')}</span></span></button>`},
+  return `<button class="pk${k?' pick':''}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,c.img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${esc(c.lid||'')}</span></span></button>`},
   {mode:'card',ratio:88/63,extra:18,gap:8,empty:'Aucune carte trouvée.'});
  pickCount();
 }
@@ -948,11 +987,15 @@ function pickSheet(id){
  const c=OPEN?.cards.find(x=>x.id===id);if(!c)return;const P=PICK[id]||(PICK[id]={n:0,h:0,r:0});
  const t=DET[id],k=OPEN.tcg,has=t?.has||(k==='pokemon'?{n:true,h:true,r:true}:{n:true,h:k==='riftbound',r:false});
  const row=(q,l,ic)=>`<div class="cr"><span class="lbl">${ic||''}${l}</span><span class="step"><button data-pq="${q}" data-d="-1" aria-label="Retirer ${l}">−</button><output>${P[q]||0}</output><button data-pq="${q}" data-d="1" aria-label="Ajouter ${l}">+</button></span></div>`;
- sheet(`<div class="sx">${imgU(c.img,'low')?`<img alt="" src="${esc(imgU(c.img,'low'))}" style="width:78px;border-radius:6px">`:''}<div class="sxt"><h2>${esc(c.name)}</h2><p class="note" style="margin:0">n° ${esc(c.lid||'')} · obtenue dans ce booster</p></div></div>
+ sheet(`<div class="sx">${cImg(c.id,c.img,'low')?`<img alt="" src="${esc(cImg(c.id,c.img,'low'))}" style="width:78px;border-radius:6px">`:''}<div class="sxt"><h2>${esc(c.name)}</h2><p class="note" style="margin:0">n° ${esc(c.lid||'')} · obtenue dans ce booster</p></div></div>
   <div data-pid="${esc(id)}">${has.n?row('n','Normale'):''}${has.h?row('h',k==='pokemon'?'Holo':'Foil',`<i class="b-h">${I.star}</i>`):''}${has.r?row('r','Reverse',`<i class="b-r">${I.rev}</i>`):''}</div>
   <button class="btn" data-act="sclose">OK</button>`);
 }
-let LP=null,LPdone=false;
+let LP=null,LPdone=false,LPopen=false,LPo=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-open][data-ctx="v"]');if(!b||!QUICK)return;LPopen=false;clearTimeout(LPo);LPo=setTimeout(()=>{LPopen=true;openCard(VIEW,+b.dataset.open)},480)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(LPo)));
+document.addEventListener('contextmenu',e=>{if(QUICK&&e.target.closest('[data-open]'))e.preventDefault()});
+document.addEventListener('click',e=>{if(e.target.id==='toastb'&&toastFn){const f=toastFn;toastFn=null;$('#toast').hidden=true;f()}},true);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pick]');if(!b||e.target.closest('[data-unpick]'))return;LPdone=false;clearTimeout(LP);LP=setTimeout(()=>{LPdone=true;pickSheet(b.dataset.pick)},480)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(LP)));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
@@ -972,9 +1015,9 @@ function openDone(s,picks){
 function vNews(){
  title('Prochaines sorties');tools(`<button class="ib" data-act="addrel" aria-label="Ajouter une sortie">${I.plus}</button>`);
  const today=ymd(),ord=Object.keys(TCG);
- const L=S.releases.filter(r=>!r.del&&r.date>=today).sort((a,b)=>ord.indexOf(a.tcg)-ord.indexOf(b.tcg)||a.date.localeCompare(b.date));
+ const L=allRel().sort((a,b)=>ord.indexOf(a.tcg)-ord.indexOf(b.tcg)||a.date.localeCompare(b.date));
  const items=[];let g='';for(const r of L){if(r.tcg!==g){items.push({hdr:TCG[r.tcg]?.n||r.tcg});g=r.tcg}items.push(r)}
- app.innerHTML=`<div class="view narrow"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates officielles relevées début décembre 2026, à compléter au fil des annonces avec +.</p></div>`;
+ app.innerHTML=`<div class="view narrow"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
   return `<div class="rw"><span class="ti">${EMB[r.tcg]||''}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
   {mode:'row',minW:9999,rowH:58,gap:8,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
@@ -1069,17 +1112,23 @@ function wpForm(p){
 }
 
 /* ---------- tableau de bord ---------- */
+let DT='';
 function vDash(){
  title('Tableau de bord');tools(`<button class="ib" data-act="refreshall" aria-label="Mettre à jour les prix">${I.rev}</button>`);
- const T=totals();recordTotals(T);
- const o=owned().map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v),nt=innerWidth>=720?5:3;
+ recordTotals(totals());
+ const has=k=>owned().some(([id,e])=>tcgOf(id,e)===k)||S.sealed.some(x=>!x.del&&x.tcg===k),tcgs=Object.keys(TCG).filter(has);if(DT&&!has(DT))DT='';
+ const T=totals(DT),H=DT?(S.hist.t?.[DT]||{cv:[],sv:[]}):S.hist;
+ const o=owned().filter(([id,e])=>!DT||tcgOf(id,e)===DT).map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v),nt=innerWidth>=720?5:3;
  TOP=o.slice(0,nt).map(x=>({id:x.id,lid:x.e.lid,name:x.e.name,img:x.e.img}));
- app.innerHTML=`<div class="view">
+ const rows=!DT&&tcgs.length>1?`<div class="panel" style="flex:none;display:grid;gap:4px"><span class="lab">Par jeu</span>${tcgs.map(k=>{const x=totals(k);return `<button class="rw" style="border:0;padding:4px 0;height:auto" data-dt="${k}"><span class="ti">${EMB[k]}</span><span class="tx"><b>${esc(TCG[k].n)}</b><small>${x.n} carte${x.n>1?'s':''} · ${x.sq} booster${x.sq>1?'s':''}</small></span><span class="pr"><b>${eur(x.cv+x.sc)}</b><span>${eur(x.cv)} + ${eur(x.sc)}</span></span></button>`}).join('')}</div>`:'';
+ app.innerHTML=`<div class="view" style="gap:10px">
+  ${tcgs.length>1?`<div class="seg tc"><button data-dt="" aria-pressed="${!DT}">Tous</button>${tcgs.map(k=>`<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
   <div class="big2"><div class="bt"><span>Valeur des cartes</span><b>${eur(T.cv)}</b><small class="note">${T.n} exemplaire${T.n>1?'s':''} · ${T.u} différente${T.u>1?'s':''}</small></div>
    <button class="bb" data-go="boosters"><span>Valeur des boosters</span><b>${eur(T.sc)}</b><small class="note">${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
-  <div class="panel grow" style="min-height:120px;gap:6px"><div class="lgd"><span class="lab" style="flex:1">Évolution</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart" id="tchart" style="flex:1;height:auto"><svg></svg></div></div>
+  <div class="panel grow" style="min-height:110px;gap:6px"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart" id="tchart" style="flex:1;height:auto"><svg></svg></div></div>
+  ${rows}
   <div class="panel" style="flex:none;display:grid;gap:2px"><span class="lab">Cartes les plus chères</span>${o.length?o.slice(0,nt).map((x,i)=>`<button class="rw" style="border:0;padding:6px 0;height:auto" data-open="${i}" data-ctx="t"><span class="tx"><b>${esc(x.e.name)}</b><small>${esc(x.e.setName||'')} ${esc(x.e.lid||'')}${qty(x.e)>1?' · ×'+qty(x.e):''}</small></span><b style="white-space:nowrap;color:var(--green)">${x.e.pn==null&&x.e.ph==null?'—':eur(x.v)}</b></button>`).join(''):'<p class="note" style="margin:4px 0">Ajoute des cartes à tes classeurs.</p>'}</div></div>`;
- lineChartM($('#tchart svg'),[{pts:S.hist.cv||[],c:'#416B66'},{pts:S.hist.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
+ lineChartM($('#tchart svg'),[{pts:H.cv||[],c:'#416B66'},{pts:H.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
 }
 async function refreshPrices(ids){
  if(!ids.length)return toast('Rien à mettre à jour.');
@@ -1103,10 +1152,10 @@ async function vXSets(k){
 }
 async function vXSet(k,id){
  if(!CUR||CUR.id!==id){F={show:'all',promo:false,rar:'',cat:'',sort:'num'}}
- tools(`<button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`);
+ tools(setTools());
  CUR={id,tcg:k,cards:[],loading:true,done:0};
  title(XS[k]?.sets?.find(x=>x.id===id)?.name||TCG[k]?.n||'Classeur');
- app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><div class="grow" id="bd"></div></div>`;
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><p class="qbar" id="qbar" ${QUICK?'':'hidden'}>${I.bolt}<span><b>Saisie rapide</b> : touche une carte pour l’ajouter (+1), appui long pour ouvrir sa fiche.</span></p><div class="grow" id="bd"></div></div>`;
  drawSet();
  try{const v=await xSet(k,id);if(!CUR||CUR.id!==id)return;
   CUR.set={id,name:v.name,total:v.cards.length};CUR.cards=v.cards.map(c=>({id:c.id,lid:c.lid,name:c.name,img:c.img}));CUR.done=CUR.cards.length;title(v.name);
@@ -1151,7 +1200,7 @@ function vSettings(){
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
   const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);let d=c.toDataURL('image/webp',.82);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.82);cb(d)};img.src=r.result};r.readAsDataURL(file);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);let d=c.toDataURL('image/webp',max>=500?.74:.82);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.78);cb(d)};img.src=r.result};r.readAsDataURL(file);
 }
 function readLogo(file,k){readImg(file,400,d=>{S.logos[k]={d,u:Date.now()};save();toast('Logo enregistré.');render()})}
 
@@ -1181,7 +1230,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  async sync(){
   if(!this.cid()){go('reglages');toast('Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
-  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
+  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
    await this.push();S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
   }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
@@ -1197,17 +1246,17 @@ function merge(a,b){
   for(const k of['pn','ph','pr','pt','rar','cat','has'])if(p[k]!==undefined)w[k]=p[k];
   o.cards[id]=w}
  for(const id of Object.keys(o.cards)){const e=o.cards[id];if(!qty(e)&&!e.w)delete o.cards[id]}
- o.sealed=mergeList(a.sealed,b.sealed);o.wpacks=mergeList(a.wpacks,b.wpacks);o.releases=mergeList(a.releases,b.releases);
+ o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.releases=mergeList(a.releases,b.releases);
  for(const k of new Set([...Object.keys(a.logos||{}),...Object.keys(b.logos||{})])){const x=a.logos?.[k],y=b.logos?.[k];o.logos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}
  const mh=(p,q)=>{const m={};for(const[d,v]of[...(p||[]),...(q||[])])m[d]=v;return Object.entries(m).sort((x,y)=>x[0].localeCompare(y[0]))};
- o.hist.total=mh(a.hist?.total,b.hist?.total);o.hist.cv=mh(a.hist?.cv,b.hist?.cv);o.hist.sv=mh(a.hist?.sv,b.hist?.sv);
+ o.hist.total=mh(a.hist?.total,b.hist?.total);o.hist.t={};for(const k of new Set([...Object.keys(a.hist?.t||{}),...Object.keys(b.hist?.t||{})]))o.hist.t[k]={cv:mh(a.hist?.t?.[k]?.cv,b.hist?.t?.[k]?.cv),sv:mh(a.hist?.t?.[k]?.sv,b.hist?.t?.[k]?.sv)};o.hist.cv=mh(a.hist?.cv,b.hist?.cv);o.hist.sv=mh(a.hist?.sv,b.hist?.sv);
  for(const id of new Set([...Object.keys(a.hist?.c||{}),...Object.keys(b.hist?.c||{})]))o.hist.c[id]=mh(a.hist?.c?.[id],b.hist?.c?.[id]);
  o.lastSync=a.lastSync;return o;
 }
 
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
@@ -1215,10 +1264,12 @@ document.addEventListener('click',ev=>{
  if(el.dataset.pki&&SF){SF.goTo?.(+el.dataset.pki,true);return}
  if(el.dataset.pkg&&SF){const i=SF.items.findIndex(it=>it.group===el.dataset.pkg);if(i>=0)SF.goTo?.(i,true);return}
  if(el.dataset.bt!=null&&route==='boosters'){BT=el.dataset.bt;render();return}
+ if(el.dataset.dt!=null&&route==='tableau'){DT=el.dataset.dt;render();return}
+ if(el.dataset.st){ST=el.dataset.st;searchQ=$('#q')?.value||searchQ;render();return}
  if(el.dataset.wt){WT=el.dataset.wt;render();return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
- if(el.dataset.open!=null){const ctx=el.dataset.ctx;openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
+ if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
  if(el.dataset.f){const f=el.dataset.f;if(f==='promo'){F.promo=!F.promo;el.setAttribute('aria-pressed',F.promo)}else{F[f]=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el))}PAGE['set-'+CUR.id]=0;drawSet();return}
  if(el.dataset.q){bump(el.dataset.q,+el.dataset.d);return}
  const a=el.dataset.act,id=el.dataset.id;
@@ -1232,13 +1283,15 @@ document.addEventListener('click',ev=>{
  else if(a==='sync')Drive.sync();
  else if(a==='retry')render();
  else if(a==='filters'){if(CUR)filterSheet()}
+ else if(a==='quick'){QUICK=!QUICK;LS.set('ctcg-quick',QUICK);const b=$('#qbtn');if(b){b.classList.toggle('on',QUICK);b.setAttribute('aria-pressed',QUICK)}quickBar();toast(QUICK?'Saisie rapide activée : touche = +1':'Saisie rapide désactivée')}
  else if(a==='freset'){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
  else if(a==='addseal')packNew('seal');
  else if(a==='editseal')sealForm(S.sealed.find(x=>x.id===id));
  else if(a==='seal'){const s=S.sealed.find(x=>x.id===id);if(s)sealSheet(s)}
+ else if(a==='cphotodel'){if(S.photos[id]){S.photos[id]={d:'',u:Date.now(),del:true};save();if(M)drawModal()}}
  else if(a==='sphotodel'){const s=S.sealed.find(x=>x.id===id);if(s){delete s.img;s.u=Date.now();save();sealSheet(s);render()}}
  else if(a==='addrel')relForm();
- else if(a==='reldel'){const r=S.releases.find(x=>x.id===id);if(r){r.del=true;r.u=Date.now();save();render()}}
+ else if(a==='reldel'){const r=S.releases.find(x=>x.id===id);if(r){r.del=true;r.u=Date.now()}else S.releases.push({id,del:true,u:Date.now(),tcg:'',name:'',date:''});save();render()}
  else if(a==='open'){const s=S.sealed.find(x=>x.id===id);if(!s)return;closeSheet();PICK={};OPEN=null;
   (s.tcg==='pokemon'?Promise.resolve():xSets(s.tcg).catch(()=>{})).then(()=>{const x=sealSet(s);
    packFx(s,x?'Choisis les cartes obtenues':'Bonne ouverture !',()=>{if(x)go('ouvrir-'+encodeURIComponent(s.id));else openDone(s,{})})})}
@@ -1286,6 +1339,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}
  if(el.dataset.fs){F[el.dataset.fs]=el.value;PAGE['set-'+CUR.id]=0;drawSet()}
  else if(el.dataset.logo&&el.files[0])readLogo(el.files[0],el.dataset.logo);
+ else if(el.dataset.cphoto&&el.files[0]){const id=el.dataset.cphoto;readImg(el.files[0],520,d=>{S.photos[id]={d,u:Date.now()};save();if(M)drawModal();toast('Photo enregistrée : elle s’affiche dans ton classeur.')})}
  else if(el.dataset.sphoto&&el.files[0]){const s=S.sealed.find(x=>x.id===el.dataset.sphoto);if(s)readImg(el.files[0],360,d=>{s.img=d;s.u=Date.now();save();sealSheet(s);render();toast('Photo enregistrée.')})}
  else if(el.id==='imp'&&el.files[0]){el.files[0].text().then(t=>{try{const o=JSON.parse(t);if(!o.cards)throw 0;S=merge(S,o);save();toast('Import fusionné avec ta collection.');render()}catch(e){toast('Fichier invalide.')}})}
 });
@@ -1295,6 +1349,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 Drive.show(Drive.cid()?'need':'off');
 if(Drive.cid())Drive.sync();
 if(dedupSealed())save();
+loadRel();
 if(!SERIES)loadSeries().catch(()=>{});
 if(Object.keys(S.cards).some(id=>id.startsWith('onepiece:')))xImgs('onepiece').then(()=>{if(route==='souhaits'||route==='tableau')render()});
 render();
