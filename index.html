@@ -114,10 +114,14 @@ main{flex:1;min-height:0;position:relative}
 .dock svg{width:24px;height:24px}
 .bcase{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 12px;border:1px solid var(--line);border-radius:16px;width:100%;text-align:left;background:#fff}
 .bcase:hover{border-color:var(--sage)}
-.bstk{position:relative;flex:none;height:86px;width:calc(52px + (var(--n) - 1) * 30px)}
-.bstk>span{position:absolute;top:2px;left:calc(var(--i) * 30px);width:52px;height:82px;transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 5deg));transform-origin:50% 100%;z-index:calc(10 - var(--i))}
-.bstk .pack{height:100%}
-.bcase{min-height:104px}
+.bcase.big{flex:1;min-height:200px;flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 12px;background:linear-gradient(180deg,#fff,var(--gold-soft))}
+.bhead{display:flex;align-items:center;gap:10px}.bhead .t{flex:1}.bhead .t b{font-size:17px}
+.bfan{flex:1;min-height:0;position:relative;container-type:size}
+.bstk{position:absolute;inset:0}
+.bstk>span{position:absolute;bottom:4%;height:88cqh;aspect-ratio:.6;left:calc(50% - (54cqh + (var(--n) - 1) * 34cqh) / 2 + var(--i) * 34cqh);transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 4deg));transform-origin:50% 110%;z-index:calc(20 - var(--i));transition:transform .2s}
+.bcase.big:hover .bstk>span{transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 6deg)) translateY(-3px)}
+.bstk .pack{height:100%;width:100%}
+.bempty{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;color:var(--muted);font-size:13px;font-weight:700}.bempty svg{height:70cqh;width:auto}
 .bcase .bi{width:38px;height:56px;flex:none}
 .bcase .t{flex:1;min-width:0;display:grid}
 .bcase .t b{font-size:15px;color:var(--green)}
@@ -586,8 +590,7 @@ function vHome(){
   ${hits?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${EMB[r.tcg]||''}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
-  <div class="hsp"></div>
-  <button class="bcase" data-go="boosters">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,5);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bi">${ART.booster}</span>`})()}<span class="t"><b>Mes boosters</b><small>${T.sq} en stock · ${eur(T.sc)}</small></span><span class="chev">${I.chev}</span></button>
+  <button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>
   <nav class="dock"><button data-go="recherche">${I.search}<span>Recherche</span></button><button data-go="souhaits">${I.heart}<span>Souhaits</span></button><button data-go="tableau">${I.dash}<span>Tableau</span></button><button data-go="reglages">${I.gear}<span>Réglages</span></button></nav>
  </div>`;
 }
