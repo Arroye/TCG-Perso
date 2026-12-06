@@ -1,0 +1,31 @@
+// Classeur TCG : fonctionne hors ligne avec les dernières données vues.
+const V = 'ctcg-app-3', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ctcg-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+async function netFirst(req, cache) {
+  const c = await caches.open(cache);
+  try { const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r; }
+  catch (e) { const m = await c.match(req, { ignoreSearch: false }); if (m) return m; throw e; }
+}
+let trimming = false;
+async function cacheFirst(req) {
+  const c = await caches.open(IMG), m = await c.match(req);
+  if (m) return m;
+  const r = await fetch(req);
+  if (r.ok || r.type === 'opaque') {
+    c.put(req, r.clone());
+    if (!trimming) { trimming = true; c.keys().then(k => Promise.all(k.length > 2500 ? k.slice(0, 400).map(x => c.delete(x)) : [])).finally(() => trimming = false); }
+  }
+  return r;
+}
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.hostname === 'api.github.com') return; // synchro : jamais de cache
+  if (r.destination === 'image' || /\.(webp|png|jpe?g)$/i.test(u.pathname) && u.origin !== location.origin) { e.respondWith(cacheFirst(r)); return; }
+  if (u.hostname === 'api.tcgdex.net' || u.hostname === 'raw.githubusercontent.com' || u.pathname.includes('/data/')) { e.respondWith(netFirst(r, DAT)); return; }
+  if (r.mode === 'navigate' || u.origin === location.origin || u.hostname.endsWith('googleapis.com') || u.hostname === 'fonts.gstatic.com') { e.respondWith(netFirst(r, V).catch(() => caches.match('./index.html'))); return; }
+});

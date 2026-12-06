@@ -1,0 +1,30 @@
+name: Relevé de nuit
+on:
+  schedule:
+    - cron: '17 2 * * *'   # chaque nuit vers 3 h 17 (heure de Paris en hiver)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: releve
+  cancel-in-progress: false
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cartes et prix
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+        run: node scripts/nuit.mjs
+      - name: Enregistrer les listes de cartes
+        run: |
+          git config user.name "Relevé de nuit"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Relevé de nuit $(date +%F)" && git push)
