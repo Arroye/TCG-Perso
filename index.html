@@ -146,7 +146,8 @@ main{flex:1;min-height:0;position:relative}
 .slot img{width:100%;height:100%;object-fit:contain;display:block}
 .pk.miss .slot img{filter:grayscale(1);opacity:.28}
 .pk.own .slot{box-shadow:0 1px 4px rgba(29,38,38,.18)}
-.slot .nm{font-size:11px;padding:6px;color:var(--muted);text-align:center}
+.slot .nm{position:absolute;inset:5px;display:grid;place-items:center;font-size:12px;font-weight:700;line-height:1.25;padding:8px;color:var(--teal);text-align:center;border:1.5px dashed var(--sage);border-radius:5px;background:#fff}
+.pk.miss .slot .nm{color:#a3a9a7;border-color:#dcdfd9}
 .bdg{position:absolute;top:4px;right:4px;display:flex;gap:3px}
 .bdg i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .bdg i svg{width:12px;height:12px}
@@ -302,6 +303,8 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 function cacheSet(k,v){if(LS.set(k,v))return;try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')&&x!==k).forEach(x=>localStorage.removeItem(x))}catch(e){}LS.set(k,v)}
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+/* images manquantes en français : on prend celles de la version anglaise de la même extension */
+async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return 0;const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n}
 async function api(path){const r=await fetch(API+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 async function pool(items,n,fn){let i=0;const w=async()=>{while(i<items.length){const k=i++;try{await fn(items[k],k)}catch(e){}}};await Promise.all(Array.from({length:Math.min(n,items.length)},w))}
 const I={
@@ -613,17 +616,19 @@ async function vSet(id){
  title(CUR.set?.name||setInfo(id)?.name||'Classeur');
  app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><div class="grow" id="bd"></div></div>`;
  drawSet(true);
+ if(c&&!c.en&&c.cards.some(x=>!x.img)){const cc=c;enImgs(id,cc.cards).then(n=>{cc.en=1;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===id)drawSet()})}
  if(c&&Date.now()-c.t<DAY){CUR.loading=false;setHead();return}
  try{
   const s=await api('/sets/'+encodeURIComponent(id));
   if(!CUR||CUR.id!==id)return;
   c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
      cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
+  await enImgs(id,c.cards);c.en=1;
   SETC[id]=c;CUR.set=c.set;CUR.cards=c.cards;title(s.name);drawSet(true);
   let last=0;
   await pool(c.cards,6,async b=>{
    const t=trim(await api('/cards/'+encodeURIComponent(b.id)));
-   t.set=t.set||id;t.setName=t.setName||s.name;c.det[b.id]=t;DET[b.id]=t;if(S.cards[b.id])snap(t);
+   t.set=t.set||id;t.setName=t.setName||s.name;if(!t.img)t.img=b.img;c.det[b.id]=t;DET[b.id]=t;if(S.cards[b.id])snap(t);
    CUR.done++;if(Date.now()-last>600&&CUR.id===id){last=Date.now();setHead();if(F.rar||F.cat||F.sort!=='num')drawSet()}
   });
   c.t=Date.now();cacheSet('ctcg-c-'+id,c);save(true);
@@ -835,7 +840,7 @@ async function vOpen(sid){
  if(!OPEN.cards.length){const c=s.tcg==='pokemon'?SETC[x.id]||LS.get('ctcg-c-'+x.id,null):null;
   if(c?.cards?.length)OPEN.cards=c.cards;
   else if(s.tcg!=='pokemon')try{const v=await xSet(s.tcg,x.id);OPEN.cards=v.cards.map(c=>({id:c.id,lid:c.lid,name:c.name,img:c.img}))}catch(e){if($('#ov'))$('#ov').innerHTML='<p class="empty">Cartes injoignables. Vérifie ta connexion, ou valide sans saisie.</p>';return}
-  else try{const d=await api('/sets/'+encodeURIComponent(x.id));OPEN.cards=(d.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''}))}
+  else try{const d=await api('/sets/'+encodeURIComponent(x.id));OPEN.cards=(d.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''}));await enImgs(x.id,OPEN.cards)}
   catch(e){if($('#ov'))$('#ov').innerHTML='<p class="empty">Cartes injoignables. Vérifie ta connexion, ou valide sans saisie.</p>';return}}
  if(decodeURIComponent(route)!=='ouvrir-'+sid)return;
  drawOpen();
