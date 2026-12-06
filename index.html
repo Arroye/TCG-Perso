@@ -457,7 +457,7 @@ async function xSets(k){if(XS[k])return XS[k];const c=LS.get('ctcg-x-'+k,null);i
 function xDet(c,k,v){const has={n:c.nonfoil!==false,h:k==='riftbound'&&c.foil!==false,r:false};if(!has.n&&!has.h)has.n=true;
  return{id:c.id,lid:c.lid,name:c.name,img:c.img,rar:c.rar,cat:c.cat,set:v.id,setName:v.name,tcg:k,has,cm:c.pn!=null||c.pf!=null?{trend:c.pn,th:c.pf}:null,pz:{pn:c.pn,ph:c.pf??c.pn,pr:c.pn}}}
 async function xSet(k,id){const key=k+'/'+id;const v=XF[key]||(XF[key]=await xget(`${k}/${encodeURIComponent(id)}.json`));
- if(k==='onepiece'){const m=await xImgs(k);for(const c of v.cards)c.img=m[c.id]?REPO+m[c.id]:''}
+ if(k==='onepiece'){const m=await xImgs(k);for(const c of v.cards)c.img=m[c.id]?REPO+m[c.id]:c.img}
  for(const c of v.cards)if(!DET[c.id])DET[c.id]=xDet(c,k,v);return v}
 const tcgOf=(id,e)=>e?.tcg||(String(id).includes(':')?String(id).split(':')[0]:'pokemon');
 /* image : TCGdex donne une adresse sans extension, les autres une adresse complète */
