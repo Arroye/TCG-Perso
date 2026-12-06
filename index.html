@@ -262,6 +262,11 @@ main{flex:1;min-height:0;position:relative}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 .cfx.out{opacity:0;transition:opacity .25s}
 .pickbar{flex:none;display:flex;align-items:center;gap:10px}
+.fl{display:grid;gap:6px}
+.pkstrip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 10px;-webkit-overflow-scrolling:touch}
+.pkopt{flex:none;width:100px;height:150px;scroll-snap-align:center;border-radius:12px;padding:6px;background:var(--soft);transition:box-shadow .15s}
+.pkopt[aria-pressed=true]{box-shadow:0 0 0 3px var(--orange);background:#fff}
+.pkopt img{width:100%;height:100%;object-fit:contain}
 .alr{position:absolute;left:4px;bottom:4px;display:flex;align-items:center;gap:3px;background:var(--orange);color:#fff;font-size:10px;font-weight:800;padding:2px 6px 2px 4px;border-radius:8px}
 .alr svg{width:11px;height:11px}.alr.off{background:rgba(255,255,255,.92);color:var(--olive)}
 .alrt{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:14px;background:#fbece6;color:var(--orange);text-align:left;font-size:14px}
@@ -384,7 +389,8 @@ const PCOL=['#2A4343','#416B66','#646756','#D35E36','#8a6a2e','#5b6f5e'];
 const logoImg=(url,name)=>url?`<img loading="lazy" alt="${esc(name)}" src="${esc(url)}.webp" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">`:`<span>${esc(name)}</span>`;
 /* booster dessiné aux couleurs de l'extension, ou photo de l'utilisateur */
 function sealSet(s){const n=norm(s.ext);
- if(s.tcg==='pokemon')return allSets().find(x=>x.id===s.sid)||allSets().find(x=>norm(x.name)===n)||null;
+ if(s.tcg==='pokemon'&&PCDX[s.sid]?.ids?.length)return allSets().find(x=>x.id===PCDX[s.sid].ids[0])||null;
+ if(s.tcg==='pokemon'){const p=Object.values(PCDX).find(p=>p.ids.length&&norm(p.name)===n);return allSets().find(x=>x.id===s.sid)||(p&&allSets().find(x=>x.id===p.ids[0]))||allSets().find(x=>norm(x.name)===n)||null}
  const L=XS[s.tcg]?.sets||[],x=L.find(x=>x.id===s.sid)||L.find(x=>norm(x.name)===n)||L.find(x=>n.includes(norm(x.id)))||L.find(x=>norm(x.name).length>3&&n.includes(norm(x.name)));
  return x?Object.assign({serie:s.tcg,serieName:'',logo:''},x):null}
 /* autres TCG : listes de cartes préparées chaque nuit dans data/ (dépôt GitHub) */
@@ -401,7 +407,7 @@ const tcgOf=(id,e)=>e?.tcg||(String(id).includes(':')?String(id).split(':')[0]:'
 /* image : TCGdex donne une adresse sans extension, les autres une adresse complète */
 const imgU=(u,q)=>!u?'':/^https:\/\/assets\.tcgdex\.net\//.test(u)?`${u}/${q}.webp`:u;
 function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));
- if(s.img)return `<span class="pack photo"><img alt="" src="${esc(s.img)}"></span>`;
+ if(s.img||s.pimg)return `<span class="pack photo"><img alt="" src="${esc(s.img||s.pimg)}"></span>`;
  return `<span class="pack" style="--pc:${PCOL[h%PCOL.length]}"><span class="crimp"></span><span class="pbody"><span class="plogo">${x?.logo?logoImg(x.logo,s.ext):`<span>${esc(s.ext)}</span>`}</span></span><span class="crimp"></span></span>`}
 function totals(){
  const o=owned();let cv=0,n=0;for(const[,e]of o){cv+=val(e);n+=qty(e)}
@@ -447,6 +453,13 @@ async function loadSeries(force){
 }
 const allSets=()=>(SERIES?.list||[]).flatMap(s=>s.sets.map(x=>Object.assign({serie:s.id,serieName:s.name},x)));
 const setInfo=id=>allSets().find(x=>x.id===id);
+/* liste des séries internationales (ordre et noms de PokéCardex, déc. 2026) ; cartes : identifiants TCGdex */
+const PCD=[["Méga-Évolution","me",[["DLR","Règne Delta",["me06"]],["30C","30ᵉ Anniversaire",["30th","30th-c"]],["PBL","Nuit Noire",["me05"]],["CRI","Chaos Ascendant",["me04"]],["POR","Équilibre Parfait",["me03"]],["ASC","Héros Transcendants",["me02.5"]],["PFL","Flammes Fantasmagoriques",["me02"]],["MEG","Méga-Évolution",["me01"]],["MEE","Énergies Méga-Évolution",["mee"]],["MEP","Promos Méga-Évolution",["mep"]]]],["Écarlate et Violet","sv",[["BLK","Foudre Noire",["sv10.5b"]],["WHT","Flamme Blanche",["sv10.5w"]],["DRI","Rivalités Destinées",["sv10"]],["JTG","Aventures Ensemble",["sv09"]],["PRE","Évolutions Prismatiques",["sv08.5"]],["SSP","Étincelles Déferlantes",["sv08"]],["SCR","Couronne Stellaire",["sv07"]],["SFA","Fable Nébuleuse",["sv06.5"]],["TWM","Mascarade Crépusculaire",["sv06"]],["TEF","Forces Temporelles",["sv05"]],["PAF","Destinées de Paldea",["sv04.5"]],["PAR","Faille Paradoxe",["sv04"]],["MEW","151",["sv03.5"]],["OBF","Flammes Obsidiennes",["sv03"]],["PAL","Évolutions à Paldea",["sv02"]],["SVI","Écarlate et Violet",["sv01"]],["SVE","Énergies Écarlate et Violet",["sve"]],["SVP","Promos Écarlate et Violet",["svp"]]]],["Épée et Bouclier","swsh",[["CRZ","Zénith Suprême",["swsh12.5","swsh12.5gg"]],["SIT","Tempête Argentée",["swsh12","swsh12tg"]],["LOR","Origine Perdue",["swsh11","swsh11tg"]],["PGO","Pokémon GO",["swsh10.5"]],["ASR","Astres Radieux",["swsh10","swsh10tg"]],["BRS","Stars Étincelantes",["swsh9","swsh9tg"]],["FST","Poing de Fusion",["swsh8"]],["CEL","Célébrations",["cel25","cel25cc"]],["EVS","Évolution Céleste",["swsh7"]],["CRE","Règne de Glace",["swsh6"]],["SWSH5","Styles de Combat",["swsh5"]],["SWSH45","Destinées Radieuses",["swsh4.5","swsh4.5sv"]],["SWSH4","Voltage Éclatant",["swsh4"]],["SWSH35","La Voie du Maître",["swsh3.5"]],["SWSH3","Ténèbres Embrasées",["swsh3"]],["SWSH2","Clash des Rebelles",["swsh2"]],["SWSH1","Épée et Bouclier",["swsh1"]],["PRSWSH","Promos Épée et Bouclier",["swshp"]]]],["Soleil et Lune","sm",[["SM12","Éclipse Cosmique",["sm12"]],["SM115","Destinées Occultes",["sm115","sma"]],["SM11","Harmonie des Esprits",["sm11"]],["SM10","Alliance Infaillible",["sm10"]],["SM09","Duo de Choc",["sm9"]],["SM08","Tonnerre Perdu",["sm8"]],["SM75","Majesté des Dragons",["sm7.5"]],["SM07","Tempête Céleste",["sm7"]],["SM06","Lumière Interdite",["sm6"]],["SM05","Ultra-Prisme",["sm5"]],["SM04","Invasion Carmin",["sm4"]],["SLE","Légendes Brillantes",["sm3.5"]],["SM03","Ombres Ardentes",["sm3"]],["SM02","Gardiens Ascendants",["sm2"]],["SM01","Soleil et Lune",["sm1"]],["PRSM","Promos Soleil et Lune",["smp"]]]],["XY","xy",[["EVO","Évolutions",["xy12"]],["STS","Offensive Vapeur",["xy11"]],["FAC","Impact des Destins",["xy10"]],["GNR","Générations",["g1"]],["BKP","Rupture Turbo",["xy9"]],["BKT","Impulsion Turbo",["xy8"]],["AOR","Origines Antiques",["xy7"]],["ROS","Ciel Rugissant",["xy6"]],["DCR","Double Danger",["dc1"]],["PRC","Primo-Choc",["xy5"]],["PHF","Vigueur Spectrale",["xy4"]],["FFI","Poings Furieux",["xy3"]],["FLF","Étincelles",["xy2"]],["XY","XY",["xy1"]],["KSS","Bienvenue à Kalos",["xy0"]],["PRXY","Promos X&Y",["xyp"]]]],["Noir et Blanc","bw",[["LTR","Legendary Treasures",["bw11","rc"]],["PLB","Explosion Plasma",["bw10"]],["PLF","Glaciation Plasma",["bw9"]],["PLS","Tempête Plasma",["bw8"]],["BCR","Frontières Franchies",["bw7"]],["DRV","Coffre des Dragons",["dv1"]],["DRX","Dragons Exaltés",["bw6"]],["DEX","Explorateurs Obscurs",["bw5"]],["NXD","Destinées Futures",["bw4"]],["NVI","Nobles Victoires",["bw3"]],["EPO","Pouvoirs Émergents",["bw2"]],["BLW","Noir & Blanc",["bw1"]],["PRBW","Promos Black Star Noir & Blanc",["bwp"]]]],["Appel des légendes","col",[["CL","L'appel des légendes",["col1"]]]],["HeartGold SoulSilver","hgss",[["TM","HS : Triomphe",["hgss4"]],["UD","HS : Indomptable",["hgss3"]],["UL","HS : Déchaînement",["hgss2"]],["HGSS","HeartGold SoulSilver",["hgss1"]],["PRHS","Promos Black Star HeartGold SoulSilver",["hgssp"]]]],["Platine","pl",[["AR","Platine : Arceus",["pl4"]],["SV","Platine : Vainqueurs Suprêmes",["pl3"]],["RR","Platine : Rivaux Émergeants",["pl2"]],["PT","Platine",["pl1"]]]],["Diamant et Perle","dp",[["SF","Diamant & Perle : Tempête",["dp7"]],["LA","Diamant & Perle : Eveil des Légendes",["dp6"]],["MD","Diamant & Perle : Aube Majestueuse",["dp5"]],["GE","Diamant & Perle : Duels au Sommet",["dp4"]],["SW","Diamant & Perle : Merveilles Secrètes",["dp3"]],["MT","Diamant & Perle : Trésors Mystérieux",["dp2"]],["DP","Diamant & Perle",["dp1"]],["PRDP","Promos Black Star DP",["dpp"]]]],["EX","ex",[["PK","EX : Gardiens du Pouvoir",["ex16"]],["DF","EX : Île des Dragons",["ex15"]],["CG","EX : Gardiens de Cristal",["ex14"]],["HP","EX : Fantômes Holon",["ex13"]],["LM","EX : Créateurs de Légendes",["ex12"]],["DS","EX : Espèces Delta",["ex11"]],["UF","EX : Forces Cachées",["ex10","exu"]],["EM","EX : Émeraude",["ex9"]],["DX","EX : Deoxys",["ex8"]],["TRR","EX : Team Rocket Returns",["ex7"]],["RFVF","EX : Rouge Feu & Vert Feuille",["ex6"]],["HL","EX : Légendes Oubliées",["ex5"]],["TMTA","EX : Team Magma VS Team Aqua",["ex4"]],["DR","EX : Dragon",["ex3"]],["SS","EX : Tempête de Sable",["ex2"]],["RS","EX : Rubis & Saphir",["ex1"]],["PRNI","Black Star Nintendo",["np"]]]],["Wizards","base",[["SK","Skyridge",["ecard3"]],["AQ","Aquapolis",["ecard2"]],["EX","Expedition",["ecard1"]],["LC","Legendary Collection",["lc"]],["N4","Neo Destiny",["neo4"]],["NR","Neo Revelation",["neo3"]],["ND","Neo Discovery",["neo2"]],["NG","Neo Genesis",["neo1"]],["GC","Gym Challenge",["gym2"]],["GH","Gym Heroes",["gym1"]],["TR","Team Rocket",["base5"]],["BS2","Base Set 2",["base4"]],["FO","Fossile",["base3"]],["JU","Jungle",["base2"]],["BS","Set de base",["base1"]],["PRWC","Promo Black Star Wizards Of The Coast",["basep"]]]],["Promos","misc",[["TOT24","Trick or Trade 2024",[]],["CLB","TCG Classic Blastoise & Suicune",[]],["CLC","TCG Classic Charizard & Ho-Oh",[]],["CLV","TCG Classic Venusaur & Lugia",[]],["TOT23","Trick or Trade 2023",[]],["TOT22","Trick or Trade 2022",[]],["FUTSAL","Pokémon Futsal Collection",["fut2020"]],["DPK","Détective Pikachu",["det1"]],["TPCI","TPCi Black Star Promo",[]],["PRAL","Promos Alternative",["xya"]],["RUM","Rumble set",["ru1"]],["PCP","Poké Card Creator Pack",["ex5.5"]],["SI","Southern Islands",["si1"]],["UPC","Promos non numérotées",["miscp"]],["WBP","WOTC Best Promos",["bog"]],["BXT","Box Topper",[]]]],["Ligue Pokémon","pop",[["PRZP","Pack Récompense",[]],["POP9","POP 9",["pop9"]],["POP8","POP 8",["pop8"]],["POP7","POP 7",["pop7"]],["POP6","POP 6",["pop6"]],["POP5","POP 5",["pop5"]],["POP4","POP 4",["pop4"]],["POP3","POP 3",["pop3"]],["POP2","POP 2",["pop2"]],["POP1","POP 1",["pop1"]]]],["Jumbos","misc",[["JUMBO","Jumbo",["jumbo"]]]],["Kit du Dresseur","tk",[["ADC3-D","Académie de Combat 2024 (Deck Darkrai)",[]],["ADC3-P","Académie de Combat 2024 (Deck Pikachu)",[]],["ADC3-C","Académie de Combat 2024 (Deck Carmadura)",[]],["MFB23","Mon Premier Combat",["mfb"]],["ADC2-E","Académie de Combat 2022 (Deck Évoli)",[]],["ADC2-P","Académie de Combat 2022 (Deck Pikachu)",[]],["ADC2-C","Académie de Combat 2022 (Deck Pyrobut)",[]],["ADC-M","Académie de Combat (Deck Mewtwo)",[]],["ADC-P","Académie de Combat (Deck Pikachu)",[]],["ADC-D","Académie de Combat (Deck Dracaufeu)",[]],["TK11-S","SL Kit du Dresseur (Sablaireau d'Alola)",[]],["TK11-F","SL Kit du Dresseur (Feunard d'Alola)",[]],["TK10-R","SL Kit du Dresseur (Raichu d'Alola)",["tk-sm-r"]],["TK10-L","SL Kit du Dresseur (Lougaroc)",["tk-sm-l"]],["TK9-S","XY Trainer Kit (Suicune)",["tk-xy-su"]],["TK9-P","XY Trainer Kit (Pikachu Catcheur)",["tk-xy-p"]],["TK8-LO","XY Trainer Kit (Latios)",["tk-xy-latio"]],["TK8-LA","XY Trainer Kit (Latias)",["tk-xy-latia"]],["TK7-G","XY Trainer Kit (Grodoudou)",["tk-xy-w"]],["TK7-S","XY Trainer Kit (Scalproie)",["tk-xy-b"]],["TK6-B","XY Kit du Dresseur (Bruyverne)",["tk-xy-n"]],["TK6-N","XY Kit du Dresseur (Nymphali)",["tk-xy-sy"]],["TK5-M","N&B Kit du Dresseur (Minotaupe)",["tk-bw-e"]],["TK5-Z","N&B Kit du Dresseur (Zoroark)",["tk-bw-z"]],["TK4-R","HS Kit du Dresseur (Raichu)",["tk-hs-r"]],["TK4-L","HS Kit du Dresseur (Léviator)",["tk-hs-g"]],["TK3-M","D&P Kit Dresseur (Manaphy)",["tk-dp-m"]],["TK3-L","D&P Kit Dresseur (Lucario)",["tk-dp-l"]],["TK2-P","EX Kit Dresseur (Posipi)",["tk-ex-p"]],["TK2-N","EX Kit Dresseur (Negapi)",["tk-ex-m"]],["TK1-LO","EX Kit Dresseur (Latios)",["tk-ex-latio"]],["TK1-LA","EX Kit Dresseur (Latias)",["tk-ex-latia"]]]],["World Championships","",[["WC25","World Championships 2025",[]],["WC24","World Championships 2024",[]],["WC23","World Championships 2023",[]],["WC22","World Championships 2022",[]],["WC19","World Championships 2019",[]],["WC18","World Championships 2018",[]],["WC17","World Championships 2017",[]],["WC16","World Championships 2016",[]],["WC15","World Championships 2015",[]],["WC14","World Championships 2014",[]],["WC13","World Championships 2013",[]],["WC12","World Championships 2012",[]],["WC11","World Championships 2011",[]],["WC10","World Championships 2010",[]],["WC09","World Championships 2009",[]],["WC08","World Championships 2008",[]],["WC07","World Championships 2007",[]],["WC06","World Championships 2006",[]],["WC05","World Championships 2005",[]],["WC04","World Championships 2004",[]]]],["McDonald's","mc",[["M26","Promo McDonald's 2026",[]],["M24","Promo McDonald's 2024",["2024sv"]],["M23","Promo McDonald's 2023",["2023sv"]],["MC11US","Promo McDonald's 2022",["2022swsh"]],["MC10US","Promo McDonald's 2021",["2021swsh"]],["MC9","Promo McDonald's 2019",["2019sm-fr"]],["MC9US","Promo McDonald's 2019 - USA",["2019sm"]],["MC8US","Promo McDonald's 2018 - USA",["2018sm"]],["MC8","Promo McDonald's 2018",["2018sm-fr"]],["MC7","Promo McDonald's 2017",["2017sm"]],["MC6","Promo McDonald's 2016",["2016xy"]],["MC5","Promo McDonald's 2015",["2015xy"]],["MC4","Promo McDonald's 2014",["2014xy"]],["MC3","Promo McDonald's 2013",["2013bw"]],["MC2","Promo McDonald's 2012",["2012bw"]],["MC1","Promo McDonald's 2011",["2011bw"]]]],["Divers","",[["CP25","Calendrier des Fêtes 2025",[]],["CP24","Calendrier des Fêtes 2024",[]],["CP23","Calendrier des Fêtes 2023",[]],["CP22","Holiday Calendar 2022",[]],["NRGY","Énergies",[]],["ARTAC","Art Academy",[]],["CP10","Calendrier Pokémon 2010",[]],["CP09","Calendrier Pokémon 2009",[]],["JFC","Premier Défi",[]],["PWC98","Pikachu World Collection 2000",[]],["TOPPS","Topps",[]],["PWC10","Pikachu World Collection 2010",[]],["LMN6","Lamincards 2006",[]],["LMN5","Lamincards 2005",[]]]]];
+const PCDX={};PCD.forEach(([g,sid,L],gi)=>L.forEach(([code,name,ids])=>PCDX[code]={code,name,ids,g:gi}));
+const pcdOf=id=>Object.values(PCDX).find(p=>p.ids.includes(id));
+/* images envoyées par Adrien (dossier img/ du dépôt) : code → fichier */
+const MYIMG={};
+const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||0)},0);
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 
 /* ---------- pagination « une page = un écran » ---------- */
@@ -498,6 +511,7 @@ function render(){
  if(r==='accueil')vHome();
  else if(r==='pokemon')vSeries();
  else if(r.startsWith('serie-'))vSerie(r.slice(6));
+ else if(r.startsWith('ext-'))vExt(r.slice(4));
  else if(r.startsWith('set-'))vSet(r.slice(4));
  else if(r.startsWith('ouvrir-'))vOpen(r.slice(7));
  else if(r==='recherche')vSearch();
@@ -547,11 +561,14 @@ const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
- const own=ownedBySet(),L=SERIES.list.filter(s=>s.sets.length);
+ const own=ownedBySet();
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
- pager($('#pv'),'series',L,sr=>{const o=sr.sets.reduce((a,x)=>a+(own[x.id]||0),0),tot=sr.sets.reduce((a,x)=>a+(x.total||x.off||0),0),last=sr.sets[sr.sets.length-1];
-  return band({go:'serie-'+encodeURIComponent(sr.id),name:sr.name,logo:sr.logo,own:o,pct:pct(o,tot),art:last.id,img:extArt(last),sub:`${sr.sets.length} extension${sr.sets.length>1?'s':''} · ${o} / ${tot||'?'}`})},bandOpt());
- loadArts(L.map(s=>s.sets[s.sets.length-1]));
+ const arts=[];
+ pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
+  const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
+  const sl=SERIES.list.find(r=>r.id===g[1]);
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:MYIMG['serie-'+gi]?'':sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:x?extArt(x):'',sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
+ loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
 let ARTS=LS.get('ctcg-art',{});
@@ -569,12 +586,13 @@ async function loadArts(sets){
 async function vSerie(id){
  tools(TB.search);
  if(!await needSeries())return;
- const s=SERIES.list.find(x=>x.id===id);if(!s){go('pokemon');return}
- title(s.name);const own=ownedBySet();
+ let gi=+id;if(isNaN(gi)){gi=PCD.findIndex(g=>g[1]===id);if(gi<0){go('pokemon');return}}
+ const g=PCD[gi];if(!g){go('pokemon');return}
+ title(g[0]);const own=ownedBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
- pager($('#pv'),'serie-'+id,s.sets.slice().reverse(),x=>{const o=own[x.id]||0,tot=x.total||x.off||0;
-  return band({go:'set-'+encodeURIComponent(x.id),name:x.name,logo:x.logo,own:o,pct:pct(o,tot),art:x.id,img:extArt(x),sub:`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`})},bandOpt());
- loadArts(s.sets);
+ pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);if(x)arts.push(x);
+  return band({go:'ext-'+encodeURIComponent(code),name,code,logo:MYIMG[code]?'':x?.logo,own:o,pct:pct(o,tot),art:x?.id,img:x?extArt(x):'',sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
+ loadArts(arts);
 }
 
 /* ---------- recherche ---------- */
@@ -588,8 +606,8 @@ function vSearch(){
 async function runSearch(){
  const q=searchQ.trim(),sx=$('#sx'),sr=$('#sr');if(!sx)return;
  if(!SERIES)try{await loadSeries()}catch(e){}
- const sets=q.length>=2?allSets().filter(x=>norm(x.name).includes(norm(q))).slice(0,12):[];
- sx.innerHTML=sets.map(x=>`<button class="chip" data-go="set-${esc(encodeURIComponent(x.id))}">${esc(x.name)}</button>`).join('');
+ const sets=q.length>=2?Object.values(PCDX).filter(p=>norm(p.name).includes(norm(q))).slice(0,12):[];
+ sx.innerHTML=sets.map(p=>`<button class="chip" data-go="ext-${esc(encodeURIComponent(p.code))}">${esc(p.name)}</button>`).join('');
  sx.hidden=!sets.length;
  if(q.length<3){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 3 lettres.</p>';return}
  sr.innerHTML='<p class="empty">Recherche…</p>';
@@ -606,34 +624,41 @@ function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
  return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${img?`<img loading="lazy" alt="" src="${esc(imgU(img,'low'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
-async function vSet(id){
- if(!CUR||CUR.id!==id){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};PAGE['set-'+id]=PAGE['set-'+id]||0}
+function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
+async function vExt(code){
+ const P=PCDX[code],ids=P?P.ids:[code],key=code;
+ if(!CUR||CUR.id!==key){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};PAGE['set-'+key]=PAGE['set-'+key]||0}
  if(!SERIES)loadSeries().catch(()=>{});
  tools(`<button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`);
- CUR={id,cards:[],loading:true,done:0};
- let c=LS.get('ctcg-c-'+id,null);
- if(c){SETC[id]=c;Object.assign(DET,c.det);CUR.set=c.set;CUR.cards=c.cards}
- title(CUR.set?.name||setInfo(id)?.name||'Classeur');
+ CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
+ title(CUR.set.name);
  app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><div class="grow" id="bd"></div></div>`;
- drawSet(true);
- if(c&&!c.en&&c.cards.some(x=>!x.img)){const cc=c;enImgs(id,cc.cards).then(n=>{cc.en=1;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===id)drawSet()})}
- if(c&&Date.now()-c.t<DAY){CUR.loading=false;setHead();return}
+ if(!ids.length){CUR.loading=false;$('#bd').innerHTML='<p class="empty">La base de cartes TCGdex n’a pas encore la liste de cette extension.<br>Elle apparaîtra ici dès qu’elle sera ajoutée.</p>';setHead();return}
+ const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
+ for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
+ join();drawSet();
+ for(const id of ids){const cc=SETC[id];if(cc&&!cc.en&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=1;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
+ if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
-  const s=await api('/sets/'+encodeURIComponent(id));
-  if(!CUR||CUR.id!==id)return;
-  c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
-     cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-  await enImgs(id,c.cards);c.en=1;
-  SETC[id]=c;CUR.set=c.set;CUR.cards=c.cards;title(s.name);drawSet(true);
-  let last=0;
-  await pool(c.cards,6,async b=>{
-   const t=trim(await api('/cards/'+encodeURIComponent(b.id)));
-   t.set=t.set||id;t.setName=t.setName||s.name;if(!t.img)t.img=b.img;c.det[b.id]=t;DET[b.id]=t;if(S.cards[b.id])snap(t);
-   CUR.done++;if(Date.now()-last>600&&CUR.id===id){last=Date.now();setHead();if(F.rar||F.cat||F.sort!=='num')drawSet()}
-  });
-  c.t=Date.now();cacheSet('ctcg-c-'+id,c);save(true);
+  for(const id of ids){
+   let c=SETC[id];if(c&&Date.now()-c.t<DAY){CUR.done+=c.cards.length;continue}
+   const s=await api('/sets/'+encodeURIComponent(id));
+   if(!CUR||CUR.id!==key)return;
+   c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
+      cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
+   await enImgs(id,c.cards);c.en=1;
+   SETC[id]=c;join();drawSet();
+   let last=0;
+   await pool(c.cards,6,async b=>{
+    const t=trim(await api('/cards/'+encodeURIComponent(b.id)));
+    t.set=t.set||id;t.setName=t.setName||s.name;if(!t.img)t.img=b.img;c.det[b.id]=t;DET[b.id]=t;if(S.cards[b.id])snap(t);
+    CUR.done++;if(Date.now()-last>600&&CUR.id===key){last=Date.now();setHead();if(F.rar||F.cat||F.sort!=='num')drawSet()}
+   });
+   c.t=Date.now();cacheSet('ctcg-c-'+id,c);
+  }
+  save(true);
  }catch(e){toast('Base de cartes injoignable : cache affiché.')}
- if(CUR&&CUR.id===id){CUR.loading=false;setHead();drawSet()}
+ if(CUR&&CUR.id===key){CUR.loading=false;setHead();drawSet()}
 }
 function filtered(){
  let L=CUR.cards.map(c=>{const d=DET[c.id];return d?Object.assign({},c,{rar:d.rar,cat:d.cat,p:d.pz.pn}):c});
@@ -681,7 +706,7 @@ function closeSheet(){$('#sheetw').hidden=true}
 $('#sheetw').addEventListener('click',e=>{if(e.target.id==='sheetw')closeSheet()});
 let M=null;
 function openCard(list,i){M={list,i};$('#modal').hidden=false;drawModal()}
-function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('set-'))setHead();if(route==='souhaits'||route==='tableau')render()}
+function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
 async function drawModal(dir){
@@ -741,8 +766,8 @@ function lineChartM(svg,series,label){
   svg.innerHTML=out};
  draw();new ResizeObserver(draw).observe(svg);
 }
-function entry(c){const t=DET[c.id];return S.cards[c.id]||(S.cards[c.id]={n:0,h:0,r:0,w:false,tcg:t?.tcg||tcgOf(c.id),name:c.name,lid:c.lid,img:c.img||t?.img||'',set:t?.set||CUR?.id||'',setName:t?.setName||CUR?.set?.name||''})}
-const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('set-')||route.startsWith('x-'))&&CUR.cards.every(c=>qty(S.cards[c.id])));
+function entry(c){const t=DET[c.id];return S.cards[c.id]||(S.cards[c.id]={n:0,h:0,r:0,w:false,tcg:t?.tcg||tcgOf(c.id),name:c.name,lid:c.lid,img:c.img||t?.img||'',set:t?.set||(tcgOf(c.id)==='pokemon'?String(c.id).slice(0,String(c.id).lastIndexOf('-')):CUR?.id)||'',setName:t?.setName||SETC[String(c.id).slice(0,String(c.id).lastIndexOf('-'))]?.set?.name||CUR?.set?.name||''})}
+const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')||route.startsWith('x-'))&&CUR.cards.every(c=>qty(S.cards[c.id])));
 function bump(k,d){
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
  e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);
@@ -818,10 +843,9 @@ function sealForm(s,pre){
  <form class="form" id="sealf" data-id="${s?esc(s.id):''}" data-wp="${esc(pre.wp||'')}">
   <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}" ${tcg===k?'selected':''}>${v.n}</option>`).join('')}</select></label>
   <label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${s?s.qty:1}" required></label>
-  <label class="full">Extension<input name="ext" list="extl" required value="${esc(ext)}" placeholder="ex. Flammes Obsidiennes"></label>
+  <label class="full">Extension<input name="ext" required value="${esc(ext)}" readonly></label>
   <label>Prix d’achat (€/u)<input name="buy" type="number" min="0" step="0.01" inputmode="decimal" value="${s?s.buy:''}" ${s?'disabled':''} required></label>
   <label>Prix actuel (€/u)<input name="cur" type="number" min="0" step="0.01" inputmode="decimal" value="${s?.cur??pre.cur??''}" placeholder="optionnel"></label>
-  <datalist id="extl">${allSets().map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <p class="note full" style="margin:0">Le prix d’achat reste fixe. Prix actuel : à relever sur <a href="https://www.cardmarket.com/fr/Pokemon" target="_blank" rel="noopener">Cardmarket</a>.</p>
   <div class="row full">${s?`<button class="btn alt" type="button" data-act="sdel" data-id="${esc(s.id)}">Supprimer</button>`:''}<button class="btn" type="submit">${s?'Enregistrer':'Ajouter'}</button></div>
  </form>`);
@@ -919,14 +943,42 @@ function vWish(){
  else pager($('#pv'),'wpacks-'+WT,P,p=>`<button class="rw" data-act="wp" data-id="${esc(p.id)}"><span class="pk2">${packArt(p)}</span><span class="tx"><b>${esc(p.ext)}</b><small>${esc(TCG[p.tcg]?.n||'')}</small></span><span class="pr"><span>${p.tg!=null?(wpHit(p)?'<span style="color:var(--orange)">Prix atteint</span>':'Cible '+eur(p.tg)):'Prix actuel'}</span><b>${p.cur!=null?eur(p.cur):'—'}</b></span></button>`.replace('class="rw"',wpHit(p)?'class="rw hit"':'class="rw"'),
   {mode:'row',minW:340,rowH:62,gap:8,empty:'Touche + pour ajouter un booster que tu veux.'});
 }
+/* ---------- ajout d'un booster : TCG, puis extension, puis le booster ---------- */
+/* images de boosters envoyées par Adrien : 'tcg:code' → fichiers (plusieurs illustrations possibles) */
+const MYPACKS={};
+let SF=null;
+const extName=(k,code)=>k==='pokemon'?(PCDX[code]?.name||''):(XS[k]?.sets?.find(x=>x.id===code)?.name||'');
+function findCode(k,name){const n=norm(name);if(!n)return '';
+ if(k==='pokemon'){const p=Object.values(PCDX).find(p=>norm(p.name)===n)||Object.values(PCDX).find(p=>p.ids.some(id=>norm(setInfo(id)?.name)===n));return p?.code||''}
+ return (XS[k]?.sets||[]).find(x=>norm(x.name)===n||x.id===name)?.id||''}
+async function packNew(mode,pre){pre=pre||{};const k=pre.tcg||(mode==='wish'?WT:'')||'pokemon';
+ SF={mode,tcg:k,code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,buy:'',cur:pre.cur??'',tg:''}};
+ if(k!=='pokemon')await xSets(k).catch(()=>{});SF.code=findCode(k,pre.ext||'');drawPackNew()}
+function extOptions(k,sel){
+ if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+ return (XS[k]?.sets||[]).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}
+function drawPackNew(){
+ const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
+ const k=SF.tcg,opts=extOptions(k,SF.code),name=extName(k,SF.code),w=SF.mode==='wish',v=SF.vals;
+ const imgs=SF.code?(MYPACKS[k+':'+SF.code]||[null]):[];if(SF.pick>=imgs.length)SF.pick=0;
+ const num=(n,l,val,ph,req)=>`<label>${l}<input name="${n}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(val??'')}" placeholder="${ph||''}" ${req?'required':''}></label>`;
+ sheet(`<h2>${w?'Booster souhaité':'Ajouter un booster'}</h2>
+ <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${EMB[t]}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+ ${opts?`<label class="fl"><span class="lab">Extension</span><select class="sel" id="sfext"><option value="">Choisis l’extension…</option>${opts}</select></label>`
+  :`<label class="fl"><span class="lab">Extension</span><input class="sel" id="sfname" value="${esc(SF.free)}" placeholder="Nom de l’extension"></label><p class="note" style="margin:-6px 0 0">La liste des extensions ${esc(TCG[k].n)} arrive avec le relevé de nuit.</p>`}
+ ${SF.code?`<div class="fl"><span class="lab">${imgs.length>1?'Choisis ton booster (fais défiler)':'Booster'}</span><div class="pkstrip">${imgs.map((u,i)=>`<button type="button" class="pkopt" data-spk="${i}" aria-pressed="${i===SF.pick}" aria-label="Booster ${i+1}">${u?`<img alt="" src="${esc(u)}">`:packArt({tcg:k,ext:name,sid:SF.code})}</button>`).join('')}</div>${imgs[0]===null?'<p class="note" style="margin:0">Booster dessiné, en attendant les vraies images.</p>':''}</div>`:''}
+ <form class="form" id="packf">
+  ${w?num('cur','Prix actuel (€)',v.cur,'facultatif')+num('tg','Alerte sous (€)',v.tg,'facultatif')
+     :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('buy','Prix d’achat (€/u)',v.buy,'',true)+`<div class="full">${num('cur','Prix actuel (€/u)',v.cur,'facultatif')}</div>`}
+  <div class="row full"><button class="btn" type="submit" ${SF.code||!opts?'':'disabled'}>Ajouter</button></div></form>`);
+}
 function wpForm(p){
  sheet(`<h2>${p?'Booster souhaité':'Ajouter un booster souhaité'}</h2>
  <form class="form" id="wpf" data-id="${p?esc(p.id):''}">
   <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}" ${(p?.tcg||WT)===k?'selected':''}>${v.n}</option>`).join('')}</select></label>
   <label>Prix actuel (€)<input name="cur" type="number" min="0" step="0.01" inputmode="decimal" value="${p?.cur??''}" placeholder="optionnel"></label>
-  <label class="full">Extension<input name="ext" list="extl" required value="${esc(p?.ext||'')}" placeholder="ex. Flammes Obsidiennes"></label>
+  <label class="full">Extension<input name="ext" required value="${esc(p?.ext||'')}" readonly></label>
   <label class="full">Me prévenir quand le prix passe sous (€)<input name="tg" type="number" min="0" step="0.01" inputmode="decimal" value="${p?.tg??''}" placeholder="facultatif"></label>
-  <datalist id="extl">${allSets().map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <div class="row full">${p?`<button class="btn alt" type="button" data-act="wpdel" data-id="${esc(p.id)}">Retirer</button><button class="btn alt" type="button" data-act="wpbuy" data-id="${esc(p.id)}">Je l’ai acheté</button>`:''}<button class="btn" type="submit">${p?'Enregistrer':'Ajouter'}</button></div>
  </form>`);
 }
@@ -1070,10 +1122,12 @@ function merge(a,b){
 
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-sft],[data-spk],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
+ if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.code='';SF.pick=0;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
+ if(el.dataset.spk&&SF){SF.pick=+el.dataset.spk;el.parentNode.querySelectorAll('.pkopt').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
  if(el.dataset.wt){WT=el.dataset.wt;render();return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
@@ -1082,7 +1136,7 @@ document.addEventListener('click',ev=>{
  if(el.dataset.q){bump(el.dataset.q,+el.dataset.d);return}
  const a=el.dataset.act,id=el.dataset.id;
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
-   if(r.startsWith('set-')){const si=setInfo(r.slice(4));go(si?'serie-'+encodeURIComponent(si.serie):'pokemon')}
+   if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
    else if(r.startsWith('serie-'))go('pokemon');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='close')closeModal();else if(a==='sclose')closeSheet();
@@ -1092,7 +1146,7 @@ document.addEventListener('click',ev=>{
  else if(a==='retry')render();
  else if(a==='filters'){if(CUR)filterSheet()}
  else if(a==='freset'){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
- else if(a==='addseal')sealForm(null);
+ else if(a==='addseal')packNew('seal');
  else if(a==='editseal')sealForm(S.sealed.find(x=>x.id===id));
  else if(a==='seal'){const s=S.sealed.find(x=>x.id===id);if(s)sealSheet(s)}
  else if(a==='sphotodel'){const s=S.sealed.find(x=>x.id===id);if(s){delete s.img;s.u=Date.now();save();sealSheet(s);render()}}
@@ -1102,12 +1156,12 @@ document.addEventListener('click',ev=>{
   (s.tcg==='pokemon'?Promise.resolve():xSets(s.tcg).catch(()=>{})).then(()=>{const x=sealSet(s);
    packFx(s,x?'Choisis les cartes obtenues':'Bonne ouverture !',()=>{if(x)go('ouvrir-'+encodeURIComponent(s.id));else openDone(s,{})})})}
  else if(a==='sdel'){const s=S.sealed.find(x=>x.id===id);if(!s)return;s.del=true;s.u=Date.now();save();closeSheet();render()}
- else if(a==='addmore'){const s=S.sealed.find(x=>x.id===id);if(s)sealForm(null,{tcg:s.tcg,ext:s.ext,cur:s.cur})}
+ else if(a==='addmore'){const s=S.sealed.find(x=>x.id===id);if(s)packNew('seal',{tcg:s.tcg,ext:s.ext,cur:s.cur})}
  else if(a==='openok'||a==='openskip'){const s=OPEN&&S.sealed.find(x=>x.id===OPEN.sid);if(s)openDone(s,a==='openok'?PICK:{})}
- else if(a==='addwp')wpForm(null);
+ else if(a==='addwp')packNew('wish');
  else if(a==='wp'){const p=S.wpacks.find(x=>x.id===id);if(p)wpForm(p)}
  else if(a==='wpdel'){const p=S.wpacks.find(x=>x.id===id);if(p){p.del=true;p.u=Date.now();save();closeSheet();render()}}
- else if(a==='wpbuy'){const p=S.wpacks.find(x=>x.id===id);if(p)sealForm(null,{tcg:p.tcg,ext:p.ext,cur:p.cur,wp:p.id})}
+ else if(a==='wpbuy'){const p=S.wpacks.find(x=>x.id===id);if(p)packNew('seal',{tcg:p.tcg,ext:p.ext,cur:p.cur,wp:p.id})}
  else if(a==='refreshset'){closeSheet();if(CUR){try{localStorage.removeItem('ctcg-c-'+CUR.id)}catch(e){}CUR.cards.forEach(c=>delete DET[c.id]);const i=CUR.id;CUR=null;vSet(i)}}
  else if(a==='refreshall')refreshPrices(owned().map(([i])=>i));
  else if(a==='refreshwish')refreshPrices(Object.keys(S.cards).filter(i=>S.cards[i].w));
@@ -1129,11 +1183,18 @@ document.addEventListener('submit',ev=>{
   if(ex)Object.assign(ex,{tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});else S.wpacks.push({id:uid(),tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});
   WT=d.tcg;WK='b';save();closeSheet();render()}
  else if(f.id==='tgf'){const e=S.cards[f.dataset.id],v=d.tg===''?null:parseFloat(d.tg);if(e){e.tg=v==null||isNaN(v)?null:v;e.u=Date.now();save();drawModal();toast(e.tg==null?'Alerte retirée.':alertHit(e)?'Le prix est déjà sous ta cible !':`Alerte enregistrée : sous ${eur(e.tg)}.`)}}
+ else if(f.id==='packf'&&SF){const k=SF.tcg,code=SF.code,name=code?extName(k,code):($('#sfname')?.value||'').trim();if(!name){toast('Choisis une extension.');return}
+  const imgs=code?(MYPACKS[k+':'+code]||[null]):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
+  if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}
+  else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:Math.max(1,parseInt(d.qty)||1),buy:fl(d.buy)||0,cur:null,curAt:null,u:Date.now()},c2=fl(d.cur);if(c2!=null)setCur(n,c2);S.sealed.push(n);
+   const wp=SF.wp&&S.wpacks.find(x=>x.id===SF.wp);if(wp){wp.del=true;wp.u=Date.now()}toast('Booster ajouté.')}
+  SF=null;save();closeSheet();render()}
  else if(f.id==='curf'){const s=S.sealed.find(x=>x.id===f.dataset.id),c=parseFloat(d.cur);if(s&&!isNaN(c)){setCur(s,c);delete s.auto;s.u=Date.now();save();sealSheet(s);render();toast('Prix relevé.')}}
  else if(f.id==='cidf'){LS.set('ctcg-tok',d.cid.trim());Drive.fid=null;LS.set('ctcg-gid',null);if(d.cid.trim())Drive.sync();else Drive.show('off')}
 });
 document.addEventListener('change',ev=>{
  const el=ev.target;
+ if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}
  if(el.dataset.fs){F[el.dataset.fs]=el.value;PAGE['set-'+CUR.id]=0;drawSet()}
  else if(el.dataset.logo&&el.files[0])readLogo(el.files[0],el.dataset.logo);
  else if(el.dataset.sphoto&&el.files[0]){const s=S.sealed.find(x=>x.id===el.dataset.sphoto);if(s)readImg(el.files[0],360,d=>{s.img=d;s.u=Date.now();save();sealSheet(s);render();toast('Photo enregistrée.')})}
