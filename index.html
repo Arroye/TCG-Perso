@@ -338,7 +338,11 @@ function cacheSet(k,v){if(LS.set(k,v))return;try{Object.keys(localStorage).filte
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 /* images manquantes en français : on prend celles de la version anglaise de la même extension */
 async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return 0;const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n}
-async function api(path){const r=await fetch(API+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+/* extensions de la version anglaise : logos et nombres de cartes manquants en français */
+let ENS=LS.get('ctcg-en',null);
+async function loadEN(){if(ENS&&Date.now()-ENS.t<7*DAY)return ENS;try{const L=await fetch(API.replace('/fr','/en')+'/sets').then(r=>r.json());ENS={t:Date.now(),m:Object.fromEntries(L.map(x=>[x.id,{logo:x.logo||'',total:x.cardCount?.total||0,name:x.name}]))};cacheSet('ctcg-en',ENS)}catch(e){}return ENS}
+const enOf=id=>ENS?.m?.[id];
 async function pool(items,n,fn){let i=0;const w=async()=>{while(i<items.length){const k=i++;try{await fn(items[k],k)}catch(e){}}};await Promise.all(Array.from({length:Math.min(n,items.length)},w))}
 const I={
  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg>',
@@ -494,7 +498,8 @@ const pcdOf=id=>Object.values(PCDX).find(p=>p.ids.includes(id));
 const MYIMG={};
 /* illustrations des séries envoyées par Adrien : nom du groupe → fichier */
 const MYSER={"Platine":"img/series/platine.webp","Épée et Bouclier":"img/series/epee-et-bouclier.webp","Soleil et Lune":"img/series/soleil-et-lune.webp","XY":"img/series/x-et-y.webp","Noir et Blanc":"img/series/noir-et-blanc.webp","HeartGold SoulSilver":"img/series/heartgold.webp","EX":"img/series/ex.webp","Appel des légendes":"img/series/appel-des-legendes.webp","Écarlate et Violet":"img/series/ecarlate-et-violet.webp","Méga-Évolution":"img/series/mega-evolution.webp","Diamant et Perle":"img/series/diamant-et-perle.webp","McDonald's":"img/series/collection-mcdo.webp"};
-const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||0)},0);
+const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||enOf(id)?.total||0)},0);
+const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}return ''};
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 
 /* ---------- pagination « une page = un écran » ---------- */
@@ -586,6 +591,7 @@ const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Pokémon : séries puis extensions, en bandeaux illustrés ---------- */
 async function needSeries(){
+ if(!ENS||Date.now()-ENS.t>=7*DAY)loadEN().then(()=>{if(route.startsWith('serie-')||route==='pokemon')PAGER?.draw()});
  if(SERIES)return true;
  app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view"><p class="empty">Base de cartes injoignable. Vérifie ta connexion.<br><br><button class="btn" data-act="retry">Réessayer</button></p></div>`;return false}
@@ -627,7 +633,7 @@ async function vSerie(id){
  title(g[0]);const own=ownedBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
  pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
-  return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:x?.logo,pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
+  return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:extLogo(ids),pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
 }
 
 /* ---------- recherche ---------- */
