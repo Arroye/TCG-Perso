@@ -947,6 +947,7 @@ function vWish(){
 /* images de boosters envoyées par Adrien : 'tcg:code' → fichiers (plusieurs illustrations possibles) */
 const MYPACKS={};
 let SF=null;
+const packImgs=(k,code)=>{if(!code)return [];const o=k!=='pokemon'&&XS[k]?.sets?.find(x=>x.id===code)?.packs;return MYPACKS[k+':'+code]||(o&&o.length?o:[null])};
 const extName=(k,code)=>k==='pokemon'?(PCDX[code]?.name||''):(XS[k]?.sets?.find(x=>x.id===code)?.name||'');
 function findCode(k,name){const n=norm(name);if(!n)return '';
  if(k==='pokemon'){const p=Object.values(PCDX).find(p=>norm(p.name)===n)||Object.values(PCDX).find(p=>p.ids.some(id=>norm(setInfo(id)?.name)===n));return p?.code||''}
@@ -960,13 +961,13 @@ function extOptions(k,sel){
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
  const k=SF.tcg,opts=extOptions(k,SF.code),name=extName(k,SF.code),w=SF.mode==='wish',v=SF.vals;
- const imgs=SF.code?(MYPACKS[k+':'+SF.code]||[null]):[];if(SF.pick>=imgs.length)SF.pick=0;
+ const imgs=packImgs(k,SF.code);if(SF.pick>=imgs.length)SF.pick=0;
  const num=(n,l,val,ph,req)=>`<label>${l}<input name="${n}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(val??'')}" placeholder="${ph||''}" ${req?'required':''}></label>`;
  sheet(`<h2>${w?'Booster souhaité':'Ajouter un booster'}</h2>
  <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${EMB[t]}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
  ${opts?`<label class="fl"><span class="lab">Extension</span><select class="sel" id="sfext"><option value="">Choisis l’extension…</option>${opts}</select></label>`
   :`<label class="fl"><span class="lab">Extension</span><input class="sel" id="sfname" value="${esc(SF.free)}" placeholder="Nom de l’extension"></label><p class="note" style="margin:-6px 0 0">La liste des extensions ${esc(TCG[k].n)} arrive avec le relevé de nuit.</p>`}
- ${SF.code?`<div class="fl"><span class="lab">${imgs.length>1?'Choisis ton booster (fais défiler)':'Booster'}</span><div class="pkstrip">${imgs.map((u,i)=>`<button type="button" class="pkopt" data-spk="${i}" aria-pressed="${i===SF.pick}" aria-label="Booster ${i+1}">${u?`<img alt="" src="${esc(u)}">`:packArt({tcg:k,ext:name,sid:SF.code})}</button>`).join('')}</div>${imgs[0]===null?'<p class="note" style="margin:0">Booster dessiné, en attendant les vraies images.</p>':''}</div>`:''}
+ ${SF.code?`<div class="fl"><span class="lab">${imgs.length>1?'Choisis ton booster (fais défiler)':'Booster'}</span><div class="pkstrip">${imgs.map((u,i)=>`<button type="button" class="pkopt" data-spk="${i}" aria-pressed="${i===SF.pick}" aria-label="Booster ${i+1}">${u?`<img alt="" src="${esc(u)}">`:packArt({tcg:k,ext:name,sid:SF.code})}</button>`).join('')}</div>${imgs[0]===null?'<p class="note" style="margin:0">Booster dessiné, en attendant les vraies images.</p>':imgs.length>1?`<p class="note" style="margin:0">${imgs.length} visuels officiels : fais défiler et touche le tien.</p>`:''}</div>`:''}
  <form class="form" id="packf">
   ${w?num('cur','Prix actuel (€)',v.cur,'facultatif')+num('tg','Alerte sous (€)',v.tg,'facultatif')
      :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('buy','Prix d’achat (€/u)',v.buy,'',true)+`<div class="full">${num('cur','Prix actuel (€/u)',v.cur,'facultatif')}</div>`}
@@ -1004,7 +1005,7 @@ async function refreshPrices(ids){
 }
 
 /* ---------- autres TCG : extensions puis classeur ---------- */
-const xNote=(k,d)=>k==='naruto'?'Liste par numéros, d’après le guide de collection officiel : il n’existe pas de base de cartes en ligne pour Naruto Mythos.':`Cartes et prix ${d.source||''} · mis à jour le ${fdate(d.updated)}`;
+const xNote=(k,d)=>k==='onepiece'?'Cartes françaises du site officiel One Piece Card Game · prix Cardmarket':k==='naruto'?'Liste par numéros, d’après le guide de collection officiel : il n’existe pas de base de cartes en ligne pour Naruto Mythos.':`Cartes et prix ${d.source||''} · mis à jour le ${fdate(d.updated)}`;
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
  title(TCG[k].n);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
@@ -1184,7 +1185,7 @@ document.addEventListener('submit',ev=>{
   WT=d.tcg;WK='b';save();closeSheet();render()}
  else if(f.id==='tgf'){const e=S.cards[f.dataset.id],v=d.tg===''?null:parseFloat(d.tg);if(e){e.tg=v==null||isNaN(v)?null:v;e.u=Date.now();save();drawModal();toast(e.tg==null?'Alerte retirée.':alertHit(e)?'Le prix est déjà sous ta cible !':`Alerte enregistrée : sous ${eur(e.tg)}.`)}}
  else if(f.id==='packf'&&SF){const k=SF.tcg,code=SF.code,name=code?extName(k,code):($('#sfname')?.value||'').trim();if(!name){toast('Choisis une extension.');return}
-  const imgs=code?(MYPACKS[k+':'+code]||[null]):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
+  const imgs=code?packImgs(k,code):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
   if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}
   else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:Math.max(1,parseInt(d.qty)||1),buy:fl(d.buy)||0,cur:null,curAt:null,u:Date.now()},c2=fl(d.cur);if(c2!=null)setCur(n,c2);S.sealed.push(n);
    const wp=SF.wp&&S.wpacks.find(x=>x.id===SF.wp);if(wp){wp.del=true;wp.u=Date.now()}toast('Booster ajouté.')}
