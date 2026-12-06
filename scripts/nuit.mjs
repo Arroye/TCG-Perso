@@ -273,7 +273,7 @@ async function prices(S) {
   // valeur du jour
   let cv = 0, sc = 0;
   for (const e of Object.values(S.cards || {})) if (qty(e) > 0) cv += val(e);
-  for (const s of (S.sealed || []).filter(s => !s.del)) sc += s.qty * (s.cur ?? s.buy ?? 0);
+  for (const s of (S.sealed || []).filter(s => !s.del)) sc += s.qty * (s.cur ?? 0);
   const r = x => Math.round(x * 100) / 100;
   if (cv > 0) S.hist.cv = addHist(S.hist.cv, r(cv));
   if (sc > 0) S.hist.sv = addHist(S.hist.sv, r(sc));

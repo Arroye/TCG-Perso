@@ -264,6 +264,26 @@ main{flex:1;min-height:0;position:relative}
 .cfx.out{opacity:0;transition:opacity .25s}
 .pickbar{flex:none;display:flex;align-items:center;gap:10px}
 .fl{display:grid;gap:6px}
+.kp4{grid-template-columns:repeat(4,1fr);gap:6px}.kp4>div{padding:7px 8px}.kp4 span{font-size:11px}.kp4 b{font-size:14px;white-space:nowrap}
+@media(min-width:720px){.kp4>div{padding:10px 12px}.kp4 b{font-size:17px}}
+.bt{position:relative;display:flex;flex-direction:column;gap:4px;height:100%;padding:10px 10px 8px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:left;transition:border-color .15s,box-shadow .15s}
+.bt:hover{border-color:var(--sage);box-shadow:var(--sh)}
+.btp{flex:1;min-height:0;display:grid;place-items:center;padding:2px 8%}
+.btp .pack{max-width:100%;aspect-ratio:.6;height:100%;width:auto}
+.btq{position:absolute;top:8px;right:8px;z-index:1;min-width:30px;height:24px;padding:0 7px;border-radius:12px;background:var(--green);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.btn2{display:grid;min-width:0}.btn2 b{font-size:14px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn2 small{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btv{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.btv b{font-size:15px;color:var(--green)}.btv i{font-style:normal;font-size:12px;font-weight:800}
+.btu{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkgr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}.pkgr::-webkit-scrollbar{display:none}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.pkname{display:grid;justify-items:center;text-align:center;gap:1px;min-height:40px}
+.pkname b{font-size:17px;color:var(--green)}.pkname small{font-size:12px;color:var(--muted);font-weight:700}
+.pkcar{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px calc(50% - 56px) 10px;scrollbar-width:none;margin:0 -20px}
+.pkcar::-webkit-scrollbar{display:none}
+.pkc2{flex:none;width:112px;height:170px;scroll-snap-align:center;opacity:.45;transform:scale(.82);transition:transform .2s,opacity .2s}
+.pkc2.on{opacity:1;transform:scale(1.04)}
+.pkc2 img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(29,38,38,.2))}
 .pkstrip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 10px;-webkit-overflow-scrolling:touch}
 .pkopt{flex:none;width:100px;height:150px;scroll-snap-align:center;border-radius:12px;padding:6px;background:var(--soft);transition:box-shadow .15s}
 .pkopt[aria-pressed=true]{box-shadow:0 0 0 3px var(--orange);background:#fff}
@@ -417,8 +437,8 @@ function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));
  return `<span class="pack" style="--pc:${PCOL[h%PCOL.length]}"><span class="crimp"></span><span class="pbody"><span class="plogo">${x?.logo?logoImg(x.logo,s.ext):`<span>${esc(s.ext)}</span>`}</span></span><span class="crimp"></span></span>`}
 function totals(){
  const o=owned();let cv=0,n=0;for(const[,e]of o){cv+=val(e);n+=qty(e)}
- let sb=0,sc=0,sq=0;for(const s of S.sealed.filter(x=>!x.del)){sb+=s.qty*(s.buy||0);sc+=s.qty*(s.cur??s.buy??0);sq+=s.qty}
- return{cv,n,u:o.length,sb,sc,sq};
+ let sc=0,sq=0,sn=0;for(const s of S.sealed.filter(x=>!x.del)){sc+=s.qty*(s.cur??0);sq+=s.qty;if(s.cur==null)sn+=s.qty}
+ return{cv,n,u:o.length,sc,sq,sn};
 }
 
 /* ---------- données TCGdex ---------- */
@@ -539,7 +559,7 @@ function nextRel(){const today=ymd(),m={};for(const r of S.releases.filter(r=>!r
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){
  title('Classeur TCG');const T=totals();recordTotals(T);
- const pk=owned().length,dv=T.sc-T.sb,nx=nextRel();
+ const pk=owned().length,nx=nextRel();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
@@ -551,7 +571,7 @@ function vHome(){
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${EMB[r.tcg]||''}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
   <div class="hsp"></div>
-  <button class="bcase" data-go="boosters"><span class="bi">${ART.booster}</span><span class="t"><b>Mes boosters</b><small>${T.sq} en stock · ${eur(T.sc)} · <span class="${dv>=0?'up':'down'}">${(dv>=0?'+':'')+eur(dv)}</span></small></span><span class="chev">${I.chev}</span></button>
+  <button class="bcase" data-go="boosters"><span class="bi">${ART.booster}</span><span class="t"><b>Mes boosters</b><small>${T.sq} en stock · ${eur(T.sc)}</small></span><span class="chev">${I.chev}</span></button>
   <nav class="dock"><button data-go="recherche">${I.search}<span>Recherche</span></button><button data-go="souhaits">${I.heart}<span>Souhaits</span></button><button data-go="tableau">${I.dash}<span>Tableau</span></button><button data-go="reglages">${I.gear}<span>Réglages</span></button></nav>
  </div>`;
 }
@@ -802,35 +822,42 @@ function toggleWish(){const c=M.list[M.i],t=DET[c.id],e=entry(c);e.w=!e.w;e.u=Da
 
 /* ---------- boosters ---------- */
 const serIdx=x=>x&&SERIES?SERIES.list.findIndex(r=>r.id===x.serie):999;
+let BT='';
 function vSealed(){
  title('Mes boosters');tools(`<button class="ib" data-act="addseal" aria-label="Ajouter un booster">${I.plus}</button>`);
- const T=totals(),dv=T.sc-T.sb,ord=Object.keys(TCG);
+ const T=totals(),ord=Object.keys(TCG);
  if(!SERIES)loadSeries().then(()=>{if(route==='boosters')render()}).catch(()=>{});
  const need=[...new Set(S.sealed.filter(s=>!s.del&&s.tcg!=='pokemon'&&!XS[s.tcg]).map(s=>s.tcg))];
  if(need.length)Promise.all(need.map(k=>xSets(k).catch(()=>{}))).then(()=>{if(route==='boosters'&&need.some(k=>XS[k]))render()});
  /* rangés par TCG, puis par série (la plus récente d'abord), puis par extension */
- const L=S.sealed.filter(s=>!s.del).map(s=>({s,x:sealSet(s)}));
+ const all=S.sealed.filter(s=>!s.del),has=k=>all.some(s=>s.tcg===k);
+ if(BT&&!has(BT))BT='';
+ const L=all.filter(s=>!BT||s.tcg===BT).map(s=>({s,x:sealSet(s)}));
  L.sort((a,b)=>ord.indexOf(a.s.tcg)-ord.indexOf(b.s.tcg)||serIdx(a.x)-serIdx(b.x)||a.s.ext.localeCompare(b.s.ext));
- const items=[];let g='';
- for(const it of L){const h=(TCG[it.s.tcg]?.n||it.s.tcg)+(it.x?.serieName?' · '+it.x.serieName:'');if(h!==g){items.push({hdr:h});g=h}items.push(it)}
- app.innerHTML=`<div class="view narrow"><div class="kp"><div><span>En stock</span><b>${T.sq}</b></div><div><span>Prix d’achat</span><b>${eur(T.sb)}</b></div><div><span>Prix actuel</span><b>${eur(T.sc)}</b></div><div><span>Plus-value</span><b class="${dv>=0?'up':'down'}">${(dv>=0?'+':'')+eur(dv)}</b></div></div><div class="grow" id="pv"></div></div>`;
- pager($('#pv'),'boosters',items,it=>{if(it.hdr)return `<div class="hdr">${esc(it.hdr)}</div>`;const s=it.s,cur=s.cur??s.buy,d=(cur-s.buy)*s.qty;
-  return `<button class="rw" data-act="seal" data-id="${esc(s.id)}"><span class="pk2">${packArt(s)}</span><span class="tx"><b>${esc(s.ext)}</b><small>Achat ${eur(s.buy)} · actuel ${s.cur!=null?eur(s.cur):'—'}${s.auto?' (auto)':''}</small></span><span class="pr"><b>${eur(cur*s.qty)}</b><span class="${d>=0?'up':'down'}">${(d>=0?'+':'')+eur(d)}</span></span><span class="q">×${s.qty}</span></button>`},
-  {mode:'row',minW:9999,rowH:62,gap:8,empty:'Aucun booster. Touche + pour en ajouter.'});
+ const tcgs=ord.filter(has);
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="kp kp4" style="grid-template-columns:1fr 2fr"><div><span>En stock</span><b>${T.sq}</b></div><div><span>Valeur actuelle${T.sn?` · ${T.sn} sans prix`:''}</span><b>${eur(T.sc)}</b></div></div>
+  ${tcgs.length>1?`<div class="seg tc"><button data-bt="" aria-pressed="${!BT}">Tous</button>${tcgs.map(k=>`<button data-bt="${k}" aria-pressed="${BT===k}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
+  <div class="grow" id="pv"></div></div>`;
+ pager($('#pv'),'boosters-'+BT,L,({s,x})=>{
+  return `<button class="bt" data-act="seal" data-id="${esc(s.id)}" aria-label="${esc(s.ext)}"><span class="btq">×${s.qty}</span><span class="btp">${packArt(s)}</span>
+   <span class="btn2"><b>${esc(s.ext)}</b><small>${esc(x?.serieName||TCG[s.tcg]?.n||'')}</small></span>
+   <span class="btv"><b>${s.cur!=null?eur(s.cur*s.qty):'—'}</b></span>
+   <span class="btu">${s.cur!=null?`${eur(s.cur)} / booster${s.auto?' · auto':''}`:'Prix à relever'}</span></button>`},
+  {mode:'tile',minW:innerWidth>=900?190:150,ratio:1.75,maxH:innerWidth>=900?380:Math.max(220,Math.min(300,(innerHeight-300)/2)),gap:10,empty:'Aucun booster. Touche + pour en ajouter.'});
 }
 const sealDate=s=>{const t=parseInt(String(s.id).slice(0,-5),36);return t>1.5e12&&t<4e12?ymd(new Date(t)):null};
 function sealSheet(s){
- const cur=s.cur??s.buy,du=cur-s.buy,pc=s.buy?du/s.buy*100:0,x=sealSet(s);
- sheet(`<div class="sx">${packArt(s)}<div class="sxt"><span class="tag">${esc(TCG[s.tcg]?.n||s.tcg)}</span><h2>${esc(s.ext)}</h2><p class="note" style="margin:0">${x?esc(x.serieName)+' · ':''}${s.qty} en stock${sealDate(s)?' · acheté le '+esc(fdate(sealDate(s))):''}</p>
-  <div class="sbig"><b>${eur(cur*s.qty)}</b><span class="${du>=0?'up':'down'}">${(du>=0?'+':'')+eur(du*s.qty)} (${(pc>=0?'+':'')+pc.toFixed(0)} %)</span></div></div></div>
+ const x=sealSet(s);
+ sheet(`<div class="sx">${packArt(s)}<div class="sxt"><span class="tag">${esc(TCG[s.tcg]?.n||s.tcg)}</span><h2>${esc(s.ext)}</h2><p class="note" style="margin:0">${x?esc(x.serieName)+' · ':''}${s.qty} en stock</p>
+  <div class="sbig"><b>${s.cur!=null?eur(s.cur*s.qty):'Prix à relever'}</b></div></div></div>
   <div class="row"><button class="btn warm" data-act="open" data-id="${esc(s.id)}">J’en ouvre un</button><button class="btn alt" data-act="addmore" data-id="${esc(s.id)}">${I.plus.replace('<svg','<svg width="18" height="18"')}J’en ajoute</button></div>
-  <div class="prices"><div><span>Achat / u</span><b>${eur(s.buy)}</b></div><div><span>Actuel / u${s.curAt?' · '+esc(sdate(s.curAt)):''}${s.auto?' · auto':''}</span><b>${s.cur!=null?eur(s.cur):'—'}</b></div><div><span>Écart / u</span><b class="${du>=0?'up':'down'}">${(du>=0?'+':'')+eur(du)}</b></div></div>
+  <div class="prices" style="grid-template-columns:1fr 1fr"><div><span>Prix actuel / booster${s.curAt?' · '+esc(sdate(s.curAt)):''}${s.auto?' · auto':''}</span><b>${s.cur!=null?eur(s.cur):'—'}</b></div><div><span>Valeur du lot</span><b>${s.cur!=null?eur(s.cur*s.qty):'—'}</b></div></div>
   <div class="chart" id="schart" style="height:110px"><svg></svg></div>
   <form class="curf" id="curf" data-id="${esc(s.id)}"><input class="sel" name="cur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Nouveau prix actuel (€/u)" required><button class="btn alt" type="submit">Relever</button></form>
   <div class="row"><button class="btn alt" data-act="editseal" data-id="${esc(s.id)}">Modifier</button><label class="btn alt">${s.img?'Changer la photo':'Ma photo'}<input type="file" accept="image/*" data-sphoto="${esc(s.id)}" hidden></label>${s.img?`<button class="btn alt" data-act="sphotodel" data-id="${esc(s.id)}">Dessin</button>`:''}<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${s.tcg==='onepiece'?'OnePiece':s.tcg==='riftbound'?'Riftbound':'Pokemon'}/Products/Search?searchString=${encodeURIComponent(s.ext)}">Cardmarket</a></div>`);
- const pts=[];const d0=sealDate(s);if(d0)pts.push([d0,s.buy]);for(const p of s.ph||[])pts.push(p);if(!s.ph?.length&&s.cur!=null&&s.curAt)pts.push([s.curAt,s.cur]);
+ const pts=[];for(const p of s.ph||[])pts.push(p);if(!s.ph?.length&&s.cur!=null&&s.curAt)pts.push([s.curAt,s.cur]);
  const dd=[];for(const p of pts.sort((a,b)=>a[0].localeCompare(b[0]))){const l=dd[dd.length-1];if(l&&l[0]===p[0])l[1]=p[1];else dd.push(p.slice())}
- lineChart($('#schart svg'),dd,'Prix unitaire : achat puis relevés','#D35E36');
+ lineChart($('#schart svg'),dd,'Prix actuel d’un booster, relevé après relevé','#D35E36');
  if(s.auto&&$('#curf'))$('#curf').insertAdjacentHTML('beforebegin','<p class="note" style="margin:0">Prix actuel relevé chaque nuit sur Cardmarket. Tu peux toujours le corriger à la main.</p>');
 }
 /* animation d'ouverture : le booster tremble, se déchire et les cartes s'éventaillent */
@@ -852,9 +879,8 @@ function sealForm(s,pre){
   <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}" ${tcg===k?'selected':''}>${v.n}</option>`).join('')}</select></label>
   <label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${s?s.qty:1}" required></label>
   <label class="full">Extension<input name="ext" required value="${esc(ext)}" readonly></label>
-  <label>Prix d’achat (€/u)<input name="buy" type="number" min="0" step="0.01" inputmode="decimal" value="${s?s.buy:''}" ${s?'disabled':''} required></label>
   <label>Prix actuel (€/u)<input name="cur" type="number" min="0" step="0.01" inputmode="decimal" value="${s?.cur??pre.cur??''}" placeholder="optionnel"></label>
-  <p class="note full" style="margin:0">Le prix d’achat reste fixe. Prix actuel : à relever sur <a href="https://www.cardmarket.com/fr/Pokemon" target="_blank" rel="noopener">Cardmarket</a>.</p>
+  <p class="note full" style="margin:0">Prix actuel : relevé chaque nuit quand c’est possible, sinon à relever sur <a href="https://www.cardmarket.com/fr/Pokemon" target="_blank" rel="noopener">Cardmarket</a>.</p>
   <div class="row full">${s?`<button class="btn alt" type="button" data-act="sdel" data-id="${esc(s.id)}">Supprimer</button>`:''}<button class="btn" type="submit">${s?'Enregistrer':'Ajouter'}</button></div>
  </form>`);
 }
@@ -961,25 +987,45 @@ function findCode(k,name){const n=norm(name);if(!n)return '';
  if(k==='pokemon'){const p=Object.values(PCDX).find(p=>norm(p.name)===n)||Object.values(PCDX).find(p=>p.ids.some(id=>norm(setInfo(id)?.name)===n));return p?.code||''}
  return (XS[k]?.sets||[]).find(x=>norm(x.name)===n||x.id===name)?.id||''}
 async function packNew(mode,pre){pre=pre||{};const k=pre.tcg||(mode==='wish'?WT:'')||'pokemon';
- SF={mode,tcg:k,code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,buy:'',cur:pre.cur??'',tg:''}};
+ SF={mode,tcg:k,code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,cur:pre.cur??'',tg:''}};
  if(k!=='pokemon')await xSets(k).catch(()=>{});SF.code=findCode(k,pre.ext||'');drawPackNew()}
 function extOptions(k,sel){
  if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
  return (XS[k]?.sets||[]).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}
+/* boosters proposés : une vignette par visuel ; pour Pokémon, seulement les séries vendues en boosters */
+const NOPACK=/^(PR|MEE$|MEP$|SVE$|SVP$)/;
+function packItems(k){
+ if(k==='pokemon')return PCD.slice(0,12).flatMap(([g,,L])=>L.filter(([c,,ids])=>!NOPACK.test(c)).flatMap(([c,n])=>packImgs(k,c).map((u,i)=>({code:c,name:n,group:g,pick:i,img:u}))));
+ return (XS[k]?.sets||[]).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:x.kind||'',pick:i,img:u})));
+}
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
- const k=SF.tcg,opts=extOptions(k,SF.code),name=extName(k,SF.code),w=SF.mode==='wish',v=SF.vals;
- const imgs=packImgs(k,SF.code);if(SF.pick>=imgs.length)SF.pick=0;
+ const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,items=packItems(k);SF.items=items;
+ let cur=items.findIndex(it=>it.code===SF.code&&it.pick===SF.pick);if(cur<0)cur=Math.max(0,items.findIndex(it=>it.code===SF.code));
+ if(items.length){SF.code=items[cur].code;SF.pick=items[cur].pick}
  const num=(n,l,val,ph,req)=>`<label>${l}<input name="${n}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(val??'')}" placeholder="${ph||''}" ${req?'required':''}></label>`;
+ const groups=k==='pokemon'?[...new Set(items.map(it=>it.group))]:[];
  sheet(`<h2>${w?'Booster souhaité':'Ajouter un booster'}</h2>
  <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${EMB[t]}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
- ${opts?`<label class="fl"><span class="lab">Extension</span><select class="sel" id="sfext"><option value="">Choisis l’extension…</option>${opts}</select></label>`
-  :`<label class="fl"><span class="lab">Extension</span><input class="sel" id="sfname" value="${esc(SF.free)}" placeholder="Nom de l’extension"></label><p class="note" style="margin:-6px 0 0">La liste des extensions ${esc(TCG[k].n)} arrive avec le relevé de nuit.</p>`}
- ${SF.code?`<div class="fl"><span class="lab">${imgs.length>1?'Choisis ton booster (fais défiler)':'Booster'}</span><div class="pkstrip">${imgs.map((u,i)=>`<button type="button" class="pkopt" data-spk="${i}" aria-pressed="${i===SF.pick}" aria-label="Booster ${i+1}">${u?`<img alt="" src="${esc(u)}">`:packArt({tcg:k,ext:name,sid:SF.code})}</button>`).join('')}</div>${imgs[0]===null?'<p class="note" style="margin:0">Booster dessiné, en attendant les vraies images.</p>':imgs.length>1?`<p class="note" style="margin:0">${imgs.length} visuels officiels : fais défiler et touche le tien.</p>`:''}</div>`:''}
+ ${items.length?`${groups.length?`<div class="pkgr" id="pkgr">${groups.map(g=>`<button type="button" class="chip" data-pkg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
+  <div class="pkname"><b id="pkn"></b><small id="pkg"></small></div>
+  <div class="pkcar" id="pkcar">${items.map((it,i)=>`<button type="button" class="pkc2" data-pki="${i}" aria-label="${esc(it.name)}">${it.img?`<img alt="" loading="lazy" src="${esc(it.img)}">`:packArt({tcg:k,ext:it.name,sid:it.code})}</button>`).join('')}</div>
+  <p class="note" style="margin:0;text-align:center">Fais défiler les boosters : celui du centre est sélectionné.</p>`
+ :`<label class="fl"><span class="lab">Extension</span><input class="sel" id="sfname" value="${esc(SF.free)}" placeholder="Nom de l’extension"></label><p class="note" style="margin:-6px 0 0">La liste des extensions ${esc(TCG[k].n)} arrive avec le relevé de nuit.</p>`}
  <form class="form" id="packf">
   ${w?num('cur','Prix actuel (€)',v.cur,'facultatif')+num('tg','Alerte sous (€)',v.tg,'facultatif')
-     :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('buy','Prix d’achat (€/u)',v.buy,'',true)+`<div class="full">${num('cur','Prix actuel (€/u)',v.cur,'facultatif')}</div>`}
-  <div class="row full"><button class="btn" type="submit" ${SF.code||!opts?'':'disabled'}>Ajouter</button></div></form>`);
+     :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('cur','Prix actuel (€/u)',v.cur,'facultatif')}
+  <div class="row full"><button class="btn" type="submit">${w?'Ajouter aux souhaits':'Ajouter ce booster'}</button></div></form>`);
+ const car=$('#pkcar');if(!car)return;
+ const label=i=>{const it=items[i];if(!it)return;SF.code=it.code;SF.pick=it.pick;
+  $('#pkn').textContent=it.name+(packImgs(k,it.code).length>1?` · visuel ${it.pick+1}`:'');$('#pkg').textContent=it.group;
+  car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on');
+  const gb=$('#pkgr');if(gb){gb.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pkg===it.group));gb.querySelector('.chip.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}};
+ const center=()=>{const r=car.getBoundingClientRect(),mid=r.left+r.width/2;let best=0,bd=1e9;[...car.children].forEach((b,i)=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-mid);if(d<bd){bd=d;best=i}});return best};
+ let raf=0;car.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>label(center()))},{passive:true});
+ car.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();car.scrollBy({left:e.deltaY>0?126:-126,behavior:'smooth'})}},{passive:false});
+ SF.goTo=(i,smooth)=>{const b=car.children[i];if(!b)return;car.scrollTo({left:b.offsetLeft-(car.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'});label(i)};
+ requestAnimationFrame(()=>SF.goTo(cur,false));
 }
 function wpForm(p){
  sheet(`<h2>${p?'Booster souhaité':'Ajouter un booster souhaité'}</h2>
@@ -995,12 +1041,12 @@ function wpForm(p){
 /* ---------- tableau de bord ---------- */
 function vDash(){
  title('Tableau de bord');tools(`<button class="ib" data-act="refreshall" aria-label="Mettre à jour les prix">${I.rev}</button>`);
- const T=totals();recordTotals(T);const dv=T.sc-T.sb;
+ const T=totals();recordTotals(T);
  const o=owned().map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v),nt=innerWidth>=720?5:3;
  TOP=o.slice(0,nt).map(x=>({id:x.id,lid:x.e.lid,name:x.e.name,img:x.e.img}));
  app.innerHTML=`<div class="view">
   <div class="big2"><div class="bt"><span>Valeur des cartes</span><b>${eur(T.cv)}</b><small class="note">${T.n} exemplaire${T.n>1?'s':''} · ${T.u} différente${T.u>1?'s':''}</small></div>
-   <button class="bb" data-go="boosters"><span>Valeur des boosters</span><b>${eur(T.sc)}</b><small class="${dv>=0?'up':'down'}">${(dv>=0?'+':'')+eur(dv)} · achat ${eur(T.sb)}</small></button></div>
+   <button class="bb" data-go="boosters"><span>Valeur des boosters</span><b>${eur(T.sc)}</b><small class="note">${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
   <div class="panel grow" style="min-height:120px;gap:6px"><div class="lgd"><span class="lab" style="flex:1">Évolution</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart" id="tchart" style="flex:1;height:auto"><svg></svg></div></div>
   <div class="panel" style="flex:none;display:grid;gap:2px"><span class="lab">Cartes les plus chères</span>${o.length?o.slice(0,nt).map((x,i)=>`<button class="rw" style="border:0;padding:6px 0;height:auto" data-open="${i}" data-ctx="t"><span class="tx"><b>${esc(x.e.name)}</b><small>${esc(x.e.setName||'')} ${esc(x.e.lid||'')}${qty(x.e)>1?' · ×'+qty(x.e):''}</small></span><b style="white-space:nowrap;color:var(--green)">${x.e.pn==null&&x.e.ph==null?'—':eur(x.v)}</b></button>`).join(''):'<p class="note" style="margin:4px 0">Ajoute des cartes à tes classeurs.</p>'}</div></div>`;
  lineChartM($('#tchart svg'),[{pts:S.hist.cv||[],c:'#416B66'},{pts:S.hist.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
@@ -1131,12 +1177,14 @@ function merge(a,b){
 
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-sft],[data-spk],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
- if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.code='';SF.pick=0;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
- if(el.dataset.spk&&SF){SF.pick=+el.dataset.spk;el.parentNode.querySelectorAll('.pkopt').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
+ if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.code='';SF.pick=0;SF.vals.qty=SF.vals.qty||1;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
+ if(el.dataset.pki&&SF){SF.goTo?.(+el.dataset.pki,true);return}
+ if(el.dataset.pkg&&SF){const i=SF.items.findIndex(it=>it.group===el.dataset.pkg);if(i>=0)SF.goTo?.(i,true);return}
+ if(el.dataset.bt!=null&&route==='boosters'){BT=el.dataset.bt;render();return}
  if(el.dataset.wt){WT=el.dataset.wt;render();return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
@@ -1185,7 +1233,7 @@ document.addEventListener('submit',ev=>{
   const ex=S.sealed.find(x=>x.id===f.dataset.id);
   const c2=cur==null||isNaN(cur)?null:cur;
   if(ex){Object.assign(ex,{tcg:d.tcg,ext:d.ext.trim(),qty:q,u:Date.now()});if(c2!==ex.cur)setCur(ex,c2)}
-  else{const n={id:uid(),tcg:d.tcg,ext:d.ext.trim(),qty:q,buy:parseFloat(d.buy)||0,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n)}
+  else{const n={id:uid(),tcg:d.tcg,ext:d.ext.trim(),qty:q,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n)}
   const wp=f.dataset.wp&&S.wpacks.find(x=>x.id===f.dataset.wp);if(wp){wp.del=true;wp.u=Date.now()}
   save();closeSheet();toast(ex?'Booster mis à jour.':'Booster ajouté.');render()}
  else if(f.id==='wpf'){const fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x},c2=fl(d.cur),tg=fl(d.tg),ex=S.wpacks.find(x=>x.id===f.dataset.id);
@@ -1195,7 +1243,9 @@ document.addEventListener('submit',ev=>{
  else if(f.id==='packf'&&SF){const k=SF.tcg,code=SF.code,name=code?extName(k,code):($('#sfname')?.value||'').trim();if(!name){toast('Choisis une extension.');return}
   const imgs=code?packImgs(k,code):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
   if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}
-  else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:Math.max(1,parseInt(d.qty)||1),buy:fl(d.buy)||0,cur:null,curAt:null,u:Date.now()},c2=fl(d.cur);if(c2!=null)setCur(n,c2);S.sealed.push(n);
+  else{const q=Math.max(1,parseInt(d.qty)||1),c2=fl(d.cur),same=S.sealed.find(x=>!x.del&&x.tcg===k&&(x.sid||'')===(code||'')&&x.ext===name&&(x.pimg||'')===pimg);
+   if(same){same.qty+=q;if(c2!=null)setCur(same,c2);same.u=Date.now()}
+   else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:q,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n)}
    const wp=SF.wp&&S.wpacks.find(x=>x.id===SF.wp);if(wp){wp.del=true;wp.u=Date.now()}toast('Booster ajouté.')}
   SF=null;save();closeSheet();render()}
  else if(f.id==='curf'){const s=S.sealed.find(x=>x.id===f.dataset.id),c=parseFloat(d.cur);if(s&&!isNaN(c)){setCur(s,c);delete s.auto;s.u=Date.now();save();sealSheet(s);render();toast('Prix relevé.')}}
