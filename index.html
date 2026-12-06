@@ -1119,10 +1119,12 @@ function drawPackNew(){
    $('#pkn').textContent=it.name+(packImgs(k,it.code).length>1?` · visuel ${it.pick+1}`:'');$('#pkg').textContent=[t?it.group:'',items.length>1?`${i+1} / ${items.length}`:''].filter(Boolean).join(' · ');
    car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on')};
   const center=()=>{const r=car.getBoundingClientRect(),mid=r.left+r.width/2;let best=0,bd=1e9;[...car.children].forEach((b,i)=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-mid);if(d<bd){bd=d;best=i}});return best};
-  let raf=0;car.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>label(center()))},{passive:true});
+  // à l'ouverture, on reste sur le booster le plus récent (le 1er) tant que l'utilisateur n'a pas touché au carrousel
+  let raf=0,hold=true;const free=()=>{hold=false};['pointerdown','touchstart','wheel','keydown'].forEach(e=>car.addEventListener(e,free,{passive:true}));
+  car.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(hold)SF.goTo(cur,false);else label(center())})},{passive:true});
   car.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();car.scrollBy({left:e.deltaY>0?126:-126,behavior:'smooth'})}},{passive:false});
-  SF.goTo=(i,smooth)=>{const b=car.children[i];if(!b)return;car.scrollTo({left:b.offsetLeft-(car.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'});label(i)};
-  requestAnimationFrame(()=>SF.goTo(cur,false));
+  SF.goTo=(i,smooth)=>{const b=car.children[i];if(!b)return;if(smooth)hold=false;car.scrollTo({left:b.offsetLeft-(car.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'});label(i)};
+  requestAnimationFrame(()=>SF.goTo(cur,false));setTimeout(()=>{if(hold)SF.goTo(cur,false)},400);setTimeout(()=>{hold=false},1500);
  }
  fillCar();
 }
