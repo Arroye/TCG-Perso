@@ -1291,7 +1291,7 @@ if(dedupSealed())save();
 if(!SERIES)loadSeries().catch(()=>{});
 if(Object.keys(S.cards).some(id=>id.startsWith('onepiece:')))xImgs('onepiece').then(()=>{if(route==='souhaits'||route==='tableau')render()});
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!M&&$('#sheetw').hidden)location.reload()})}
 addEventListener('offline',()=>toast('Hors ligne : tu consultes les données enregistrées.'));
 }
 </script>

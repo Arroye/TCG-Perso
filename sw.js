@@ -1,5 +1,5 @@
 // Classeur TCG : fonctionne hors ligne avec les dernières données vues.
-const V = 'ctcg-app-3', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const V = 'ctcg-app-4', IMG = 'ctcg-img', DAT = 'ctcg-data';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -7,7 +7,8 @@ self.addEventListener('activate', e => {
 });
 async function netFirst(req, cache) {
   const c = await caches.open(cache);
-  try { const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r; }
+  // toujours redemander la dernière version (GitHub garde les pages 10 min en cache)
+  try { const r = await fetch(req, { cache: 'no-cache' }); if (r.ok) c.put(req, r.clone()); return r; }
   catch (e) { const m = await c.match(req, { ignoreSearch: false }); if (m) return m; throw e; }
 }
 let trimming = false;
