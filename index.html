@@ -124,6 +124,7 @@ main{flex:1;min-height:0;position:relative}
 .band{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:100%;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;text-align:left;transition:border-color .15s,box-shadow .15s}
 .band:hover{border-color:var(--sage);box-shadow:var(--sh)}
 .band .art{position:absolute;inset:0 0 0 auto;width:46%;background:center 22%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%);opacity:.9}
+.band .art.fit{background-size:contain;background-position:right 10px center;-webkit-mask-image:none;mask-image:none;width:38%;top:6px;bottom:6px;inset:6px 0 6px auto}
 .band::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--sage)}
 .band.own::before{background:var(--orange)}
 .band .lg{position:relative;width:96px;height:44px;flex:none;display:grid;place-items:center}
@@ -198,7 +199,7 @@ main{flex:1;min-height:0;position:relative}
 .pack .pbody::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,.22) 0 22%,transparent 22%)}
 .pack .plogo{width:100%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:10px;text-align:center;line-height:1.1}
 .pack .plogo img{max-width:100%;max-height:60px;object-fit:contain}
-.pack.photo{filter:none}.pack.photo img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.pack.photo{filter:none}.pack.photo img{width:100%;height:100%;object-fit:contain;border-radius:4px}
 .rw .pk2{width:34px;height:50px;flex:none}
 
 /* fenêtres */
@@ -411,7 +412,8 @@ const tcgOf=(id,e)=>e?.tcg||(String(id).includes(':')?String(id).split(':')[0]:'
 /* image : TCGdex donne une adresse sans extension, les autres une adresse complète */
 const imgU=(u,q)=>!u||/onepiece-cardgame\.com/.test(u)?'':/^https:\/\/assets\.tcgdex\.net\//.test(u)?`${u}/${q}.webp`:u;
 function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));
- if(s.img||s.pimg)return `<span class="pack photo"><img alt="" src="${esc(s.img||s.pimg)}"></span>`;
+ const mine=!s.img&&!s.pimg&&typeof MYPACKS!=='undefined'?(MYPACKS[s.tcg+':'+(PCDX[s.sid]||s.tcg!=='pokemon'?s.sid:findCode(s.tcg,s.ext))]||[])[0]:'';
+ if(s.img||s.pimg||mine)return `<span class="pack photo"><img alt="" src="${esc(s.img||s.pimg||mine)}"></span>`;
  return `<span class="pack" style="--pc:${PCOL[h%PCOL.length]}"><span class="crimp"></span><span class="pbody"><span class="plogo">${x?.logo?logoImg(x.logo,s.ext):`<span>${esc(s.ext)}</span>`}</span></span><span class="crimp"></span></span>`}
 function totals(){
  const o=owned();let cv=0,n=0;for(const[,e]of o){cv+=val(e);n+=qty(e)}
@@ -463,6 +465,8 @@ const PCDX={};PCD.forEach(([g,sid,L],gi)=>L.forEach(([code,name,ids])=>PCDX[code
 const pcdOf=id=>Object.values(PCDX).find(p=>p.ids.includes(id));
 /* images envoyées par Adrien (dossier img/ du dépôt) : code → fichier */
 const MYIMG={};
+/* illustrations des séries envoyées par Adrien : nom du groupe → fichier */
+const MYSER={"Platine":"img/series/platine.webp","Épée et Bouclier":"img/series/epee-et-bouclier.webp","Soleil et Lune":"img/series/soleil-et-lune.webp","XY":"img/series/x-et-y.webp","Noir et Blanc":"img/series/noir-et-blanc.webp","HeartGold SoulSilver":"img/series/heartgold.webp","EX":"img/series/ex.webp","Appel des légendes":"img/series/appel-des-legendes.webp","Écarlate et Violet":"img/series/ecarlate-et-violet.webp","Méga-Évolution":"img/series/mega-evolution.webp","Diamant et Perle":"img/series/diamant-et-perle.webp","McDonald's":"img/series/collection-mcdo.webp"};
 const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||0)},0);
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 
@@ -559,7 +563,7 @@ async function needSeries(){
  app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view"><p class="empty">Base de cartes injoignable. Vérifie ta connexion.<br><br><button class="btn" data-act="retry">Réessayer</button></p></div>`;return false}
 }
-function band(o){return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art" data-art="${esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
+function band(o){return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 async function vSeries(){
@@ -571,7 +575,7 @@ async function vSeries(){
  pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
   const sl=SERIES.list.find(r=>r.id===g[1]);
-  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:MYIMG['serie-'+gi]?'':sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:x?extArt(x):'',sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
  loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
@@ -949,7 +953,7 @@ function vWish(){
 }
 /* ---------- ajout d'un booster : TCG, puis extension, puis le booster ---------- */
 /* images de boosters envoyées par Adrien : 'tcg:code' → fichiers (plusieurs illustrations possibles) */
-const MYPACKS={};
+const MYPACKS={"pokemon:SCR":["img/boosters/SCR.webp"],"pokemon:SWSH4":["img/boosters/SWSH4.webp"],"pokemon:MEW":["img/boosters/MEW.webp"],"pokemon:BLK":["img/boosters/BLK.webp"],"pokemon:SM11":["img/boosters/SM11.webp"],"pokemon:BCR":["img/boosters/BCR.webp"],"pokemon:SVI":["img/boosters/SVI.webp"],"pokemon:MD":["img/boosters/MD.webp"],"pokemon:PAF":["img/boosters/PAF.webp"],"pokemon:BS":["img/boosters/BS.webp"],"pokemon:PRE":["img/boosters/PRE.webp"],"pokemon:JU":["img/boosters/JU.webp"],"pokemon:ASR":["img/boosters/ASR.webp"],"pokemon:DRI":["img/boosters/DRI.webp"],"pokemon:TEF":["img/boosters/TEF.webp"],"pokemon:SWSH5":["img/boosters/SWSH5.webp"],"pokemon:30C":["img/boosters/30C.webp"],"pokemon:ASC":["img/boosters/ASC.webp"],"pokemon:PFL":["img/boosters/PFL.webp"],"pokemon:TWM":["img/boosters/TWM.webp"],"pokemon:PBL":["img/boosters/PBL.webp"],"pokemon:MEG":["img/boosters/MEG.webp"],"pokemon:PAL":["img/boosters/PAL.webp"],"pokemon:SWSH1":["img/boosters/SWSH1.webp"],"pokemon:JTG":["img/boosters/JTG.webp"],"pokemon:EVS":["img/boosters/EVS.webp"],"pokemon:SSP":["img/boosters/SSP.webp"],"pokemon:BRS":["img/boosters/BRS.webp"],"pokemon:DLR":["img/boosters/DLR.webp"],"pokemon:SWSH2":["img/boosters/SWSH2.webp"],"pokemon:CRI":["img/boosters/CRI.webp"],"pokemon:LOR":["img/boosters/LOR.webp"],"pokemon:SM09":["img/boosters/SM09.webp"],"pokemon:HGSS":["img/boosters/HGSS.webp"],"pokemon:SM12":["img/boosters/SM12.webp"],"pokemon:CRE":["img/boosters/CRE.webp"],"pokemon:POINGS-FLUIDES":["img/boosters/POINGS-FLUIDES.webp"]};
 let SF=null;
 const packImgs=(k,code)=>{if(!code)return [];const o=k!=='pokemon'&&XS[k]?.sets?.find(x=>x.id===code)?.packs?.filter(u=>!/onepiece-cardgame\.com/.test(u));return MYPACKS[k+':'+code]||(o&&o.length?o:[null])};
 const extName=(k,code)=>k==='pokemon'?(PCDX[code]?.name||''):(XS[k]?.sets?.find(x=>x.id===code)?.name||'');
