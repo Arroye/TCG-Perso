@@ -136,7 +136,8 @@ async function onepiece() {
   const out = [];
   for (const [n, se] of series.entries()) {
     const code = /\[([^\]]+)\]\s*$/.exec(se.label)?.[1] || (/promo/i.test(se.label) ? 'PROMO' : 'AUTRES-' + se.sid);
-    const name = se.label.replace(/\s*\[[^\]]+\]\s*$/, '').replace(/^(BOOSTER|EXTRA BOOSTER|PREMIUM BOOSTER|DECK [^-]*)\s*-?\s*/i, '').replace(/^-|-$/g, '').trim() || se.label;
+    const name0 = se.label.replace(/\s*\[[^\]]+\]\s*$/, '').replace(/^(BOOSTER|EXTRA BOOSTER|PREMIUM BOOSTER|DECK [^-]*)\s*-?\s*/i, '').replace(/^-|-$/g, '').trim() || se.label;
+    const name = name0 === name0.toUpperCase() ? name0.toLowerCase().replace(/(^|[\s'(/-])(\p{L})/gu, (m, p, l) => p + l.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|Et|Sur|Au|Aux|L')\b(?!$)/g, w => w.toLowerCase()).replace(/ L'/g, " l'").replace(/^./, c => c.toUpperCase()) : name0;
     let html;
     try { html = await getText(`${OPFR}/cardlist/?search=true&series=${se.sid}`); } catch (e) { log('  ! One Piece', code, e.message); continue; }
     const cards = [];
@@ -157,7 +158,9 @@ async function onepiece() {
       packs = [...new Set(packs)].slice(0, 6);
     } catch (e) { log('  ! produit One Piece', code, e.message); }
     if (!cards.length) continue;
-    cards.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+    const own = code.replace(/-.*$/, '').replace(/-/g, '') + (code.match(/-(\d+)/)?.[1] || '');
+    const mine = c => c.lid.replace(/-.*$/, '').toUpperCase() === own.toUpperCase() ? 0 : 1;
+    cards.sort((a, b) => mine(a) - mine(b) || a.id.localeCompare(b.id, 'en', { numeric: true }));
     const old = await readJSON(path.join(dir, code + '.json'), null);
     for (const c of cards) { const o = old?.cards?.find(x => x.id === c.id); if (o) { c.pn = o.pn; c.pf = o.pf; } }
     await writeJSON(path.join(dir, code + '.json'), { id: code, tcg: 'onepiece', name, updated: ymd(), cards });
