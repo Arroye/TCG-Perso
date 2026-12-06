@@ -123,6 +123,13 @@ main{flex:1;min-height:0;position:relative}
 /* bandeaux (séries, extensions) */
 .band{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:100%;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;text-align:left;transition:border-color .15s,box-shadow .15s}
 .band:hover{border-color:var(--sage);box-shadow:var(--sh)}
+.band.ext{justify-content:space-between;padding:0 16px 0 18px}
+.band.ext .tx{padding-right:0}
+.band.ext .pg{max-width:200px}
+.band.ext .lg{width:130px;height:52px;order:2}
+.band.ext .lg img{max-height:52px}
+.band.ext .lg .lgp{height:58px;max-height:58px;filter:drop-shadow(0 2px 3px rgba(29,38,38,.25))}
+.band.ext .lg span{font-size:13px;color:var(--olive)}
 .band .art{position:absolute;inset:0 0 0 auto;width:46%;background:center 22%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%);opacity:.9}
 .band .art.fit{background-size:contain;background-position:right 10px center;-webkit-mask-image:none;mask-image:none;width:38%;top:6px;bottom:6px;inset:6px 0 6px auto}
 .band::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--sage)}
@@ -583,7 +590,8 @@ async function needSeries(){
  app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view"><p class="empty">Base de cartes injoignable. Vérifie ta connexion.<br><br><button class="btn" data-act="retry">Réessayer</button></p></div>`;return false}
 }
-function band(o){return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
+function band(o){if(o.ext)return `<button class="band ext${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span><span class="lg">${o.logo?logoImg(o.logo,o.code||o.name):o.pack?`<img class="lgp" alt="" src="${esc(o.pack)}">`:`<span>${esc(o.code||'')}</span>`}</span></button>`;
+ return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 async function vSeries(){
@@ -618,9 +626,8 @@ async function vSerie(id){
  const g=PCD[gi];if(!g){go('pokemon');return}
  title(g[0]);const own=ownedBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
- pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);if(x)arts.push(x);
-  return band({go:'ext-'+encodeURIComponent(code),name,code,logo:MYIMG[code]?'':x?.logo,own:o,pct:pct(o,tot),art:x?.id,img:x?extArt(x):'',sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
- loadArts(arts);
+ pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
+  return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:x?.logo,pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
 }
 
 /* ---------- recherche ---------- */
