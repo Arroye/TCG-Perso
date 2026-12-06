@@ -119,7 +119,7 @@ async function riftOfficial() {
   const idx = await readJSON(path.join(dir, 'sets.json'), { sets: [] });
   const by = {};
   for (const c of items) (by[c.set.value.id.toLowerCase()] ||= []).push(c);
-  const lidOf = c => { const x = /-(\w+)\//.exec(c.publicCode || '') || [, String(c.collectorNumber || '')]; return /^\d+$/.test(x[1]) ? x[1].padStart(3, '0') : x[1]; };
+  const lidOf = c => { const x = String(c.id || '').split('-')[1] || String(c.collectorNumber || ''); const m = /^(\d+)(\D*)$/.exec(x); return m ? m[1].padStart(3, '0') + m[2] : x.charAt(0).toUpperCase() + x.slice(1); };
   const img = c => c.cardImage?.url ? c.cardImage.url.replace(/\?.*$/, '') + '?w=480&fm=webp' : '';
   let added = 0, filled = 0;
   for (const [code, list] of Object.entries(by)) {
