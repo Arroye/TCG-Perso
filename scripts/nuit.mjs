@@ -181,10 +181,26 @@ async function opPrice(card) {
   const L = listOf(j).filter(c => { const ci = c.card_info || c; return ci.product_type !== 'sealed' && String(ci.card_number || '').toUpperCase().startsWith(base.toUpperCase()); });
   const alt = c => /\((parallel|alternate|sp|manga|.*art)/i.test((c.card_info || c).name || '');
   const pick = par ? L.filter(alt)[+par[1] - 1] || L.find(alt) : L.find(c => !alt(c)) || L[0];
-  if (!pick) return null;
+  if (!pick) return { pn: null, pid: null };
   let pn = pwPrice(pick.cardmarket, false);
   if (pn == null && PW_LEFT > 1) { const d = await getJSON(`${PW}/cards/${encodeURIComponent(pick.id)}`, { 'X-API-Key': PW_KEY }); PW_LEFT--; pn = pwPrice((d.data && !Array.isArray(d.data) ? d.data : d).cardmarket, false); }
-  return pn;
+  return { pn, pid: pick.id };
+}
+
+/* image anglaise d'une carte One Piece (PokéWallet), enregistrée dans img/onepiece/ */
+const IMGDIR = path.resolve(ROOT, '..', 'img', 'onepiece');
+async function opImage(card, pid) {
+  const id = card.id.slice(9), H = { 'X-API-Key': PW_KEY, 'User-Agent': UA };
+  for (const u of [pid && `${PW}/images/${encodeURIComponent(pid)}`, `${PW}/images/${encodeURIComponent(id.replace(/_r\d+$/, ''))}`, `https://api.pokewallet.io/images/${encodeURIComponent(pid || id)}`].filter(Boolean)) {
+    if (PW_LEFT < 2) return null;
+    const r = await fetch(u, { headers: H }); PW_LEFT--;
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !ct.startsWith('image/')) continue;
+    const ext = ct.includes('png') ? 'png' : ct.includes('jpeg') ? 'jpg' : 'webp', file = `${id}.${ext}`;
+    await fs.mkdir(IMGDIR, { recursive: true }); await fs.writeFile(path.join(IMGDIR, file), Buffer.from(await r.arrayBuffer()));
+    return 'img/onepiece/' + file;
+  }
+  return null;
 }
 
 /* ---------- prix de la collection ---------- */
@@ -213,7 +229,8 @@ async function prices(S) {
     okP++;
   });
   // autres TCG : fichiers data/ tout juste mis à jour
-  let okX = 0; const files = {}, dirty = {};
+  let okX = 0, okI = 0; const files = {}, dirty = {};
+  const OPIMG = await readJSON(path.join(ROOT, 'onepiece', 'images.json'), {});
   for (const id of ids.filter(i => i.includes(':'))) {
     const e = S.cards[id], tcg = id.split(':')[0];
     if (!e.set || tcg === 'naruto') continue;
@@ -222,7 +239,11 @@ async function prices(S) {
     const c = files[f]?.cards?.find(x => x.id === id);
     if (!c) continue;
     if (tcg === 'onepiece' && PW_KEY && PW_LEFT > 3) {
-      try { const pn = await opPrice(c); if (pn != null) { c.pn = pn; dirty[f] = 1; } await sleep(300); }
+      try {
+        const { pn, pid } = await opPrice(c); if (pn != null) { c.pn = pn; dirty[f] = 1; }
+        if (!OPIMG[id] && PW_LEFT > 3) { const im = await opImage(c, pid); if (im) { OPIMG[id] = im; okI++; } }
+        await sleep(300);
+      }
       catch (x) { log('  ! prix One Piece', id, x.message); }
     }
     Object.assign(e, { pn: c.pn, ph: c.pf ?? c.pn, pr: c.pn, pt: today });
@@ -230,6 +251,7 @@ async function prices(S) {
     okX++;
   }
   for (const f of Object.keys(dirty)) await writeJSON(f, files[f]);
+  if (okI) await writeJSON(path.join(ROOT, 'onepiece', 'images.json'), OPIMG);
   // boosters : prix Cardmarket d'un booster quand la source en donne un
   let okB = 0;
   for (const s of (S.sealed || []).filter(s => !s.del && s.tcg === 'onepiece')) {
@@ -257,6 +279,7 @@ async function prices(S) {
   if (sc > 0) S.hist.sv = addHist(S.hist.sv, r(sc));
   if (cv + sc > 0) S.hist.total = addHist(S.hist.total, r(cv + sc));
   S.night = { at: new Date().toISOString(), cards: okP + okX, packs: okB };
+  report.push(`Images One Piece : ${okI} nouvelle${okI > 1 ? 's' : ''}`);
   report.push(`Prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`);
 }
 

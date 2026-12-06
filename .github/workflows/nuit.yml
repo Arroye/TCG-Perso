@@ -27,5 +27,5 @@ jobs:
         run: |
           git config user.name "Relevé de nuit"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data img
           git diff --cached --quiet || (git commit -m "Relevé de nuit $(date +%F)" && git push)
