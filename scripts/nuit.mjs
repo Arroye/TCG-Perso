@@ -104,6 +104,94 @@ async function riftbound() {
   report.push(`Riftbound : ${out.length} extensions, ${out.reduce((a, s) => a + s.total, 0)} cartes`);
 }
 
+
+/* ---------- Riftbound : galerie officielle (noms FR des extensions, extensions absentes de RiftHunt, images) ---------- */
+async function riftOfficial() {
+  const dir = path.join(ROOT, 'riftbound');
+  const html = await getText('https://playriftbound.com/fr-fr/card-gallery/');
+  const m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  if (!m) throw new Error('galerie illisible');
+  const d = JSON.parse(m[1]);
+  let items = null, sets = null;
+  const walk = o => { if (!o || typeof o !== 'object' || (items && sets)) return; if (Array.isArray(o)) { if (!items && o.length > 200 && o[0]?.set?.value?.id && o[0]?.cardImage) items = o; o.forEach(walk); return; } if (!sets && Array.isArray(o.sets?.items)) sets = o.sets.items; for (const k in o) walk(o[k]); };
+  walk(d);
+  if (!items) throw new Error('aucune carte dans la galerie');
+  const idx = await readJSON(path.join(dir, 'sets.json'), { sets: [] });
+  const by = {};
+  for (const c of items) (by[c.set.value.id.toLowerCase()] ||= []).push(c);
+  const lidOf = c => { const x = /-(\w+)\//.exec(c.publicCode || '') || [, String(c.collectorNumber || '')]; return /^\d+$/.test(x[1]) ? x[1].padStart(3, '0') : x[1]; };
+  const img = c => c.cardImage?.url ? c.cardImage.url.replace(/\?.*$/, '') + '?w=480&fm=webp' : '';
+  let added = 0, filled = 0;
+  for (const [code, list] of Object.entries(by)) {
+    const fr = list[0].set.value.label || sets?.find(x => x.id.toLowerCase() === code)?.name || code.toUpperCase();
+    const meta = idx.sets.find(x => x.id === code);
+    if (meta) {
+      const f = path.join(dir, code + '.json'), j = await readJSON(f, null);
+      if (!j) continue;
+      const m2 = {}; for (const c of list) m2[lidOf(c)] ||= img(c);
+      for (const c of j.cards) if (!c.img && m2[c.lid]) { c.img = m2[c.lid]; filled++; }
+      j.name = meta.name = fr;
+      if (!meta.art) meta.art = j.cards.find(c => c.img)?.img || '';
+      await writeJSON(f, j);
+    } else {
+      const seen = new Set();
+      const cards = list.map(c => { let lid = lidOf(c), k = lid, i = 2; while (seen.has(k)) k = lid + '-' + i++; seen.add(k); return { id: 'riftbound:' + c.id, lid: k, name: c.name, img: img(c), rar: c.rarity?.value?.label || '', cat: String(c.cardType?.type?.[0]?.label || '').replace(/\s*\(.*\)$/, ''), pn: null, pf: null }; });
+      cards.sort((a, b) => a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
+      await writeJSON(path.join(dir, code + '.json'), { id: code, tcg: 'riftbound', name: fr, updated: ymd(), cards });
+      idx.sets.push({ id: code, name: fr, date: '', total: cards.length, art: cards.find(c => c.img)?.img || '' });
+      added++;
+    }
+  }
+  idx.sets.sort((a, b) => String(b.date || '9999').localeCompare(String(a.date || '9999')));
+  idx.source = 'RiftHunt + galerie officielle';
+  await writeJSON(path.join(dir, 'sets.json'), idx);
+  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${filled} image(s) complétée(s)`);
+}
+
+/* ---------- Naruto Mythos : galerie officielle (flux JSON public, images FR) ---------- */
+const NARUTO = 'https://services.agenziamarketingcarpi.it/proxy/naruto/proxy.php?lang=fr';
+const NRAR = { C: 'Commune', UC: 'Peu commune', R: 'Rare', RA: 'Rare Art', S: 'Secret', SV: 'Secret V', M: 'Mythos', L: 'Legendary', Mission: 'Mission', CHIBI: 'Chibi', POP: 'Pop', Shinobi: 'Shinobi', SP: 'Spéciale' };
+const NORD = ['C', 'UC', 'R', 'S', 'RA', 'SV', 'M', 'SP', 'Shinobi', 'CHIBI', 'POP', 'L', 'Mission'];
+const NSETS = [{ re: /set 1/i, id: 'KSH', name: 'Konoha Shidō', date: '2025' }, { re: /set 2/i, id: 'SHS', name: 'Shinobi Shiren', date: '2026' }];
+async function naruto(owned) {
+  const dir = path.join(ROOT, 'naruto');
+  const j = await getJSON(NARUTO);
+  const all = (Array.isArray(j) ? j : [j]).flatMap(x => x.Cards || []);
+  if (all.length < 100) throw new Error('flux incomplet (' + all.length + ')');
+  const old = await readJSON(path.join(dir, 'sets.json'), { sets: [] });
+  const out = [];
+  for (const S of NSETS) {
+    const prev = await readJSON(path.join(dir, S.id + '.json'), { cards: [] });
+    // 1re édition + promos ; la 2de édition reprend les mêmes cartes
+    const src = all.filter(c => S.re.test(c.Set || '') && c.Edition !== '2nd edition');
+    const cards = [], seen = new Set();
+    for (const c of src) {
+      const raw = String(c.ID || '').split('/')[0].replace(/\s+/g, '');
+      const ms = /^MSS?0?(\d+)$/i.exec(raw);
+      const n = ms ? 'M' + ms[1].padStart(2, '0') : raw.padStart(3, '0');
+      const r = c.Rarity || '';
+      let lid = ms || ['C', 'UC', 'R', 'S'].includes(r) ? n : n + '-' + r;
+      if (!c.Edition) lid += '-P';
+      let k = lid, i = 2; while (seen.has(k)) k = lid + '-' + i++;
+      seen.add(k);
+      const nm = [c.Title, c.Version].filter(Boolean).join(' – ');
+      cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r) });
+    }
+    if (!cards.length) continue;
+    cards.sort((a, b) => (a.lid.startsWith('M') - b.lid.startsWith('M')) || (a._o - b._o) || a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
+    cards.forEach(c => delete c._o);
+    // fiches déjà possédées dont l'identifiant n'existe plus : on les garde telles quelles
+    const ids = new Set(cards.map(c => c.id));
+    for (const c of prev.cards || []) if (!ids.has(c.id) && owned.has(c.id)) cards.push(c);
+    const art = cards.find(c => /Legendary|Secret V/.test(c.rar) && c.img) || cards.find(c => c.img);
+    await writeJSON(path.join(dir, S.id + '.json'), { id: S.id, tcg: 'naruto', name: S.name, updated: ymd(), cards });
+    out.push({ id: S.id, name: S.name, date: old.sets.find(x => x.id === S.id)?.date || S.date, total: cards.length, art: art?.img || '' });
+  }
+  out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'galerie officielle Naruto Mythos', sets: out });
+  report.push(`Naruto : ${out.map(s => s.id + ' ' + s.total).join(', ')} cartes`);
+}
+
 /* ---------- One Piece : PokéWallet (clé gratuite, 100 requêtes par heure) ---------- */
 const PW = 'https://api.pokewallet.io/op';
 const opImg = n => n ? `https://en.onepiece-cardgame.com/images/cardlist/card/${encodeURIComponent(n)}.png` : '';
@@ -346,7 +434,9 @@ if (!g) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’a
 if (only === 'all' || only === 'data') {
   await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
+  await riftOfficial().catch(e => report.push('Riftbound (galerie) : erreur ' + e.message));
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
+  await naruto(new Set(Object.keys(g?.S?.cards || {}))).catch(e => report.push('Naruto : erreur ' + e.message));
 }
 if (g && (only === 'all' || only === 'prices')) {
   await prices(g.S);

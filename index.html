@@ -347,7 +347,13 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 function cacheSet(k,v){if(LS.set(k,v))return;try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')&&x!==k).forEach(x=>localStorage.removeItem(x))}catch(e){}LS.set(k,v)}
 let toastT,toastFn=null;function toast(m,act,fn){const t=$('#toast');t.innerHTML=esc(m)+(act?` <button type="button" id="toastb">${esc(act)}</button>`:'');toastFn=fn||null;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;toastFn=null},act?4000:2400)}
 /* images manquantes en français : on prend celles de la version anglaise de la même extension */
-async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return 0;const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n}
+/* secours pokemontcg.io (images publiques) quand TCGdex n'a ni logo ni image */
+const PTS=new Set('base1 base2 basep base3 base4 base5 gym1 gym2 neo1 neo2 si1 neo3 neo4 base6 ecard1 bp ecard2 ecard3 ex1 ex2 ex3 np ex4 tk1a tk1b ex5 ex6 pop1 ex7 ex8 ex9 ex10 pop2 ex11 ex12 tk2a tk2b pop3 ex13 ex14 pop4 ex15 pop5 ex16 dp1 dpp dp2 pop6 dp3 dp4 pop7 dp5 dp6 pop8 dp7 pl1 pop9 pl2 pl3 pl4 ru1 hgss1 hsp hgss2 hgss3 hgss4 col1 bwp bw1 mcd11 bw2 bw3 bw4 bw5 mcd12 bw6 dv1 bw7 bw8 bw9 bw10 xyp bw11 xy0 xy1 xy2 mcd14 xy3 xy4 xy5 dc1 xy6 xy7 xy8 mcd15 xy9 g1 xy10 xy11 mcd16 xy12 sm1 smp sm2 sm3 sm35 sm4 mcd17 sm5 sm6 sm7 sm75 mcd18 sm8 sm9 det1 sm10 sm11 sm115 sma mcd19 sm12 swshp swsh1 swsh2 swsh3 fut20 swsh35 swsh4 swsh45 swsh45sv swsh5 swsh6 swsh7 mcd21 cel25 cel25c swsh8 swsh9 swsh9tg swsh10 swsh10tg pgo mcd22 swsh11 swsh11tg swsh12 swsh12tg swsh12pt5 swsh12pt5gg svp sve sv1 sv2 sv3 sv3pt5 sv4 sv4pt5 sv5 sv6 sv6pt5 sv7 sv8 sv8pt5 sv9 sv10 zsv10pt5 rsv10pt5 me1 me2 me2pt5 me3 me4 me5 me55 me55c me6'.split(' '));
+const PTX={'30th':'me55','30th-c':'me55c','sv10.5b':'zsv10pt5','sv10.5w':'rsv10pt5','lc':'base6','hgssp':'hsp','fut2020':'fut20','swsh10.5':'pgo','bog':'bp','cel25cc':'cel25c','swsh12.5gg':'swsh12pt5gg','tk-ex-latia':'tk1a','tk-ex-latio':'tk1b','tk-ex-p':'tk2a','tk-ex-m':'tk2b','2011bw':'mcd11','2012bw':'mcd12','2014xy':'mcd14','2015xy':'mcd15','2016xy':'mcd16','2017sm':'mcd17','2018sm':'mcd18','2018sm-fr':'mcd18','2019sm':'mcd19','2019sm-fr':'mcd19','2021swsh':'mcd21','2022swsh':'mcd22'};
+const ptId=id=>{const x=PTX[id]||(/^(sv|me|swsh12)/.test(id)?id.replace(/^(sv|me)0(\d)/,'$1$2').replace('.5','pt5'):id.replace('.',''));return PTS.has(x)?x:''};
+const ptLogo=id=>{const x=ptId(id);return x?`https://images.pokemontcg.io/${x}/logo.png`:''};
+function ptImgs(id,cards){const x=ptId(id);if(!x)return 0;let n=0;for(const c of cards)if(!c.img&&c.lid){c.img=`https://images.pokemontcg.io/${x}/${String(c.lid).replace(/^0+(?=\d)/,'')}.png`;n++}return n}
+async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return ptImgs(id,cards);const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n+ptImgs(id,cards)}
 async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* extensions de la version anglaise : logos et nombres de cartes manquants en français */
 let ENS=LS.get('ctcg-en',null);
@@ -455,7 +461,12 @@ async function xSet(k,id){const key=k+'/'+id;const v=XF[key]||(XF[key]=await xge
  for(const c of v.cards)if(!DET[c.id])DET[c.id]=xDet(c,k,v);return v}
 const tcgOf=(id,e)=>e?.tcg||(String(id).includes(':')?String(id).split(':')[0]:'pokemon');
 /* image : TCGdex donne une adresse sans extension, les autres une adresse complète */
-const imgU=(u,q)=>!u||/onepiece-cardgame\.com/.test(u)?'':/^https:\/\/assets\.tcgdex\.net\//.test(u)?`${u}/${q}.webp`:u;
+/* One Piece : le site officiel interdit l'affichage de ses images ailleurs → visuels publics de Limitless TCG (anglais, puis japonais) */
+const LTC='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/one-piece/';
+const opLtc=u=>{const m=/\/card\/(([A-Z0-9]+)-[A-Z0-9]+(?:_[a-z]\d+)?)\.(?:webp|png)/i.exec(u);return m?`${LTC}${m[2]}/${m[1]}_EN.webp`:''};
+const altSrc=u=>{if(!u.startsWith(LTC))return '';if(u.endsWith('_EN.webp'))return u.replace('_EN.webp','_JP.webp');const b=u.replace(/_[a-z]\d+_JP\.webp$/,'_EN.webp');return b!==u?b:''};
+function altImg(el){const n=altSrc(el.src);if(n){el.src=n;return true}return false}
+const imgU=(u,q)=>!u?'':/onepiece-cardgame\.com/.test(u)?opLtc(u):/^https:\/\/assets\.tcgdex\.net\//.test(u)?`${u}/${q}.webp`:u;
 function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));
  const mine=!s.img&&!s.pimg&&typeof MYPACKS!=='undefined'?(MYPACKS[s.tcg+':'+(PCDX[s.sid]||s.tcg!=='pokemon'?s.sid:findCode(s.tcg,s.ext))]||[])[0]:'';
  if(s.img||s.pimg||mine)return `<span class="pack photo"><img alt="" src="${esc(s.img||s.pimg||mine)}"></span>`;
@@ -513,7 +524,7 @@ const MYIMG={};
 /* illustrations des séries envoyées par Adrien : nom du groupe → fichier */
 const MYSER={"Platine":"img/series/platine.webp","Épée et Bouclier":"img/series/epee-et-bouclier.webp","Soleil et Lune":"img/series/soleil-et-lune.webp","XY":"img/series/x-et-y.webp","Noir et Blanc":"img/series/noir-et-blanc.webp","HeartGold SoulSilver":"img/series/heartgold.webp","EX":"img/series/ex.webp","Appel des légendes":"img/series/appel-des-legendes.webp","Écarlate et Violet":"img/series/ecarlate-et-violet.webp","Méga-Évolution":"img/series/mega-evolution.webp","Diamant et Perle":"img/series/diamant-et-perle.webp","McDonald's":"img/series/collection-mcdo.webp"};
 const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||enOf(id)?.total||0)},0);
-const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}return ''};
+const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}for(const id of ids){const l=ptLogo(id);if(l)return l}return ''};
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 
 /* ---------- pagination « une page = un écran » ---------- */
@@ -708,7 +719,7 @@ function quickAdd(c){
 }
 function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
- return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
@@ -723,7 +734,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&!cc.en&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=1;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==2&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=2;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
@@ -732,7 +743,7 @@ async function vExt(code){
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
       cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-   await enImgs(id,c.cards);c.en=1;
+   await enImgs(id,c.cards);c.en=2;
    SETC[id]=c;join();drawSet();
    let last=0;
    await pool(c.cards,6,async b=>{
@@ -807,7 +818,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null?` <small>${eur(p)}</small>`:''}</span><span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span></div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onerror="this.parentNode.outerHTML='<div class=nm>Pas d’image</div>'"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
@@ -1138,7 +1149,7 @@ async function refreshPrices(ids){
 }
 
 /* ---------- autres TCG : extensions puis classeur ---------- */
-const xNote=(k,d)=>k==='onepiece'?'Liste française du site officiel One Piece Card Game (qui n’autorise pas l’affichage de ses images ailleurs) · prix Cardmarket':k==='naruto'?'Liste par numéros, d’après le guide de collection officiel : il n’existe pas de base de cartes en ligne pour Naruto Mythos.':`Cartes et prix ${d.source||''} · mis à jour le ${fdate(d.updated)}`;
+const xNote=(k,d)=>k==='onepiece'?'Liste française du site officiel One Piece Card Game · visuels Limitless TCG (version anglaise ou japonaise) · prix Cardmarket':k==='naruto'?`Cartes et visuels de la galerie officielle Naruto Mythos · mis à jour le ${fdate(d.updated)}`:`Cartes et prix ${d.source||''} · mis à jour le ${fdate(d.updated)}`;
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
  title(TCG[k].n);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
