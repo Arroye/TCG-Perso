@@ -89,7 +89,7 @@ async function riftbound() {
       for (let p = 0; url && p < 20; p++) {
         const j = await getJSON(url);
         listOf(j).forEach(c => cards.push(rhCard(c, code)));
-        url = j.has_more ? j.next_page : null;
+        url = j.has_more && j.next_page ? new URL(j.next_page, RH).href : null;
         await sleep(150);
       }
     } catch (e) { if (!/404/.test(e.message)) log('  ! Riftbound', code, e.message); }
@@ -135,6 +135,7 @@ async function onepiece(S, budget = 80) {
       for (let page = 1; page <= 5 && budget > 0; page++) {
         const j = await getJSON(`${PW}/sets/${encodeURIComponent(s.id)}?page=${page}&limit=200`, H); budget--;
         const L = listOf(j);
+        if (process.env.DEBUG_OP && !globalThis.__dbg) { globalThis.__dbg = 1; log('EXEMPLE ONE PIECE ' + JSON.stringify({ keys: Object.keys(j), card: L.find(c => (c.card_info || c).product_type !== 'sealed'), sealed: L.find(c => (c.card_info || c).product_type === 'sealed') }).slice(0, 4000)); }
         for (const c of L) {
           const ci = c.card_info || c;
           if ((ci.product_type || c.product_type) === 'sealed') { sealed.push({ name: ci.name, pn: pwPrice(c.cardmarket, false) }); continue; }
@@ -171,6 +172,7 @@ function tcgdexPz(d) {
   return { pn: tr, ph: has.n ? (th ?? tr) : tr, pr: th ?? tr };
 }
 async function prices(S) {
+  report.push(`Gist : ${Object.keys(S.cards || {}).length} fiches de cartes, ${(S.sealed || []).filter(s => !s.del).length} lots de boosters`);
   S.hist = Object.assign({ total: [], c: {}, cv: [], sv: [] }, S.hist || {});
   const today = ymd(), ids = Object.keys(S.cards || {}).filter(id => qty(S.cards[id]) > 0 || S.cards[id].w);
   // Pokémon : TCGdex
