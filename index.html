@@ -443,11 +443,19 @@ const PROMO=id=>/^(mep|svp|swshp|smp|xyp|bwp|hgssp|dpp|np|basep|miscp|xya)$/.tes
 const imgDim=u=>new Promise(r=>{const i=new Image(),t=setTimeout(()=>r(''),15000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth+'x'+i.naturalHeight)};i.onerror=()=>{clearTimeout(t);r('err')};i.src=u});
 let PTBAD=null;async function ptCheck(cards){const m=cards.filter(c=>/^https:\/\/images\.pokemontcg\.io\//.test(c.img||''));if(!m.length)return;if(PTBAD===null)PTBAD=await imgDim('https://images.pokemontcg.io/zz0/999.png');
  await pool(m,8,async c=>{const d=await imgDim(c.img);if(d==='err'||d==='640x892'||(d&&d===PTBAD&&!/^(err|245x342|734x1024)$/.test(PTBAD)))c.img=''})}
+/* visuels officiels français de l'encyclopédie pokemon.com (de Diamant & Perle à aujourd'hui) */
+const OFFX={'sv10.5b':'zsv10pt5','sv10.5w':'rsv10pt5','swsh10.5':'pgo','cel25cc':'','det1':'det','swsh4.5':'swsh45','swsh4.5sv':'swsh45sv','swsh3.5':'swsh35','sm7.5':'sm75','sm3.5':'sm35','hgssp':'','dp2':''};
+const OFFD={cel25:'CEL',swsh45sv:'SWSH45',swsh11tg:'SWSH11',swsh10tg:'SWSH10',swsh9tg:'SWSH9'};
+const offCode=id=>id in OFFX?OFFX[id]:/\.5/.test(id)?id.replace(/0?(\d+)\.5/,'$1pt5'):/^(me|sv|swsh|sm|xy|bw|hgss|pl|dp|g1|dc1|dv1|col1|cel25$|mep|svp|swshp|smp|xyp|xya|sma|bwp|30th)/.test(id)?id:'';
+const offUrl=(id,lid)=>{const c=offCode(id);if(!c||!lid)return '';const d=OFFD[c]||c.toUpperCase(),n=/^\d+$/.test(lid)?String(+lid):lid;return `https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/${d}/${d}_FR_${n}.png`};
+async function offImgs(id,cards){if(!offCode(id))return 0;const m=cards.filter(c=>!CARDIMG[c.id]&&(!c.img||/\/en\/|pokemontcg/.test(c.img)));if(!m.length)return 0;let n=0;
+ await pool(m,8,async c=>{const u=offUrl(id,c.lid);if(!u)return;const d=await imgDim(u);if(d&&d!=='err'){c.img=u;n++}});return n}
 async function enImgs(id,cards){
  for(const c of cards)if(CARDIMG[c.id])c.img=CARDIMG[c.id];
  for(const c of cards)if(!CARDIMG[c.id]&&c.img&&/assets\.tcgdex\.net/.test(c.img)&&!c.img.includes('/'+id+'/'))c.img='';
  await ptCheck(cards);
- if(!cards.some(c=>!c.img))return 0;let n=0;
+ let n=await offImgs(id,cards);
+ if(!cards.some(c=>!c.img))return n;
  try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(r.ok){const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}}catch(e){}
  n+=ptImgs(id,cards);await ptCheck(cards);
  return PROMO(id)?n:n+await nameImgs(id,cards)}
@@ -858,7 +866,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==8)enImgs(id,cc.cards).then(n=>{cc.en=8;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==9)enImgs(id,cc.cards).then(n=>{cc.en=9;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
@@ -867,7 +875,7 @@ async function vExt(code){
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
       cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-   await enImgs(id,c.cards);c.en=8;
+   await enImgs(id,c.cards);c.en=9;
    SETC[id]=c;join();drawSet();
    let last=0;
    await pool(c.cards,6,async b=>{
