@@ -688,6 +688,8 @@ function band(o){if(o.ext)return `<button class="band ext${o.own?' own':''}" dat
  return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
+/* logos des séries sans logo officiel TCGdex (réutilise ceux fournis par Adrien) */
+const SERLOGO={'Promos':'img/ext/pk-tpci','Jumbos':'img/ext/pk-jumbo','World Championships':'img/ext/pk-wc00','Kit du Dresseur':'img/ext/pk-tk-xy'};
 async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
@@ -697,7 +699,7 @@ async function vSeries(){
  pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
   const sl=SERIES.list.find(r=>r.id===g[1]);
-  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
  loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
