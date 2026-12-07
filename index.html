@@ -171,6 +171,7 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band .tx{position:relative;flex:1;min-width:0;display:grid;gap:3px;padding-right:20%}
 .band .tx b{font-size:15px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .band .tx small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .tx small .sv{font-style:normal;font-weight:800;color:#0f8a6a}
 .pg{display:block;height:4px;border-radius:2px;background:#eceee9;overflow:hidden}
 .pg i{display:block;height:100%;background:var(--orange);border-radius:2px}
 .band .pg{max-width:160px}
@@ -403,7 +404,18 @@ const NSER=id=>{const m=/^tk-(xy|bw|hs|dp|sm|ex)/.exec(id);if(m)return {hs:'hgss
 async function nameImgs(id,cards){const m=cards.filter(c=>!c.img&&c.name);if(!m.length)return 0;const ser=NSER(id);let n=0;
  await pool(m,4,async c=>{for(const L of ['fr','en']){try{const r=await fetch(`https://api.tcgdex.net/v2/${L}/cards?name=eq:${encodeURIComponent(c.name)}`);if(!r.ok)continue;
   const a=(await r.json()||[]).filter(x=>x.image&&!/\/tcgp\//.test(x.image));const p=ser?a.filter(x=>x.image.includes('/'+ser+'/')):[];const h=(p.length?p:a);if(h.length){c.img=h[h.length-1].image;n++;return}}catch(e){}}});return n}
-async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return ptImgs(id,cards)+await nameImgs(id,cards);const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}n+=ptImgs(id,cards);return n+await nameImgs(id,cards)}
+const PROMO=id=>/^(mep|svp|swshp|smp|xyp|bwp|hgssp|dpp|np|basep|miscp|xya)$/.test(id);
+/* pokemontcg.io renvoie un dos de carte (640×892) au lieu d'une erreur quand il n'a pas l'image */
+const imgDim=u=>new Promise(r=>{const i=new Image(),t=setTimeout(()=>r(''),15000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth+'x'+i.naturalHeight)};i.onerror=()=>{clearTimeout(t);r('err')};i.src=u});
+let PTBAD=null;async function ptCheck(cards){const m=cards.filter(c=>/^https:\/\/images\.pokemontcg\.io\//.test(c.img||''));if(!m.length)return;if(PTBAD===null)PTBAD=await imgDim('https://images.pokemontcg.io/zz0/999.png');
+ await pool(m,8,async c=>{const d=await imgDim(c.img);if(d==='err'||d==='640x892'||(d&&d===PTBAD&&!/^(err|245x342|734x1024)$/.test(PTBAD)))c.img=''})}
+async function enImgs(id,cards){
+ if(PROMO(id))for(const c of cards)if(c.img&&/assets\.tcgdex\.net/.test(c.img)&&!c.img.includes('/'+id+'/'))c.img='';
+ await ptCheck(cards);
+ if(!cards.some(c=>!c.img))return 0;let n=0;
+ try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(r.ok){const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}}catch(e){}
+ n+=ptImgs(id,cards);await ptCheck(cards);
+ return PROMO(id)?n:n+await nameImgs(id,cards)}
 async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* extensions de la version anglaise : logos et nombres de cartes manquants en français */
 let ENS=LS.get('ctcg-en',null);
@@ -588,6 +600,8 @@ const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?
 /* logos fournis par Adrien pour les petites séries Pokémon (prioritaires) */
 const PKLOGO={"DLR":"dlr","30C":"30c","PBL":"pbl","SVP":"svp","SVE":"energies","WBP":"wotcp","MC11US":"mcdo","MC10US":"mcdo","MC9":"mcdo","MC9US":"mcdo","MC8US":"mcdo","MC8":"mcdo","MC7":"mcdo","MC6":"mcdo","MC5":"mcdo","MC4":"mcdo","MC2":"mcdo","MC1":"mcdo","BS":"base1","PRWC":"wotcp","MEE":"mee","MEP":"mep","TOT24":"tot24","TOT23":"tot23","TOT22":"tot22","CLC":"clc","TPCI":"tpci","PCP":"pcp","UPC":"upc","BXT":"bxt","PRZP":"przp","JUMBO":"jumbo","MFB23":"mfb","TK11-S":"tk-sl","TK11-F":"tk-sl","TK10-R":"tk-sl","TK10-L":"tk-sl","TK9-S":"tk-xy","TK9-P":"tk-xy","TK8-LO":"tk8","TK8-LA":"tk8","TK7-G":"tk-xy","TK7-S":"tk-xy","TK6-B":"tk-xy","TK6-N":"tk-xy","TK5-M":"tk-bw","TK5-Z":"tk-bw","TK4-R":"tk-hs","TK4-L":"tk-hs","TK3-M":"tk-dp","TK3-L":"tk-dp","ADC3-D":"adc","ADC3-P":"adc","ADC3-C":"adc","ADC2-E":"adc","ADC2-P":"adc","ADC2-C":"adc","ADC-M":"adc","ADC-P":"adc","ADC-D":"adc","WC25":"wc25","WC24":"wc24","WC23":"wc23","WC22":"wc22","WC19":"wc19","WC18":"wc18","WC17":"wc17","WC16":"wc16","WC15":"wc15","WC14":"wc14","WC13":"wc13","WC12":"wc12","WC11":"wc11","WC10":"wc10","WC09":"wc09","WC08":"wc08","WC07":"wc07","WC06":"wc06","WC05":"wc05","WC04":"wc04","CLB":"clb","CLV":"clv","PRAL":"pral","M24":"m24","M26":"m26","M23":"m23","MC3":"m13","CP25":"cp25","TK2-P":"tk2","TK2-N":"tk2","CP22":"cal22","CP23":"cal23","CP24":"cal24","PWC10":"pwc10","PWC98":"pwc00","NRGY":"energies","ARTAC":"artacademy","CP09":"cal09","CP10":"cal10","JFC":"premierdefi","TOPPS":"topps","LMN6":"lam06","LMN5":"lam05","TK1-LO":"tk1","TK1-LA":"tk1"};
 const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}for(const id of ids){const l=ptLogo(id);if(l)return l}return ''};
+function valBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+val(e);return m}
+const vtag=v=>v>0?` · <em class="sv">${eur(v)}</em>`:'';
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 
 /* ---------- pagination « une page = un écran » ---------- */
@@ -701,13 +715,13 @@ const SERLOGO={'Wizards':'img/ext/pk-base1',"McDonald's":'img/ext/pk-mcdo','Ligu
 async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
- const own=ownedBySet();
+ const own=ownedBySet(),vals=valBySet();
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
  const arts=[];
  pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
   const sl=SERIES.list.find(r=>r.id===g[1]);
-  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}`})},bandOpt());
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`})},bandOpt());
  loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
@@ -728,10 +742,10 @@ async function vSerie(id){
  if(!await needSeries())return;
  let gi=+id;if(isNaN(gi)){gi=PCD.findIndex(g=>g[1]===id);if(gi<0){go('pokemon');return}}
  const g=PCD[gi];if(!g){go('pokemon');return}
- title(g[0]);const own=ownedBySet(),arts=[];
+ title(g[0]);const own=ownedBySet(),vals=valBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
  pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
-  return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:PKLOGO[code]?'img/ext/pk-'+PKLOGO[code]:extLogo(ids),pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} cartes · ${pct(o,tot)} %`:'Pas encore de liste de cartes'})},bandOpt());
+  return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:PKLOGO[code]?'img/ext/pk-'+PKLOGO[code]:extLogo(ids),pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} · ${pct(o,tot)} %${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`:'Pas encore de liste de cartes'})},bandOpt());
 }
 
 /* ---------- recherche ---------- */
@@ -788,7 +802,7 @@ function quickAdd(c){
 }
 function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
- return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
@@ -803,7 +817,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==3&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=3;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==4)enImgs(id,cc.cards).then(n=>{cc.en=4;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
@@ -812,7 +826,7 @@ async function vExt(code){
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
       cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-   await enImgs(id,c.cards);c.en=3;
+   await enImgs(id,c.cards);c.en=4;
    SETC[id]=c;join();drawSet();
    let last=0;
    await pool(c.cards,6,async b=>{
@@ -887,7 +901,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null?` <small>${eur(p)}</small>`:''}</span><span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span></div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
@@ -1267,11 +1281,11 @@ async function vXSets(k){
  let d=null;try{d=await xSets(k)}catch(e){}
  if(decodeURIComponent(route)!=='tcg-'+k)return;
  if(!d?.sets?.length){vSoon(k);return}
- const own=ownedBySet();
+ const own=ownedBySet(),vals=valBySet();
  app.innerHTML=`<div class="view"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
  pager($('#pv'),'xs-'+k,xSorted(k),x=>{const o=own[x.id]||0,t=x.total||0;
   const ar=XART[k+':'+x.id];
-  return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} cartes · ${pct(o,t)} %`})},bandOpt());
+  return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`})},bandOpt());
 }
 async function vXSet(k,id){
  if(!CUR||CUR.id!==id){F={show:'all',promo:false,rar:'',cat:'',sort:'num'}}
