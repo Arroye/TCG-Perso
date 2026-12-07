@@ -163,7 +163,7 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band.own::before{background:var(--orange)}
 .band .lg{position:relative;width:96px;height:44px;flex:none;display:grid;place-items:center}
 .band .lg img{max-width:100%;max-height:100%;object-fit:contain}
-.band .lg img[src^='img/ext/logo']{filter:drop-shadow(0 1px 1.5px rgba(29,38,38,.45))}
+.band .lg img[src^='img/ext/logo']:not([src*='onepiece']){filter:drop-shadow(0 1px 1.5px rgba(29,38,38,.45))}
 .band .lg span{font-size:11px;font-weight:800;color:var(--teal);text-align:center}
 .band .tx{position:relative;flex:1;min-width:0;display:grid;gap:3px;padding-right:20%}
 .band .tx b{font-size:15px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -575,7 +575,7 @@ const XART={"onepiece:ST-33":"img/ext/onepiece-ST-33.webp","onepiece:ST-19":"img
 const OPDATE={'OP-18':'2026-11','EB-05':'2026-10','OP-17':'2026-08','ST-31':'2026-07','ST-32':'2026-07','ST-33':'2026-07','ST-34':'2026-07','ST-35':'2026-07','ST-36':'2026-07','OP-16':'2026-06','ST-30':'2026-05','OP15-EB04':'2026-04','EB-03':'2026-02','OP14-EB04':'2026-01','OP-13':'2025-11','PRB-02':'2025-10','ST-29':'2025-10','OP-12':'2025-08','ST-23':'2025-07','ST-24':'2025-07','ST-25':'2025-07','ST-26':'2025-07','ST-27':'2025-07','ST-28':'2025-07','OP-11':'2025-06','EB-02':'2025-05','ST-22':'2025-04','OP-10':'2025-03','ST-21':'2025-02','ST-15':'2025-01','ST-16':'2025-01','ST-17':'2025-01','ST-18':'2025-01','ST-19':'2025-01','ST-20':'2025-01','OP-09':'2024-12','PRB-01':'2024-11'};
 const setDate=(k,x)=>k==='onepiece'?(OPDATE[x.id]||(/^(PROMO|AUTRES)/.test(x.id)?'0000':'')):String(x.date||'9999');
 const xSorted=k=>(XS[k]?.sets||[]).map((x,i)=>[x,i]).sort((a,b)=>setDate(k,b[0]).localeCompare(setDate(k,a[0]))||a[1]-b[1]).map(a=>a[0]);
-const XLOGO={"riftbound:sfd":"img/ext/logo-riftbound-sfd","naruto:SHS":"img/ext/logo-naruto-SHS","riftbound:ven":"img/ext/logo-riftbound-ven","riftbound:rad":"img/ext/logo-riftbound-rad","riftbound:ogn":"img/ext/logo-riftbound-ogn","riftbound:unl":"img/ext/logo-riftbound-unl","naruto:KSH":"img/ext/logo-naruto-KSH","onepiece:OP-18":"img/ext/logo-onepiece-OP-18"};
+const XLOGO={"riftbound:sfd":"img/ext/logo-riftbound-sfd","naruto:SHS":"img/ext/logo-naruto-SHS","riftbound:ven":"img/ext/logo-riftbound-ven","riftbound:rad":"img/ext/logo-riftbound-rad","riftbound:ogn":"img/ext/logo-riftbound-ogn","riftbound:unl":"img/ext/logo-riftbound-unl","naruto:KSH":"img/ext/logo-naruto-KSH","onepiece:OP-18":"img/ext/logo-onepiece-OP-18w","onepiece:OP-16":"img/ext/logo-onepiece-OP-16","onepiece:EB-05":"img/ext/logo-onepiece-EB-05","onepiece:EB-03":"img/ext/logo-onepiece-EB-03","onepiece:ST-31":"img/ext/logo-onepiece-ST-31","onepiece:ST-24":"img/ext/logo-onepiece-ST-24","onepiece:ST-32":"img/ext/logo-onepiece-ST-32","onepiece:ST-35":"img/ext/logo-onepiece-ST-35","onepiece:ST-33":"img/ext/logo-onepiece-ST-33"};
 const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||enOf(id)?.total||0)},0);
 const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}for(const id of ids){const l=ptLogo(id);if(l)return l}return ''};
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
