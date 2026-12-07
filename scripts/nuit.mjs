@@ -631,6 +631,22 @@ const skip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const g = await loadGist().catch(e => { log('! gist :', e.message); return null; });
 const accounts = SB_URL && SB_SVC ? await sbRows().catch(e => { report.push('Comptes : erreur ' + e.message); return []; }) : [];
 if (!g && !accounts.length) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : SB_SVC ? 'Aucun compte avec une collection pour le moment.' : 'Prix : ignorés (secrets GIST_TOKEN / SUPABASE_SERVICE_KEY absents)');
+// diagnostic des images d'une extension Pokémon : « audit:mep » (rien n'est modifié)
+if (only.startsWith('audit:')) {
+  const id = only.slice(6), head = async u => { try { const r = await fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA } }); return r.ok; } catch { return false; } };
+  const fr = await getJSON(`https://api.tcgdex.net/v2/fr/sets/${id}`).catch(() => null), en = await getJSON(`https://api.tcgdex.net/v2/en/sets/${id}`).catch(() => null);
+  const enBy = {}; for (const c of en?.cards || []) enBy[String(c.localId).toLowerCase()] = c;
+  const all = [...(fr?.cards || [])]; for (const c of en?.cards || []) if (!all.some(x => String(x.localId).toLowerCase() === String(c.localId).toLowerCase())) all.push({ ...c, enOnly: 1 });
+  let ok = 0; const miss = [];
+  for (const c of all) {
+    const lid = String(c.localId), n = /^\d+$/.test(lid) ? String(+lid) : lid, D = id.toUpperCase();
+    const off = await head(`https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/${D}/${D}_FR_${n}.png`);
+    const fi = !c.enOnly && c.image && await head(c.image + '/low.webp'), e = enBy[lid.toLowerCase()], ei = e?.image && await head(e.image + '/low.webp');
+    if (fi || off || ei) ok++; else miss.push(`${lid} ${c.name}${c.enOnly ? ' (liste anglaise)' : ''}`);
+  }
+  report.push(`Audit ${id} : ${fr?.cards?.length ?? 0} cartes FR, ${en?.cards?.length ?? 0} EN, ${ok} avec image, ${miss.length} sans`);
+  for (const m of miss) report.push('  sans image : ' + m);
+}
 // images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
 if (only === 'logos-get' && accounts.length) {
   const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
