@@ -26,7 +26,7 @@ function pager(el,key,items,cell,o){
  };
  const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;
   // page qui tourne : l'ancienne page pivote sur la reliure pendant que la nouvelle apparaît dessous
-  let old=null;if(o.mode==='card'&&!RM()){box.querySelectorAll('.flip').forEach(x=>x.remove());old=v.cloneNode(true);old.classList.add('flip',d>0?'flipN':'flipP');Object.assign(old.style,{top:v.offsetTop+'px',left:v.offsetLeft+'px',width:v.offsetWidth+'px',height:v.offsetHeight+'px'});old.insertAdjacentHTML('beforeend','<i class="fsh"></i>')}
+  let old=null;if(o.mode==='card'&&!RM()){box.querySelectorAll('.flip').forEach(x=>x.remove());old=v.cloneNode(true);old.classList.remove('under');old.classList.add('flip',d>0?'flipN':'flipP');Object.assign(old.style,{position:'absolute',top:v.offsetTop+'px',left:v.offsetLeft+'px',width:v.offsetWidth+'px',height:v.offsetHeight+'px'});old.insertAdjacentHTML('beforeend','<i class="fsh"></i>')}
   draw();if(old){box.appendChild(old);v.classList.remove('under');void v.offsetWidth;v.classList.add('under');old.addEventListener('animationend',()=>old.remove(),{once:true});setTimeout(()=>old.remove(),900)}};
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
  let sx=0,sy=0;box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
