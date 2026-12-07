@@ -359,7 +359,7 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .ro .toast{top:calc(108px + env(safe-area-inset-top))}
 .dsc{background:#5865F2!important;color:#fff!important;border-color:#5865F2!important;gap:8px}.dsc svg{width:22px;height:22px}
 .hstrip{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;flex:none;margin:-4px 0}
-.hs{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+.hs{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 8px;border:0;border-radius:12px;background:var(--gold-soft);text-align:left}
 .hs img{width:24px;height:34px;object-fit:cover;border-radius:4px;flex:none}
 .hs span{display:grid;min-width:0;line-height:1.15}.hs small{font-size:10.5px;color:var(--muted);font-weight:700}
 .hs b{font-size:12.5px;color:var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs .hv{color:#0f8a6a;font-size:11.5px}
