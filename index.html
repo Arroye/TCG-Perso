@@ -841,7 +841,7 @@ async function vSerie(id){
 }
 
 /* ---------- recherche ---------- */
-let searchQ='',searchT,searchSeq=0,SRES=[],ST='pokemon';
+let searchQ='',searchT,searchSeq=0,SRES=[],ST='all';
 const XIDX={};
 /* index d'un TCG à listes locales : toutes ses extensions chargées une fois */
 async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const all=[];
@@ -849,14 +849,33 @@ async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const 
  return XIDX[k]=all}
 function vSearch(){
  title('Recherche');
- app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc">${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
-  <input class="sel" id="q" type="search" placeholder="${ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc"><button data-st="all" aria-pressed="${ST==='all'}" style="font-weight:800">Tout</button>${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+  <input class="sel" id="q" type="search" placeholder="${ST==='all'?'Une carte, tous jeux confondus (ex. Luffy)':ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
  const q=$('#q');if(!searchQ)q.focus();runSearch();
 }
+/* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
+const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
+const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
+async function globalSearch(q,my,sx,sr,opt){
+ const nq=norm(q);sx.hidden=true;sx.innerHTML='';
+ if(q.length<2){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 2 lettres : le nom d’une carte, d’un personnage ou un numéro.</p>';return}
+ /* tout de suite : ce que tu possèdes ou souhaites */
+ const mine=Object.entries(S.cards).filter(([id,e])=>norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq)).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
+ const show=L=>{SRES=L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400);PAGE.search=0;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)};
+ if(mine.length)show(mine.slice());else sr.innerHTML='<p class="empty">Recherche dans les 4 jeux…</p>';
+ const seen=new Set(mine.map(c=>c.id)),out=mine.slice();
+ const add=L=>{for(const c of L)if(!seen.has(c.id)){seen.add(c.id);out.push(c)}};
+ await Promise.all([
+  q.length>=3?api('/cards?name='+encodeURIComponent(q)).then(r=>add((r||[]).map(c=>({id:c.id,lid:c.localId,name:c.name,img:pkImg(c)})))).catch(()=>{}):null,
+  ...['onepiece','naruto','riftbound'].map(k=>xIndex(k).then(all=>add(all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,150))).catch(()=>{}))]);
+ if(my!==searchSeq||!$('#sr'))return;
+ if(!out.length){SRES=[];sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>';return}
+ show(out)}
 async function runSearch(){
  const q=searchQ.trim(),sx=$('#sx'),sr=$('#sr');if(!sx)return;
  const my=++searchSeq,opt={mode:'card',ratio:88/63,extra:18,gap:6,empty:'Aucune carte trouvée.'};
+ if(ST==='all'){await globalSearch(q,my,sx,sr,opt);return}
  if(ST!=='pokemon'){
   const sets=q.length>=2?(XS[ST]?.sets||[]).filter(x=>norm(x.name).includes(norm(q))||norm(x.id).includes(norm(q))).slice(0,12):[];
   sx.innerHTML=sets.map(x=>`<button class="chip" data-go="x-${ST}-${esc(encodeURIComponent(x.id))}">${esc(x.name)}</button>`).join('');sx.hidden=!sets.length;
