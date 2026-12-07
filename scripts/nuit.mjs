@@ -632,6 +632,10 @@ const g = await loadGist().catch(e => { log('! gist :', e.message); return null;
 const accounts = SB_URL && SB_SVC ? await sbRows().catch(e => { report.push('Comptes : erreur ' + e.message); return []; }) : [];
 if (!g && !accounts.length) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : SB_SVC ? 'Aucun compte avec une collection pour le moment.' : 'Prix : ignorés (secrets GIST_TOKEN / SUPABASE_SERVICE_KEY absents)');
 // images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
+if (only === 'logos-get' && accounts.length) {
+  const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
+  for (const [i, a] of accounts.entries()) for (const [k, v] of Object.entries(a.data?.logos || {})) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(v?.d || ''); if (m) { await fs.writeFile(`${out}/compte${i + 1}-${k}.${m[1]}`, Buffer.from(m[2], 'base64')); report.push(`Compte ${i + 1} : image ${k} exportée`); } }
+}
 if (g && only === 'logos-get') {
   const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
   for (const [k, v] of Object.entries(g.S.logos || {})) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(v?.d || ''); if (m) { await fs.writeFile(`${out}/${k}.${m[1]}`, Buffer.from(m[2], 'base64')); report.push(`Image ${k} exportée`); } }
