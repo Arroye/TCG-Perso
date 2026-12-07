@@ -250,15 +250,18 @@ async function narutoPrices(wanted) {
   const stale = !M.at || Date.now() - Date.parse(M.at) > 30 * 864e5;
   if (stale || need.some(x => !(x.c.id in M.map))) {
     const eds = await valoAll('/editions?game=naruto_mythos&language=fr');
+    if (process.env.DEBUG_OP) log('ValoTCG éditions :', JSON.stringify(eds).slice(0, 1500));
+    const eid = e => e.edition_id ?? e.id ?? e.editionId;
     const per = {};
     for (const [code, v] of Object.entries(sets)) {
       if (!v) continue;
       const base = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && !/2|promo/i.test(e.name.slice(v.name.length)) || String(e.code || '').toUpperCase() === code);
       const promo = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && /promo/i.test(e.name) && !/2/.test(e.name.slice(v.name.length)));
       per[code] = { base: [], promo: [] };
-      for (const e of base) per[code].base.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${e.id}`));
-      for (const e of promo) per[code].promo.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${e.id}`));
+      for (const e of base) per[code].base.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${eid(e)}`));
+      for (const e of promo) per[code].promo.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${eid(e)}`));
     }
+    if (process.env.DEBUG_OP) log('ValoTCG cartes :', JSON.stringify(Object.values(per).flatMap(x => x.base).slice(0, 3)).slice(0, 1500));
     let ok = 0;
     for (const { c, v } of cards) {
       const pool = per[v.id]?.[/-P(-\d+)?$/.test(c.lid) ? 'promo' : 'base'] || [];
@@ -269,7 +272,7 @@ async function narutoPrices(wanted) {
       M.map[c.id] = cand.length === 1 ? String(cand[0].card_id ?? cand[0].id) : null;
       if (M.map[c.id]) ok++;
     }
-    M.at = new Date().toISOString(); M.eds = eds.map(e => ({ id: e.id, name: e.name, code: e.code }));
+    M.at = new Date().toISOString(); M.eds = eds.map(e => ({ id: eid(e), name: e.name, code: e.code }));
     await writeJSON(mf, M);
     report.push(`Naruto · correspondance ValoTCG : ${ok} cartes sur ${cards.length} (${eds.length} éditions)`);
   }
