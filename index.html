@@ -479,6 +479,10 @@ const offCode=id=>id in OFFX?OFFX[id]:/\.5/.test(id)?id.replace(/0?(\d+)\.5/,'$1
 const offUrl=(id,lid)=>{const c=offCode(id);if(!c||!lid)return '';const d=OFFD[c]||c.toUpperCase(),n=/^\d+$/.test(lid)?String(+lid):lid;return `https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/${d}/${d}_FR_${n}.png`};
 async function offImgs(id,cards){if(!offCode(id))return 0;const m=cards.filter(c=>!CARDIMG[c.id]&&(!c.img||/\/en\/|pokemontcg/.test(c.img)));if(!m.length)return 0;let n=0;
  await pool(m,8,async c=>{const u=offUrl(id,c.lid);if(!u)return;const d=await imgDim(u);if(d&&d!=='err'){c.img=u;n++}});return n}
+/* liste française incomplète : on ajoute les cartes que seule la liste anglaise connaît (promos, Radiant Collection…) */
+async function enMissing(id,c){try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return;const d=await r.json(),have=new Set(c.cards.map(x=>String(x.lid).toLowerCase()));
+ const add=(d.cards||[]).filter(x=>!have.has(String(x.localId).toLowerCase())).map(x=>({id:x.id,lid:x.localId,name:x.name,img:x.image||'',en:1}));
+ if(add.length){c.cards=c.cards.concat(add).sort((a,b)=>{const na=parseInt(String(a.lid).replace(/^\D+/,'')),nb=parseInt(String(b.lid).replace(/^\D+/,''));const pa=String(a.lid).replace(/\d.*$/,''),pb=String(b.lid).replace(/\d.*$/,'');return pa.localeCompare(pb)||(na||0)-(nb||0)})}}catch(e){}}
 async function enImgs(id,cards){
  for(const c of cards)if(CARDIMG[c.id])c.img=CARDIMG[c.id];
  for(const c of cards)if(!CARDIMG[c.id]&&c.img&&/assets\.tcgdex\.net/.test(c.img)&&!c.img.includes('/'+id+'/'))c.img='';
@@ -957,14 +961,15 @@ async function vExt(code){
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
  for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==9)enImgs(id,cc.cards).then(n=>{cc.en=9;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
- if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
+ if(ids.every(id=>SETC[id]&&SETC[id].v===2&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
-   let c=SETC[id];if(c&&Date.now()-c.t<DAY){CUR.done+=c.cards.length;continue}
+   let c=SETC[id];if(c&&c.v===2&&Date.now()-c.t<DAY){CUR.done+=c.cards.length;continue}
    const s=await api('/sets/'+encodeURIComponent(id));
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
-      cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
+      cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{},v:2};
+   await enMissing(id,c);
    await enImgs(id,c.cards);c.en=9;
    SETC[id]=c;join();drawSet();
    let last=0;
@@ -1469,6 +1474,14 @@ function vSoon(k){
 }
 
 /* ---------- réglages ---------- */
+/* sauvegardes quotidiennes (faites la nuit) : revenir à une date */
+let BKP=null,BKSEL='';
+async function loadBackups(){const el=$('#bkl');if(!el||!ME)return;try{const {data,error}=await SBC.from('backups').select('day').eq('user_id',ME.id).order('day',{ascending:false});if(error)throw error;BKP=data||[];
+ el.innerHTML=BKP.length?BKP.map(b=>`<div style="display:flex;align-items:center;gap:8px"><span style="flex:1">${esc(fdate(b.day))}</span>${BKSEL===b.day?`<button class="btn" style="min-height:34px;font-size:13px;background:var(--orange)" data-act="bkok" data-id="${esc(b.day)}">Confirmer</button><button class="btn alt" style="min-height:34px;font-size:13px" data-act="bksel" data-id="">Annuler</button>`:`<button class="btn alt" style="min-height:34px;font-size:13px" data-act="bksel" data-id="${esc(b.day)}">Restaurer</button>`}</div>`).join('')+'<span>Restaurer remplace ta collection actuelle par celle de cette date (cartes, souhaits, boosters).</span>':'Pas encore de sauvegarde : la première est faite la nuit prochaine.'}catch(e){el.textContent='Sauvegardes indisponibles pour le moment.'}}
+async function restoreBackup(day){try{const {data,error}=await SBC.from('backups').select('data').eq('user_id',ME.id).eq('day',day).maybeSingle();if(error||!data)throw error||new Error('vide');
+ S=Object.assign(blank(),data.data);S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.updated=Date.now();
+ for(const e of Object.values(S.cards||{}))e.u=Date.now();for(const x of [...(S.sealed||[]),...(S.wpacks||[])])x.u=Date.now();
+ LS.set('ctcg-state',S);await Drive.push();BKSEL='';toast('Collection restaurée au '+fdate(day)+'.');render()}catch(e){toast('Restauration impossible pour le moment.')}}
 async function cloudState(){const el=$('#cst');if(!el||!ME)return;try{const {data,error}=await SBC.from('collections').select('updated_at').eq('user_id',ME.id).maybeSingle();if(error)throw error;
  el.textContent=(Drive.err?'Dernière erreur : '+Drive.err.slice(0,120)+' · ':'')+(data?'Sauvegarde du compte : '+new Date(data.updated_at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Sauvegarde du compte : pas encore faite (touche l’icône de synchro).')}catch(e){el.textContent='Sauvegarde du compte : erreur ('+String(e.message||e).slice(0,80)+')'}}
 function vSettings(){
@@ -1499,7 +1512,7 @@ ${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-
    <li>Onglet <b>Actions</b> du dépôt › <b>Relevé de nuit</b> › <b>Run workflow</b> pour le lancer une première fois.</li></ol></details></div>
  <div class="panel row"><button class="btn alt" data-act="export">Exporter</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
  <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p></div>`;
- cloudState();
+ cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
@@ -1642,6 +1655,7 @@ function accountPanel(){
    <button class="btn full" type="submit">Enregistrer</button></form></details>
   <p class="note" style="margin:0" id="cst">Sauvegarde du compte : vérification…</p>
   <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
+  <details id="bkd"><summary style="${sm}">Sauvegardes (30 derniers jours)</summary><div id="bkl" class="note" style="display:grid;gap:6px;margin-top:6px">Chargement…</div></details>
   <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
 async function authSubmit(d){
  try{await sbInit();
@@ -1777,6 +1791,8 @@ document.addEventListener('click',ev=>{
  else if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='classeur-tcg-'+ymd()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
  else if(a==='clearcache'){ARTS={};try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')||x==='ctcg-series'||x==='ctcg-art').forEach(x=>localStorage.removeItem(x))}catch(e){}SERIES=null;for(const k in DET)delete DET[k];toast('Cache vidé.')}
  else if(a==='amode'){AUTHMODE=id;render()}
+ else if(a==='bksel'){BKSEL=id||'';loadBackups()}
+ else if(a==='bkok')restoreBackup(id);
  else if(a==='discord')discordAuth(false);
  else if(a==='dlink')discordAuth(true);
  else if(a==='logout'){sbInit().then(c=>c.auth.signOut()).then(()=>{toast('Déconnecté.');render()})}

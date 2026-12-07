@@ -538,5 +538,11 @@ if (accounts.length && (only === 'all' || only === 'prices')) {
     } catch (e) { report.push(`Compte ${n} : erreur ${e.message}`); }
   }
 }
+if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') {
+  for (const [fn, lab] of [['night_backup', 'Sauvegardes du jour'], ['night_alerts', 'Alertes « souhait dispo chez un ami »']]) {
+    try { const n = await sb('rpc/' + fn, { method: 'POST', body: '{}', headers: { Prefer: '' } }); report.push(`${lab} : ${n ?? 0}`); }
+    catch (e) { report.push(`${lab} : ${/42883|Could not find|PGRST202/.test(e.message) ? 'script SQL pas encore installé' : 'erreur ' + e.message}`); }
+  }
+}
 log(report.map(l => '• ' + l).join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, '### Relevé de nuit\n' + report.map(l => '- ' + l).join('\n') + '\n');
