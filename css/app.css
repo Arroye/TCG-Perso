@@ -386,9 +386,9 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .fvb svg,.fr>svg{width:20px;height:20px;flex:none}.fvb{gap:8px}
 .noval #sflt,.noval .sv,.noval #cchart{visibility:hidden}
 .ro .qbar,.ro #qbtn{display:none!important}
-.tcg.neon{border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--n1),var(--n2)) border-box;box-shadow:0 0 7px -2px var(--n1),0 0 9px -3px var(--n2)}
-:root[data-theme=dark] .tcg.neon{box-shadow:0 0 9px -1px var(--n1),0 0 12px -3px var(--n2)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tcg.neon{box-shadow:0 0 9px -1px var(--n1),0 0 12px -3px var(--n2)}}
+.tcg.neon{border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#0b0f0f,#0f8a6a 55%,#0b0f0f) border-box;box-shadow:0 0 8px -2px rgba(40,220,170,.5),0 0 3px -1px rgba(0,0,0,.6)}
+:root[data-theme=dark] .tcg.neon{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#000,#16b386 55%,#000) border-box;box-shadow:0 0 10px -2px rgba(40,220,170,.45)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tcg.neon{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#000,#16b386 55%,#000) border-box;box-shadow:0 0 10px -2px rgba(40,220,170,.45)}}
 .home .tcgs{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr)}.home .tcg{min-height:0;overflow:hidden}.home .rel,.home .hgreet{flex:none}
 @media(max-height:760px){.tcg .ic{width:60px;height:60px}.tcg .ic svg,.tcg .ic img{width:42px;height:42px}.tcg .ic.pic,.tcg .ic.pic img{height:60px}.home .rel{padding:9px 12px;gap:6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

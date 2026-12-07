@@ -88,7 +88,7 @@ function vHome(){cutOldLogos();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
-  return `<button class="tcg neon" data-k="${k}" style="${neonVars(k)}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
@@ -100,21 +100,6 @@ function vHome(){cutOldLogos();
 
  </div>`;
 }
-/* néon des tuiles : les deux couleurs vives dominantes de l'image du jeu */
-const NEONDEF={pokemon:['#ffcb05','#3b6fd8'],onepiece:['#e0252b','#f2b632'],naruto:['#f7931e','#2b3a8c'],riftbound:['#19c2c9','#c9a45a']};
-let NEON=null;try{NEON=JSON.parse(localStorage.getItem('ctcg-neon')||'{}')}catch(e){NEON={}}
-function neonVars(k){const src=S.logos[k]?.d||'',sig=src.length+':'+src.slice(-24),c=NEON[k]?.s===sig?NEON[k].c:NEONDEF[k]||['#38b28c','#6ab0ff'];
- if(src&&NEON[k]?.s!==sig)neonRead(k,src,sig);return `--n1:${c[0]};--n2:${c[1]}`}
-function neonRead(k,src,sig){const im=new Image();im.onload=()=>{try{
- const N=48,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
- const B=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
- for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dl=mx-mn;if(dl<.18||l<.18||l>.88)continue;
-  const sat=dl/(1-Math.abs(2*l-1));if(sat<.4)continue;let h=mx===r?((g-b)/dl)%6:mx===g?(b-r)/dl+2:(r-g)/dl+4;h=(h*60+360)%360;const o=B[Math.floor(h/30)%12],w=sat*dl;o.w+=w;o.r+=d[i]*w;o.g+=d[i+1]*w;o.b+=d[i+2]*w}
- const ord=B.map((o,i)=>({...o,i})).filter(o=>o.w>0).sort((a,b)=>b.w-a.w);if(!ord.length)return;
- const hx=o=>'#'+[o.r,o.g,o.b].map(v=>Math.round(v/o.w).toString(16).padStart(2,'0')).join('');
- const a=ord[0],b=ord.find(o=>Math.min(Math.abs(o.i-a.i),12-Math.abs(o.i-a.i))>=2&&o.w>a.w*.08)||a;
- NEON[k]={s:sig,c:[hx(a),hx(b)]};try{localStorage.setItem('ctcg-neon',JSON.stringify(NEON))}catch(e){}
- document.querySelectorAll(`.tcg.neon[data-k="${k}"]`).forEach(t=>{t.style.setProperty('--n1',NEON[k].c[0]);t.style.setProperty('--n2',NEON[k].c[1])})}catch(e){}};im.src=src}
 /* bandeau de l'accueil : carte la plus chère, dernière ajoutée, valeur sur 30 jours */
 function homeStrip(){
  const o=owned();if(!o.length)return '';
