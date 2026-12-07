@@ -373,6 +373,7 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .trd input{position:absolute;top:6px;right:6px;width:22px;height:22px;accent-color:var(--orange)}
 .trd small{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ro .toast{top:calc(108px + env(safe-area-inset-top))}
+.dsc{background:#5865F2!important;color:#fff!important;border-color:#5865F2!important;gap:8px}.dsc svg{width:22px;height:22px}
 .fvb svg,.fr>svg{width:20px;height:20px;flex:none}.fvb{gap:8px}
 .noval #sflt,.noval .sv,.noval #cchart{visibility:hidden}
 .ro .qbar,.ro #qbtn{display:none!important}
@@ -459,6 +460,7 @@ const I={
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
  filter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>',
  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.1 4.4 1.7 5 4.4"/></svg>',
  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
@@ -1465,9 +1467,17 @@ async function sbInit(){
    if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
  });
  const {data}=await SBC.auth.getSession();ME=data?.session?.user||ME;
+ if(ME&&/[?&]code=/.test(location.search)){const u=await SBC.auth.getUser();if(u.data?.user){ME=u.data.user;await loadProf();if(route==='reglages')render()}}
  if(/[?&](code|error_description)=/.test(location.search)){if(!ME)toast(/error_description/.test(location.search)?'Lien expiré ou déjà utilisé : connecte-toi.':'Adresse confirmée : connecte-toi.');history.replaceState(null,'',location.pathname+location.hash)}
  return SBC}
-async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('profiles').select('*').eq('id',ME.id).maybeSingle();PROF=data||null;return PROF}
+const dIdent=()=>(ME?.identities||[]).find(i=>i.provider==='discord');
+async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('profiles').select('*').eq('id',ME.id).maybeSingle();PROF=data||null;
+ /* Discord lié : identifiant et nom repris automatiquement */
+ const di=dIdent(),d=di?.identity_data||{},id=String(d.provider_id||d.sub||di?.id||''),nm=String(d.custom_claims?.global_name||d.full_name||d.name||'').slice(0,40);
+ if(PROF&&/^\d{15,21}$/.test(id)&&(PROF.discord_id!==id||(!PROF.discord_name&&nm))){const up={discord_id:id,discord_name:PROF.discord_name||nm||null};const {error}=await SBC.from('profiles').update(up).eq('id',ME.id);if(!error)Object.assign(PROF,up)}
+ return PROF}
+async function discordAuth(link){try{await sbInit();const o={provider:'discord',options:{redirectTo:APPURL(),scopes:'identify email'}};
+ const {error}=link?await SBC.auth.linkIdentity(o):await SBC.auth.signInWithOAuth(o);if(error)throw error}catch(e){toast(/manual linking|linking is disabled/i.test(String(e?.message))?'La liaison Discord n’est pas encore activée dans Supabase.':/provider is not enabled|Unsupported provider/i.test(String(e?.message))?'La connexion Discord n’est pas encore activée dans Supabase.':AERR(e))}}
 const AERR=e=>{const m=String(e?.message||e||'');return /Invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(m)?'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail.':/already registered|already exists/i.test(m)?'Un compte existe déjà avec cette adresse.':/rate limit|too many/i.test(m)?'Trop d’essais : réessaie dans quelques minutes.':/Password should|weak/i.test(m)?'Mot de passe trop court (8 caractères minimum).':/network|fetch|lib/i.test(m)?'Connexion impossible : vérifie ton réseau.':'Erreur : '+m.slice(0,120)};
 const APPURL=()=>location.origin+location.pathname;
 function accountPanel(){
@@ -1477,6 +1487,7 @@ function accountPanel(){
  if(!ME){const su=AUTHMODE==='signup',fg=AUTHMODE==='forgot';
   return `<div class="panel" style="display:grid;gap:10px">${h2}
   <p class="note" style="margin:0">${su?'Crée ton compte : ta collection te suit sur tous tes appareils et tu peux ajouter des amis.':fg?'Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.':'Connecte-toi pour retrouver ta collection sur tous tes appareils et voir celles de tes amis.'}</p>
+  ${fg?'':`<button class="btn full dsc" data-act="discord">${I.discord}${su?'Créer mon compte avec Discord':'Se connecter avec Discord'}</button><p class="note" style="margin:0;text-align:center">ou avec ton e-mail</p>`}
   <form id="authf" class="form">${su?`<label class="full">Pseudo (visible par tes amis)<input name="pseudo" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}" autocomplete="nickname" placeholder="lettres, chiffres, . _ -"></label>`:''}
    <label class="full">E-mail<input name="email" type="email" required autocomplete="email"></label>
    ${fg?'':`<label class="full">Mot de passe<input name="pw" type="password" required minlength="${su?8:1}" autocomplete="${su?'new-password':'current-password'}"></label>`}
@@ -1491,7 +1502,8 @@ function accountPanel(){
    <label class="full">Identifiant Discord (pour être mentionné)<input name="did" value="${esc(p.discord_id||'')}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="facultatif, ex. 123456789012345678"></label>
    <label class="full" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" name="hide" ${p.hide_value?'checked':''} style="width:22px;height:22px;accent-color:var(--green)">Masquer la valeur de ma collection à mes amis</label>
    <button class="btn full" type="submit">Enregistrer</button></form>
-  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Trouver mon identifiant Discord</summary>
+  ${dIdent()?`<p class="note" style="margin:0">${I.discord.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;color:#5865F2"')} Discord lié : <b>${esc(PROF?.discord_name||'')}</b></p>`:`<button class="btn full dsc" data-act="dlink">${I.discord}Lier mon Discord</button>`}
+  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Remplir mon identifiant Discord à la main</summary>
   <ol class="steps"><li>Discord › <b>Paramètres</b> › <b>Avancés</b> › active le <b>Mode développeur</b>.</li><li>Touche ta photo de profil › <b>Copier l’identifiant de l’utilisateur</b>, puis colle-le ici.</li></ol></details>
   <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
   <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
@@ -1626,6 +1638,8 @@ document.addEventListener('click',ev=>{
  else if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='classeur-tcg-'+ymd()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
  else if(a==='clearcache'){ARTS={};try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')||x==='ctcg-series'||x==='ctcg-art').forEach(x=>localStorage.removeItem(x))}catch(e){}SERIES=null;for(const k in DET)delete DET[k];toast('Cache vidé.')}
  else if(a==='amode'){AUTHMODE=id;render()}
+ else if(a==='discord')discordAuth(false);
+ else if(a==='dlink')discordAuth(true);
  else if(a==='logout'){sbInit().then(c=>c.auth.signOut()).then(()=>{toast('Déconnecté.');render()})}
  else if(a==='facc'||a==='fref'||a==='fdel')friendAct(a,id);
  else if(a==='fview')enterFriend(id);

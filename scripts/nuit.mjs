@@ -502,6 +502,7 @@ if (g && (only === 'all' || only === 'prices')) {
   const cur = mergeNight(now?.S || g.S, g.S);
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
 }
+if (SB_URL) report.push(SB_SVC ? `Comptes : ${accounts.filter(a => a.data?.cards).length} collection(s) dans Supabase` : 'Comptes : secret SUPABASE_SERVICE_KEY absent');
 if (accounts.length && (only === 'all' || only === 'prices')) {
   let n = 0;
   for (const a of accounts) {
