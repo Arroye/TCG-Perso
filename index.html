@@ -434,8 +434,10 @@ async function nameImgs(id,cards){const m=cards.filter(c=>!c.img&&c.name);if(!m.
   if(promo)return;// promo sans réimpression connue : on garde le nom plutôt qu'une autre carte
   /* 2) à défaut, même nom, de préférence dans la même série */
   for(const L of ['fr','en']){const im=pick(await J(`https://api.tcgdex.net/v2/${L}/cards?name=eq:${encodeURIComponent(c.name)}`));if(im){c.img=im;n++;return}}});return n}
-/* images corrigées à la main : Mew R/G/B (absents des bases) et Collection Classique 30ᵉ = l'illustration de la carte d'origine */
-const CARDIMG=Object.assign({'30th-R':'img/cards/30th-R.webp','30th-G':'img/cards/30th-G.webp','30th-B':'img/cards/30th-B.webp'},Object.fromEntries(Object.entries({'cel25cc-CC001':'fr/base/base1/2','cel25cc-CC002':'fr/base/base1/4','cel25cc-CC003':'fr/base/base1/15','cel25cc-CC004':'fr/base/base1/73','cel25cc-CC005':'fr/base/base5/8','cel25cc-CC006':'fr/base/base5/15','cel25cc-CC007':'en/gym/gym2/15','cel25cc-CC008':'en/base/basep/24','cel25cc-CC009':'fr/neo/neo1/20','cel25cc-CC010':'fr/neo/neo3/66','cel25cc-CC011':'fr/ex/ex4/9','cel25cc-CC012':'en/ex/ex7/86','cel25cc-CC013':'fr/ex/ex12/88','cel25cc-CC014':'fr/ex/ex15/93','cel25cc-CC015':'en/pop/pop5/17','cel25cc-CC016':'en/dp/dp4/15','cel25cc-CC017':'fr/pl/pl2/109','cel25cc-CC018':'fr/pl/pl3/145','cel25cc-CC019':'fr/hgss/hgss1/107','cel25cc-CC020':'fr/bw/bw1/113','cel25cc-CC021':'fr/bw/bw1/114','cel25cc-CC022':'fr/bw/bw4/54','cel25cc-CC023':'fr/xy/xy1/146','cel25cc-CC024':'fr/xy/xy6/76','cel25cc-CC025':'fr/sm/sm2/60','30th-c-001':'fr/base/base1/4','30th-c-002':'fr/ex/ex1/5','30th-c-003':'fr/ex/ex11/11','30th-c-004':'fr/bw/bw10/11','30th-c-005':'en/gym/gym1/18','30th-c-006':'en/ex/ex7/19','30th-c-007':'fr/neo/neo1/25','30th-c-008':'fr/sm/sm9/33','30th-c-009':'fr/xy/xy9/41','30th-c-010':'en/dp/dp6/43','30th-c-011':'fr/pl/pl1/47','30th-c-012':'fr/swsh/swsh4/50','30th-c-013':'fr/sm/sm4/57','30th-c-014':'fr/base/base1/58','30th-c-015':'en/gym/gym2/69','30th-c-016':'fr/bw/bw6/85','30th-c-017':'fr/sm/sm1/89','30th-c-018':'fr/hgss/hgss4/94','30th-c-019':'fr/hgss/hgss4/99','30th-c-020':'fr/hgss/hgss4/100','30th-c-021':'fr/bw/bw3/101','30th-c-022':'en/dp/dp4/106','30th-c-023':'fr/xy/xy5/106','30th-c-024':'fr/neo/neo4/106','30th-c-025':'fr/ex/ex10/108','30th-c-026':'fr/swsh/swsh8/114','30th-c-027':'fr/swsh/swsh9/123','30th-c-028':'fr/swsh/swsh1/138','30th-c-029':'fr/ecard/ecard2/149','30th-c-030':'fr/sv/sv02/203'}).map(([k,v])=>[k,'https://assets.tcgdex.net/'+v])));
+/* images corrigées à la main : Mew R/G/B (absents des bases), Collection Classique 30ᵉ (visuels officiels), Collection Classique Célébrations (carte d'origine) */
+const CARDIMG=Object.assign({'30th-R':'img/cards/30th-R.webp','30th-G':'img/cards/30th-G.webp','30th-B':'img/cards/30th-B.webp'},
+ /* Collection Classique 30ᵉ : visuels officiels (galerie tcg.pokemon.com), dans l'ordre de la liste */
+ Object.fromEntries(Array.from({length:30},(_,i)=>['30th-c-'+String(i+1).padStart(3,'0'),'https://dz3we2x72f7ol.cloudfront.net/expansions/30th-celebration/fr-fr/2M6P_Classic_FR_'+(i+1)+'.png'])),Object.fromEntries(Object.entries({'cel25cc-CC001':'fr/base/base1/2','cel25cc-CC002':'fr/base/base1/4','cel25cc-CC003':'fr/base/base1/15','cel25cc-CC004':'fr/base/base1/73','cel25cc-CC005':'fr/base/base5/8','cel25cc-CC006':'fr/base/base5/15','cel25cc-CC007':'en/gym/gym2/15','cel25cc-CC008':'en/base/basep/24','cel25cc-CC009':'fr/neo/neo1/20','cel25cc-CC010':'fr/neo/neo3/66','cel25cc-CC011':'fr/ex/ex4/9','cel25cc-CC012':'en/ex/ex7/86','cel25cc-CC013':'fr/ex/ex12/88','cel25cc-CC014':'fr/ex/ex15/93','cel25cc-CC015':'en/pop/pop5/17','cel25cc-CC016':'en/dp/dp4/15','cel25cc-CC017':'fr/pl/pl2/109','cel25cc-CC018':'fr/pl/pl3/145','cel25cc-CC019':'fr/hgss/hgss1/107','cel25cc-CC020':'fr/bw/bw1/113','cel25cc-CC021':'fr/bw/bw1/114','cel25cc-CC022':'fr/bw/bw4/54','cel25cc-CC023':'fr/xy/xy1/146','cel25cc-CC024':'fr/xy/xy6/76','cel25cc-CC025':'fr/sm/sm2/60'}).map(([k,v])=>[k,'https://assets.tcgdex.net/'+v])));
 const PROMO=id=>/^(mep|svp|swshp|smp|xyp|bwp|hgssp|dpp|np|basep|miscp|xya)$/.test(id);
 /* pokemontcg.io renvoie un dos de carte (640×892) au lieu d'une erreur quand il n'a pas l'image */
 const imgDim=u=>new Promise(r=>{const i=new Image(),t=setTimeout(()=>r(''),15000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth+'x'+i.naturalHeight)};i.onerror=()=>{clearTimeout(t);r('err')};i.src=u});
@@ -856,7 +858,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==7)enImgs(id,cc.cards).then(n=>{cc.en=7;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==8)enImgs(id,cc.cards).then(n=>{cc.en=8;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
@@ -865,7 +867,7 @@ async function vExt(code){
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
       cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-   await enImgs(id,c.cards);c.en=7;
+   await enImgs(id,c.cards);c.en=8;
    SETC[id]=c;join();drawSet();
    let last=0;
    await pool(c.cards,6,async b=>{
