@@ -246,35 +246,34 @@ async function narutoPrices(wanted) {
   const sets = {}; for (const f of ['KSH', 'SHS']) sets[f] = await readJSON(path.join(dir, f + '.json'), null);
   const cards = Object.values(sets).filter(Boolean).flatMap(v => v.cards.map(c => ({ c, v })));
   const need = cards.filter(x => wanted.has(x.c.id));
-  // correspondance : une fois par mois, ou si une carte voulue n'est pas encore associée
-  const stale = !M.at || Date.now() - Date.parse(M.at) > 30 * 864e5;
-  if (stale || need.some(x => !(x.c.id in M.map))) {
-    const eds = await valoAll('/editions?game=naruto_mythos&language=fr');
-    if (process.env.DEBUG_OP) log('ValoTCG éditions :', JSON.stringify(eds).slice(0, 1500));
-    const eid = e => e.edition_id ?? e.id ?? e.editionId;
-    const per = {};
-    for (const [code, v] of Object.entries(sets)) {
-      if (!v) continue;
-      const base = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && !/2|promo/i.test(e.name.slice(v.name.length)) || String(e.code || '').toUpperCase() === code);
-      const promo = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && /promo/i.test(e.name) && !/2/.test(e.name.slice(v.name.length)));
-      per[code] = { base: [], promo: [] };
-      for (const e of base) per[code].base.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${eid(e)}`));
-      for (const e of promo) per[code].promo.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${eid(e)}`));
+  // correspondance, carte par carte (la clé gratuite ne lit que 250 cartes différentes par mois :
+  // on ne cherche que les cartes suivies, par numéro dans leur édition)
+  const todoMap = need.filter(x => !(x.c.id in M.map) || (M.map[x.c.id] === null && Date.now() - Date.parse(M.at || 0) > 30 * 864e5));
+  if (todoMap.length) {
+    if (!M.eds?.length || Date.now() - Date.parse(M.edAt || 0) > 30 * 864e5) {
+      M.eds = (await valoAll('/editions?game=naruto_mythos&language=fr')).map(e => ({ id: e.edition_id ?? e.id, name: e.name, code: e.code, series: e.series }));
+      M.edAt = new Date().toISOString();
     }
-    if (process.env.DEBUG_OP) log('ValoTCG cartes :', JSON.stringify(Object.values(per).flatMap(x => x.base).slice(0, 3)).slice(0, 1500));
+    const eds = M.eds;
     let ok = 0;
-    for (const { c, v } of cards) {
-      const pool = per[v.id]?.[/-P(-\d+)?$/.test(c.lid) ? 'promo' : 'base'] || [];
+    for (const { c, v } of todoMap) {
+      const promo = /-P(-\d+)?$/.test(c.lid), ser = eds.filter(e => norm(e.series || e.name).startsWith(norm(v.name)));
+      const ed = ser.find(e => promo ? /promo/i.test(e.name) : /1/.test(e.name.slice(v.name.length)) && !/promo/i.test(e.name)) || ser.find(e => !/promo|2/i.test(e.name.slice(v.name.length)));
+      if (!ed) { M.map[c.id] = null; continue; }
       const n = /^M/.test(c.lid) ? null : vNum(c.lid);
-      let cand = pool.filter(x => n != null ? vNum(x.number) === n : norm(x.name) === norm(c.name));
-      if (cand.length > 1) { const r = cand.filter(x => vRar(x.rarity) === vRar(c.rar)); if (r.length) cand = r; }
-      if (cand.length > 1 && c.name) { const r = cand.filter(x => norm(x.name) === norm(c.name)); if (r.length) cand = r; }
-      M.map[c.id] = cand.length === 1 ? String(cand[0].card_id ?? cand[0].id) : null;
-      if (M.map[c.id]) ok++;
+      try {
+        const L = vItems(await valo(`/cards?game=naruto_mythos&language=fr&edition_id=${ed.id}&page_size=20&q=${encodeURIComponent(n != null ? String(n).padStart(3, '0') : c.name.split(' – ')[0])}`));
+        if (process.env.DEBUG_OP && !ok) log('ValoTCG cartes :', JSON.stringify(L.slice(0, 3)).slice(0, 1200));
+        let cand = L.filter(x => n != null ? vNum(x.number) === n : norm(x.name) === norm(c.name));
+        if (cand.length > 1) { const r = cand.filter(x => vRar(x.rarity) === vRar(c.rar)); if (r.length) cand = r; }
+        if (cand.length > 1 && c.name) { const r = cand.filter(x => norm(x.name) === norm(c.name)); if (r.length) cand = r; }
+        M.map[c.id] = cand.length === 1 ? String(cand[0].card_id ?? cand[0].id) : null;
+        if (M.map[c.id]) ok++;
+      } catch (e) { log('  ! ValoTCG', c.id, e.message); if (/ 40[13] | 429 /.test(e.message)) break; }
     }
-    M.at = new Date().toISOString(); M.eds = eds.map(e => ({ id: eid(e), name: e.name, code: e.code }));
+    M.at = new Date().toISOString();
     await writeJSON(mf, M);
-    report.push(`Naruto · correspondance ValoTCG : ${ok} cartes sur ${cards.length} (${eds.length} éditions)`);
+    report.push(`Naruto · correspondance ValoTCG : ${ok} carte(s) trouvée(s) sur ${todoMap.length} cherchée(s)`);
   }
   // prix : les cartes voulues jamais relevées d'abord, puis les plus anciennes
   const todo = need.filter(x => M.map[x.c.id]).sort((a, b) => String(a.c.vt || '').localeCompare(String(b.c.vt || ''))).slice(0, VALO_NIGHT);
