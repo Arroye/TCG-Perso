@@ -133,8 +133,11 @@ const EMB={
  riftbound:`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l30 22-7 51-23 14-23-14-7-51z" fill="#416B66"/><path d="M50 7l30 22-30 8-30-8z" fill="#5d8a84"/><path d="M20 29l30 8v57L27 80z" fill="#2A4343" opacity=".55"/>
   <path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#F1D49A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg>`
 };
-const tcgIc=k=>S.logos[k]?.d?`<img class="tic" alt="" src="${esc(S.logos[k].d)}">`:(EMB[k]||'');
-const hasLogo=k=>!!S.logos[k]?.d;
+// images de l'accueil : celles choisies par Adrien sont l'image de base pour tout le monde (img/logos/), chacun peut la remplacer dans Réglages
+const DEFLOGO={pokemon:'img/logos/pokemon.webp',onepiece:'img/logos/onepiece.webp',naruto:'img/logos/naruto.webp',riftbound:'img/logos/riftbound.webp'};
+const logoSrc=k=>S.logos[k]?.d||DEFLOGO[k]||'';
+const tcgIc=k=>logoSrc(k)?`<img class="tic" alt="" src="${esc(logoSrc(k))}">`:(EMB[k]||'');
+const hasLogo=k=>!!logoSrc(k);
 /* ---------- état (synchronisé) ---------- */
 const DEFAULT_REL=[
  {id:'r1',tcg:'pokemon',name:'Méga-Évolution – Poings Fluides',date:'2027-02-06',u:1},
