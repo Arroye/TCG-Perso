@@ -380,6 +380,16 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .hs span{display:grid;min-width:0;line-height:1.15}.hs small{font-size:10.5px;color:var(--muted);font-weight:700}
 .hs b{font-size:12.5px;color:var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs .hv{color:#0f8a6a;font-size:11.5px}
 .hsc span{justify-items:center;gap:1px}
+.cw.shine{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out}
+.cw.shine::after{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;mix-blend-mode:color-dodge;opacity:.6;
+ background:linear-gradient(115deg,transparent calc(var(--p,50%) - 28%),rgba(255,255,255,.55) calc(var(--p,50%) - 6%),rgba(130,225,255,.4) var(--p,50%),rgba(255,140,225,.35) calc(var(--p,50%) + 7%),transparent calc(var(--p,50%) + 26%));background-size:100% 100%}
+/* classeur : allure de page de binder, pochettes brillantes, page qui tourne */
+.binder{background:var(--soft);border-radius:16px;padding:8px;box-shadow:inset 0 1px 3px rgba(0,0,0,.06)}
+.binder .slot{position:relative}
+.binder .pk.own .slot::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.28) 0,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.12) 100%)}
+@keyframes turnL{from{opacity:.3;transform:perspective(1200px) rotateY(18deg) translateX(30px)}to{opacity:1;transform:none}}
+@keyframes turnR{from{opacity:.3;transform:perspective(1200px) rotateY(-18deg) translateX(-30px)}to{opacity:1;transform:none}}
+.turnL{animation:turnL .28s ease-out;transform-origin:left center}.turnR{animation:turnR .28s ease-out;transform-origin:right center}
 .fvb svg,.fr>svg{width:20px;height:20px;flex:none}.fvb{gap:8px}
 .noval #sflt,.noval .sv,.noval #cchart{visibility:hidden}
 .ro .qbar,.ro #qbtn{display:none!important}
@@ -672,10 +682,10 @@ const PAGE={};
 function pager(el,key,items,cell,o){
  // o: {mode:'card'|'tile'|'row', minW, ratio, extra, gap}
  el.innerHTML=`<div class="pager"><div class="pgv"></div><div class="pgn"><button data-pg="-1" aria-label="Page précédente">${I.prev}</button><span></span><button data-pg="1" aria-label="Page suivante">${I.next}</button></div></div>`;
- const box=el.firstChild,v=box.firstChild,nav=box.lastChild,g=o.gap??8;
+ const box=el.firstChild,v=box.firstChild,nav=box.lastChild,g=o.gap??8,bp=o.mode==='card'?16:0;if(bp)v.classList.add('binder');
  let per=1,pages=1;
  const draw=()=>{
-  const W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
+  const W=v.clientWidth-bp,H=v.clientHeight-bp;if(W<=0||H<=0)return;
   let cols,cw,ch,rows,spine=false;
   if(o.mode==='card'){ // classeur : 3 rangées, pages de 3x3 côte à côte
    ch=(H-2*g)/3;cw=(ch-o.extra)/o.ratio;cols=Math.floor((W+g)/(cw+g));
@@ -692,7 +702,7 @@ function pager(el,key,items,cell,o){
   nav.style.visibility=pages<2?'hidden':'';nav.querySelector('span').textContent=`Page ${p+1} / ${pages}`;
   nav.firstChild.disabled=p===0;nav.lastChild.disabled=p>=pages-1;
  };
- const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;draw()};
+ const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;draw();if(o.mode==='card'&&!RM()){v.classList.remove('turnL','turnR');void v.offsetWidth;v.classList.add(d>0?'turnL':'turnR')}};
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
  let sx=0,sy=0;box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  box.addEventListener('touchend',e=>{if(DRAGGED)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
@@ -967,7 +977,15 @@ function sheet(html){$('#sheet').innerHTML=html;$('#sheetw').hidden=false}
 function closeSheet(){$('#sheetw').hidden=true}
 $('#sheetw').addEventListener('click',e=>{if(e.target.id==='sheetw')closeSheet()});
 let M=null;
-function openCard(list,i){M={list,i};$('#modal').hidden=false;drawModal()}
+/* reflet holo : suit l'inclinaison du téléphone (ou le doigt / la souris) */
+const RARE=/rare|holo|illustration|secr|ultra|hyper|chromatique|brillant|\bex\b|gx|vmax|vstar|^(SR|SEC|L|SP|SL|RA|SV|M|TR)$/i;
+let TILT=null;
+function tiltSet(x,y){const c=document.querySelector('#mbox .cw.shine');if(!c)return;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));c.style.setProperty('--ry',(x*12).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*12).toFixed(1)+'deg');c.style.setProperty('--p',(50+x*35+y*15).toFixed(0)+'%')}
+function tiltInit(){if(TILT!==null)return;TILT=false;
+ const on=()=>{TILT=true;addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tiltSet(e.gamma/30,(e.beta-45)/30)})};
+ try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')on()}).catch(()=>{});else on()}catch(e){}
+ document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})}
+function openCard(list,i){tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
@@ -983,7 +1001,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
