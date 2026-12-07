@@ -228,9 +228,9 @@ function valoPrice(j) {
   const pick = [];
   for (const x of L) {
     if (!x || x.status === 'missing') continue;
-    const a = first(x.amount, x.price, x.value, x.trend, x.avg, x.market, x.mid, x.median);
+    const a = first(x.amount_eur, x.amount, x.price, x.value, x.trend, x.avg, x.market, x.mid, x.median);
     if (a == null) continue;
-    const cur = String(x.currency || 'EUR').toUpperCase(), eur = cur === 'EUR' ? a : cur === 'USD' ? Math.round(a * 86) / 100 : null;
+    const cur = x.amount_eur != null ? 'EUR' : String(x.currency || 'EUR').toUpperCase(), eur = cur === 'EUR' ? a : cur === 'USD' ? Math.round(a * 86) / 100 : null;
     if (eur == null) continue;
     const src = String(x.source || '').toLowerCase(), rank = /cardmarket/.test(src) ? 0 : cur === 'EUR' ? 1 : 2;
     pick.push({ eur, rank, src: src || 'valotcg' });
@@ -277,12 +277,18 @@ async function narutoPrices(wanted) {
   }
   // prix : les cartes voulues jamais relevées d'abord, puis les plus anciennes
   const todo = need.filter(x => M.map[x.c.id]).sort((a, b) => String(a.c.vt || '').localeCompare(String(b.c.vt || ''))).slice(0, VALO_NIGHT);
-  let ok = 0, shown = false;
+  let ok = 0;
   for (const { c } of todo) {
     try {
       const j = await valo(`/cards/${encodeURIComponent(M.map[c.id])}/prices`);
-      if (process.env.DEBUG_OP && !shown) { log('ValoTCG exemple :', JSON.stringify(j).slice(0, 1200)); shown = true; }
-      const p = valoPrice(j); c.vt = ymd();
+      if (process.env.DEBUG_OP) log('ValoTCG', c.id, 'sources :', JSON.stringify(vItems(j.prices).map(x => [x.source, x.metric, x.status, x.amount_eur ?? x.amount, x.currency])));
+      let p = valoPrice(j);
+      if (!p) { // pas de cote directe : estimation ValoTCG (ventes eBay)
+        const z = await valo(`/analysis/cards/${encodeURIComponent(M.map[c.id])}/summary`).catch(e => (log('  ! ValoTCG résumé', e.message), null));
+        if (process.env.DEBUG_OP) log('ValoTCG résumé :', JSON.stringify(z).slice(0, 900));
+        p = valoPrice(z);
+      }
+      c.vt = ymd();
       if (p) { c.pn = p.eur; c.vs = p.src; ok++; }
     } catch (e) { log('  ! ValoTCG', c.id, e.message); if (/ 40[13] | 429 /.test(e.message)) break; }
   }
