@@ -282,7 +282,7 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .sbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sbig b{font-size:22px;color:var(--green)}.sbig span{font-weight:700;font-size:14px}
 .curf{display:flex;gap:8px}.curf .sel{flex:1}
 .steps{margin:6px 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--green);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:var(--green);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px);text-align:center}
 
 /* ouverture d'un booster */
 .packfx{position:fixed;inset:0;z-index:30;background:rgba(255,255,255,.96);display:grid;place-items:center;cursor:pointer}
@@ -398,7 +398,12 @@ const PTX={'30th':'me55','30th-c':'me55c','sv10.5b':'zsv10pt5','sv10.5w':'rsv10p
 const ptId=id=>{const x=PTX[id]||(/^(sv|me|swsh12)/.test(id)?id.replace(/^(sv|me)0(\d)/,'$1$2').replace('.5','pt5'):id.replace('.',''));return PTS.has(x)?x:''};
 const ptLogo=id=>{const x=ptId(id);return x?`https://images.pokemontcg.io/${x}/logo.png`:''};
 function ptImgs(id,cards){const x=ptId(id);if(!x)return 0;let n=0;for(const c of cards)if(!c.img&&c.lid){c.img=`https://images.pokemontcg.io/${x}/${String(c.lid).replace(/^0+(?=\d)/,'')}.png`;n++}return n}
-async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return ptImgs(id,cards);const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}return n+ptImgs(id,cards)}
+/* dernier recours : même carte (même nom) dans une autre extension, de préférence de la même série */
+const NSER=id=>{const m=/^tk-(xy|bw|hs|dp|sm|ex)/.exec(id);if(m)return {hs:'hgss'}[m[1]]||m[1];if(/sv$|^mfb$/.test(id))return 'sv';if(/bw$/.test(id))return 'bw';const p=/^(me|sv|swsh|sm|xy|bw|hgss|pl|dp|ex)/.exec(id);return p?p[1]:''};
+async function nameImgs(id,cards){const m=cards.filter(c=>!c.img&&c.name);if(!m.length)return 0;const ser=NSER(id);let n=0;
+ await pool(m,4,async c=>{for(const L of ['fr','en']){try{const r=await fetch(`https://api.tcgdex.net/v2/${L}/cards?name=eq:${encodeURIComponent(c.name)}`);if(!r.ok)continue;
+  const a=(await r.json()||[]).filter(x=>x.image&&!/\/tcgp\//.test(x.image));const p=ser?a.filter(x=>x.image.includes('/'+ser+'/')):[];const h=(p.length?p:a);if(h.length){c.img=h[h.length-1].image;n++;return}}catch(e){}}});return n}
+async function enImgs(id,cards){if(!cards.some(c=>!c.img))return 0;let n=0;try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return ptImgs(id,cards)+await nameImgs(id,cards);const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}catch(e){}n+=ptImgs(id,cards);return n+await nameImgs(id,cards)}
 async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* extensions de la version anglaise : logos et nombres de cartes manquants en français */
 let ENS=LS.get('ctcg-en',null);
@@ -798,7 +803,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==2&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=2;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==3&&cc.cards.some(x=>!x.img))enImgs(id,cc.cards).then(n=>{cc.en=3;cacheSet('ctcg-c-'+id,cc);if(n&&CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
@@ -807,7 +812,7 @@ async function vExt(code){
    if(!CUR||CUR.id!==key)return;
    c={t:0,set:{id:s.id,name:s.name,logo:s.logo||'',date:s.releaseDate||'',total:s.cardCount?.total||0},
       cards:(s.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''})),det:c?.det||{}};
-   await enImgs(id,c.cards);c.en=2;
+   await enImgs(id,c.cards);c.en=3;
    SETC[id]=c;join();drawSet();
    let last=0;
    await pool(c.cards,6,async b=>{
