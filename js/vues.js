@@ -350,10 +350,15 @@ let M=null;
 const RARE=/rare|holo|illustration|secr|ultra|hyper|chromatique|brillant|\bex\b|gx|vmax|vstar|^(SR|SEC|L|SP|SL|RA|SV|M|TR)$/i;
 let TILT=null;
 function tiltSet(x,y){const c=document.querySelector('#mbox .cw.shine');if(!c)return;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));c.style.setProperty('--ry',(x*12).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*12).toFixed(1)+'deg');c.style.setProperty('--p',(50+x*35+y*15).toFixed(0)+'%')}
-function tiltInit(){if(TILT!==null)return;TILT=false;
- const on=()=>{TILT=true;addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tiltSet(e.gamma/30,(e.beta-45)/30)})};
- try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')on()}).catch(()=>{});else on()}catch(e){}
- document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})}
+// inclinaison du téléphone : seulement si activée dans Réglages (sur iPhone, l'autorisation est redemandée à chaque lancement)
+const tiltOn=()=>{try{return localStorage.getItem('ctcg-tilt')==='1'}catch(e){return false}};
+let GYRO=false;
+function gyroInit(){if(GYRO||!tiltOn())return;GYRO=true;
+ const on=()=>addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tiltSet(e.gamma/30,(e.beta-45)/30)});
+ try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')on()}).catch(()=>{});else on()}catch(e){}}
+function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
+ document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
+ document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
 function openCard(list,i){tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}

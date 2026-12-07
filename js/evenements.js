@@ -27,6 +27,7 @@ document.addEventListener('click',ev=>{
    if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
+ else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
  else if(a==='close')closeModal();else if(a==='sclose')closeSheet();
  else if(a==='prev')moveModal(-1);else if(a==='next')moveModal(1);
  else if(a==='wish')toggleWish();

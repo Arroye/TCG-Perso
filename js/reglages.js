@@ -15,7 +15,7 @@ function vSettings(){
  const tok=LS.get('ctcg-tok','');
  const th=(()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})();
  app.innerHTML=`<div class="view scroll" style="gap:12px">
- <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p></div>
+ <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p><button class="tog" data-act="tilt" aria-pressed="${tiltOn()}">Reflet holo qui suit l’inclinaison<i></i></button><p class="note" style="margin:0">Sinon, le reflet suit ton doigt sur la carte. Activé, le téléphone demande l’autorisation « mouvement et orientation » à chaque lancement de l’appli.</p></div>
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Icônes de l’accueil</h2><div class="form">${Object.entries(TCG).map(([k,v])=>`<label class="btn alt" style="position:relative">${S.logos[k]?.d?'✓ ':''}${esc(v.n)}<input type="file" accept="image/*" data-logo="${k}" hidden></label>`).join('')}</div>
   <p class="note" style="margin:8px 0 0">Choisis une image (PNG à fond transparent idéalement) ; elle remplace l’icône dessinée sur l’accueil et se synchronise.</p></div>
 ${accountPanel()}
