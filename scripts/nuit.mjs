@@ -9,6 +9,9 @@ import path from 'node:path';
 const ROOT = process.env.DATA_DIR || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'data');
 const GIST_TOKEN = process.env.GIST_TOKEN || '';
 const PW_KEY = process.env.POKEWALLET_KEY || '';
+// comptes de l'appli (Supabase) : clé secrète du projet, jamais dans le code
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SB_SVC = process.env.SUPABASE_SERVICE_KEY || '';
 const FN = 'classeur-tcg.json';
 const UA = 'ClasseurTCG/1.0 (collection personnelle; github.com/Arroye/TCG-Perso)';
 const log = (...a) => console.log(...a);
@@ -32,6 +35,16 @@ async function readJSON(f, d) { try { return JSON.parse(await fs.readFile(f, 'ut
 async function writeJSON(f, v) { await fs.mkdir(path.dirname(f), { recursive: true }); await fs.writeFile(f, JSON.stringify(v)); }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; try { await fn(items[k], k); } catch (e) { log('  !', e.message); } } })); }
 const listOf = j => Array.isArray(j) ? j : (j?.data || j?.cards || j?.sets || j?.results || []);
+
+/* ---------- collections des comptes (Supabase) ---------- */
+async function sb(p, opt = {}) {
+  const auth = SB_SVC.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SB_SVC };
+  const r = await fetch(`${SB_URL}/rest/v1/${p}`, { ...opt, headers: { apikey: SB_SVC, ...auth, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error(`Supabase ${r.status} ${(await r.text()).slice(0, 160)}`);
+  return r.status === 204 || r.headers.get('content-length') === '0' ? null : r.json();
+}
+const sbRows = () => sb('collections?select=user_id,data', { headers: { Prefer: '' } });
+const sbOne = async id => (await sb(`collections?select=data&user_id=eq.${id}`, { headers: { Prefer: '' } }))?.[0]?.data || null;
 
 /* ---------- gist de la collection ---------- */
 const GH = 'https://api.github.com';
@@ -362,22 +375,23 @@ function tcgdexPz(d) {
   const tr = cm ? first(cm.trend, cm.avg) : null, th = cm ? first(cm['trend-holo'], cm['avg-holo']) : null;
   return { pn: tr, ph: has.n ? (th ?? tr) : tr, pr: th ?? tr };
 }
-async function prices(S) {
-  report.push(`Gist : ${Object.keys(S.cards || {}).length} fiches de cartes, ${(S.sealed || []).filter(s => !s.del).length} lots de boosters`);
+const PZ = new Map(), FILES = {}, OPDONE = new Set();
+async function prices(S, label = 'Gist') {
+  report.push(`${label} : ${Object.keys(S.cards || {}).length} fiches de cartes, ${(S.sealed || []).filter(s => !s.del).length} lots de boosters`);
   S.hist = Object.assign({ total: [], c: {}, cv: [], sv: [] }, S.hist || {});
   const today = ymd(), ids = Object.keys(S.cards || {}).filter(id => qty(S.cards[id]) > 0 || S.cards[id].w);
   // Pokémon : TCGdex
   const pk = ids.filter(id => !id.includes(':'));
   let okP = 0;
   await pool(pk, 6, async id => {
-    const d = await getJSON('https://api.tcgdex.net/v2/fr/cards/' + encodeURIComponent(id));
-    const z = tcgdexPz(d), e = S.cards[id];
+    if (!PZ.has(id)) PZ.set(id, tcgdexPz(await getJSON('https://api.tcgdex.net/v2/fr/cards/' + encodeURIComponent(id))));
+    const z = PZ.get(id), e = S.cards[id];
     Object.assign(e, { pn: z.pn, ph: z.ph, pr: z.pr, pt: today });
     if (z.pn != null) S.hist.c[id] = addHist(S.hist.c[id], z.pn);
     okP++;
   });
   // autres TCG : fichiers data/ tout juste mis à jour
-  let okX = 0, okI = 0; const files = {}, dirty = {};
+  let okX = 0, okI = 0; const files = FILES, dirty = {};
   const OPIMG = await readJSON(path.join(ROOT, 'onepiece', 'images.json'), {});
   for (const id of ids.filter(i => i.includes(':'))) {
     const e = S.cards[id], tcg = id.split(':')[0];
@@ -386,7 +400,8 @@ async function prices(S) {
     files[f] ??= await readJSON(f, null);
     const c = files[f]?.cards?.find(x => x.id === id);
     if (!c) continue;
-    if (tcg === 'onepiece' && PW_KEY && PW_LEFT > 3) {
+    if (tcg === 'onepiece' && PW_KEY && PW_LEFT > 3 && !OPDONE.has(id)) {
+      OPDONE.add(id);
       try {
         const { pn, pid } = await opPrice(c); if (pn != null) { c.pn = pn; dirty[f] = 1; }
         if (!OPIMG[id] && PW_LEFT > 3) { const im = await opImage(c, pid); if (im) { OPIMG[id] = im; okI++; } }
@@ -436,14 +451,28 @@ async function prices(S) {
   }
   S.night = { at: new Date().toISOString(), cards: okP + okX, packs: okB };
   report.push(`Images One Piece : ${okI} nouvelle${okI > 1 ? 's' : ''}`);
-  report.push(`Prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`);
+  report.push(`${label} · prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`);
+}
+
+function mergeNight(cur, src) {
+  for (const [id, e] of Object.entries(src.cards || {})) if (cur.cards?.[id] && e.pt) Object.assign(cur.cards[id], { pn: e.pn, ph: e.ph, pr: e.pr, pt: e.pt });
+  for (const s of src.sealed || []) { const c = (cur.sealed || []).find(x => x.id === s.id); if (c && s.auto) Object.assign(c, { cur: s.cur, curAt: s.curAt, ph: s.ph, auto: s.auto, u: Math.max(c.u || 0, s.u) }); }
+  const mh = (p, q) => { const m = {}; for (const [d, v] of [...(p || []), ...(q || [])]) m[d] = v; return Object.entries(m).sort((x, y) => x[0].localeCompare(y[0])); };
+  cur.hist = cur.hist || {}; cur.hist.c = cur.hist.c || {};
+  for (const k of ['total', 'cv', 'sv']) cur.hist[k] = mh(cur.hist[k], src.hist[k]);
+  cur.hist.t = cur.hist.t || {};
+  for (const [k, h] of Object.entries(src.hist.t || {})) cur.hist.t[k] = { cv: mh(cur.hist.t[k]?.cv, h.cv), sv: mh(cur.hist.t[k]?.sv, h.sv) };
+  for (const id of Object.keys(src.hist.c)) cur.hist.c[id] = mh(cur.hist.c[id], src.hist.c[id]);
+  cur.night = src.night;
+  return cur;
 }
 
 /* ---------- programme ---------- */
 const only = process.argv[2] || 'all';
 const skip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const g = await loadGist().catch(e => { log('! gist :', e.message); return null; });
-if (!g) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : 'Prix : ignorés (secret GIST_TOKEN absent)');
+const accounts = SB_URL && SB_SVC ? await sbRows().catch(e => { report.push('Comptes : erreur ' + e.message); return []; }) : [];
+if (!g && !accounts.length) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : SB_SVC ? 'Aucun compte avec une collection pour le moment.' : 'Prix : ignorés (secrets GIST_TOKEN / SUPABASE_SERVICE_KEY absents)');
 // images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
 if (g && only === 'logos-get') {
   const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
@@ -464,23 +493,25 @@ if (only === 'all' || only === 'data') {
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
   await riftOfficial().catch(e => report.push('Riftbound (galerie) : erreur ' + e.message));
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
-  await naruto(new Set(Object.keys(g?.S?.cards || {}))).catch(e => report.push('Naruto : erreur ' + e.message));
+  await naruto(new Set([...Object.keys(g?.S?.cards || {}), ...accounts.flatMap(a => Object.keys(a.data?.cards || {}))])).catch(e => report.push('Naruto : erreur ' + e.message));
 }
 if (g && (only === 'all' || only === 'prices')) {
   await prices(g.S);
   // on relit le gist juste avant d'écrire pour ne rien écraser fait entre-temps dans l'appli
   const now = await loadGist();
-  const cur = now?.S || g.S;
-  for (const [id, e] of Object.entries(g.S.cards)) if (cur.cards?.[id] && e.pt) Object.assign(cur.cards[id], { pn: e.pn, ph: e.ph, pr: e.pr, pt: e.pt });
-  for (const s of g.S.sealed || []) { const c = (cur.sealed || []).find(x => x.id === s.id); if (c && s.auto) Object.assign(c, { cur: s.cur, curAt: s.curAt, ph: s.ph, auto: s.auto, u: Math.max(c.u || 0, s.u) }); }
-  const mh = (p, q) => { const m = {}; for (const [d, v] of [...(p || []), ...(q || [])]) m[d] = v; return Object.entries(m).sort((x, y) => x[0].localeCompare(y[0])); };
-  cur.hist = cur.hist || {}; cur.hist.c = cur.hist.c || {};
-  for (const k of ['total', 'cv', 'sv']) cur.hist[k] = mh(cur.hist[k], g.S.hist[k]);
-  cur.hist.t = cur.hist.t || {};
-  for (const [k, h] of Object.entries(g.S.hist.t || {})) cur.hist.t[k] = { cv: mh(cur.hist.t[k]?.cv, h.cv), sv: mh(cur.hist.t[k]?.sv, h.sv) };
-  for (const id of Object.keys(g.S.hist.c)) cur.hist.c[id] = mh(cur.hist.c[id], g.S.hist.c[id]);
-  cur.night = g.S.night;
+  const cur = mergeNight(now?.S || g.S, g.S);
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
+}
+if (accounts.length && (only === 'all' || only === 'prices')) {
+  let n = 0;
+  for (const a of accounts) {
+    if (!a.data?.cards) continue;
+    try {
+      await prices(a.data, 'Compte ' + (++n));
+      const cur = mergeNight((await sbOne(a.user_id)) || a.data, a.data);
+      await sb(`collections?user_id=eq.${a.user_id}`, { method: 'PATCH', body: JSON.stringify({ data: cur, updated_at: new Date().toISOString() }) });
+    } catch (e) { report.push(`Compte ${n} : erreur ${e.message}`); }
+  }
 }
 log(report.map(l => '• ' + l).join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, '### Relevé de nuit\n' + report.map(l => '- ' + l).join('\n') + '\n');

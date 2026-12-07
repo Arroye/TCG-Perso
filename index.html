@@ -355,6 +355,27 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .rw.hit{border-color:#f3cdbf;background:#fdf6f3}
 .curf .btn svg{margin-right:2px}
 .pickbar .note{flex:1}
+.gdock button{position:relative}
+.gdock .pill{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;line-height:17px;text-align:center}
+#fbar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--gold-soft);border-bottom:1px solid #f0e2bd;font-size:13.5px;font-weight:700;color:var(--green)}
+#fbar[hidden]{display:none}
+#fbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fbar button{flex:none;padding:6px 12px;border-radius:10px;background:var(--green);color:#fff;font-weight:800;font-size:13px}
+.htot{cursor:pointer}
+.fr{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;text-align:left;width:100%}
+.fr .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px}
+.fr .tx{flex:1;min-width:0;display:grid;gap:2px}.fr .tx b{color:var(--green);font-size:15px}.fr .tx small{color:var(--muted);font-size:12.5px;font-weight:600}
+.fr .acts{display:flex;gap:6px;flex:none}.fr .acts .btn{min-height:36px;padding:0 12px;font-size:13px}
+.trd{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.trd label{position:relative;display:grid;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.trd img,.trd .nm{width:100%;aspect-ratio:.716;object-fit:contain;border-radius:7px;background:var(--soft)}
+.trd .nm{display:grid;place-items:center;padding:6px;text-align:center;font-size:11px}
+.trd input{position:absolute;top:6px;right:6px;width:22px;height:22px;accent-color:var(--orange)}
+.trd small{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .toast{top:calc(108px + env(safe-area-inset-top))}
+.fvb svg,.fr>svg{width:20px;height:20px;flex:none}.fvb{gap:8px}
+.noval #sflt,.noval .sv,.noval #cchart{visibility:hidden}
+.ro .qbar,.ro #qbtn{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -365,8 +386,9 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
   <span id="tools" style="display:flex"></span>
   <button class="ib" id="sync" data-act="sync" data-s="off" aria-label="Synchroniser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg><i></i></button>
 </header>
+<div id="fbar" hidden></div>
 <main id="app"></main>
-<nav class="dock gdock" id="dock"><button data-go="accueil" data-tab="accueil"></button><button data-go="recherche" data-tab="recherche"></button><button data-go="souhaits" data-tab="souhaits" id="dkw"></button><button data-go="tableau" data-tab="tableau"></button><button data-go="reglages" data-tab="reglages"></button></nav>
+<nav class="dock gdock" id="dock"><button data-go="accueil" data-tab="accueil"></button><button data-go="recherche" data-tab="recherche"></button><button data-go="souhaits" data-tab="souhaits" id="dkw"></button><button data-go="amis" data-tab="amis" id="dka"></button><button data-go="reglages" data-tab="reglages"></button></nav>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div class="modal" id="sheetw" hidden role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
@@ -437,6 +459,7 @@ const I={
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
  filter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.1 4.4 1.7 5 4.4"/></svg>',
  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
@@ -487,10 +510,11 @@ const DEFAULT_REL=[
  {id:'r5',tcg:'riftbound',name:'The Reckoning',date:'2027-04-30',u:1}];
 const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{}});
 let S=Object.assign(blank(),LS.get('ctcg-state',{}));
+let FRIEND=null,ME=null;// ami consulté (lecture seule) · compte connecté
 S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.logos=S.logos||{};S.wpacks=S.wpacks||[];S.photos=S.photos||{};
 /* photo prise par Adrien : prioritaire sur l'image de la base */
 const cImg=(id,img,q)=>S.photos?.[id]?.d||imgU(img,q);
-function save(silent){S.updated=Date.now();if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
+function save(silent){if(FRIEND)return;S.updated=Date.now();if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
 const qty=e=>e?(e.n||0)+(e.h||0)+(e.r||0):0;
 const val=e=>e?(e.n||0)*(e.pn||0)+(e.h||0)*(e.ph||e.pn||0)+(e.r||0)*(e.pr||e.pn||0):0;
 const alertHit=e=>!!(e&&e.w&&e.tg!=null&&e.pn!=null&&e.pn<=e.tg);
@@ -648,10 +672,11 @@ function tools(html){$('#tools').innerHTML=html||''}
 function title(t){$('#ttl').textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
- {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['search','Recherche'],souhaits:['heart','Souhaits'],tableau:['dash','Tableau'],reglages:['gear','Réglages']};D.querySelectorAll('button').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'})}
-  const top=decodeURIComponent(route).split('-')[0];D?.querySelectorAll('button').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+ {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['search','Recherche'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('button').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'})}
+  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('button').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
- $('#back').hidden=route==='accueil';$('#sync').hidden=false;tools('');
+ friendBar();
+ $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
  const r=decodeURIComponent(route);
  if(r==='accueil')vHome();
  else if(r==='pokemon')vSeries();
@@ -665,6 +690,8 @@ function render(){
  else if(r==='souhaits')vWish();
  else if(r==='tableau')vDash();
  else if(r==='reglages')vSettings();
+ else if(r==='amis')vFriends();
+ else if(r.startsWith('ami-'))vFriend(r.slice(4));
  else if(r.startsWith('tcg-'))vXSets(r.slice(4));
  else if(/^x-[a-z]+-/.test(r)){const k=r.split('-')[1];vXSet(k,r.slice(3+k.length))}
  else vHome();
@@ -688,12 +715,12 @@ function vHome(){cutOldLogos();
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
   return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
-  <div class="hgreet"><h2>Mes collections</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot">${eur(T.cv)}</b></span></div>
+  <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
-  ${hits?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
+  ${hits&&!FRIEND?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
-  <button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>
+  ${FRIEND?'':`<button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>`}
 
  </div>`;
 }
@@ -899,7 +926,7 @@ async function drawModal(dir){
 function modalHTML(c,t){
  const e=S.cards[c.id]||{},has=t?.has||{n:true,h:true,r:true},cm=t?.cm,pz=t?.pz||{},img=t?.img||c.img,k=t?.tcg||tcgOf(c.id,e),pk=k==='pokemon';
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
- const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null?` <small>${eur(p)}</small>`:''}</span><span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span></div>`;
+ const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
  <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
@@ -908,10 +935,10 @@ function modalHTML(c,t){
   ${has.n?rowC('n','Normale',pz.pn):''}
   ${has.h?rowC('h',pk?'Holo':'Foil',pz.ph,`<i class="b-h">${I.star}</i>`):''}
   ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
-  ${cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:`<p class="note" style="margin:0">${k==='naruto'?'Pas de base de prix en ligne pour Naruto Mythos.':t?'Pas de prix Cardmarket pour cette carte.':'Chargement des prix…'}</p>`}
-  <div class="row"><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
-  ${e.w?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
-  <div class="row"><label class="btn alt" style="min-height:38px;font-size:13px">${S.photos[c.id]?'Changer ma photo':'Prendre en photo'}<input type="file" accept="image/*" capture="environment" data-cphoto="${esc(c.id)}" hidden></label>${S.photos[c.id]?`<button class="btn alt" style="min-height:38px;font-size:13px" data-act="cphotodel" data-id="${esc(c.id)}">Retirer ma photo</button>`:''}</div>
+  ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:`<p class="note" style="margin:0">${k==='naruto'?'Pas de base de prix en ligne pour Naruto Mythos.':t?'Pas de prix Cardmarket pour cette carte.':'Chargement des prix…'}</p>`}
+  ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
+  ${e.w&&!FRIEND?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
+  <div class="row"${FRIEND?' hidden':''}><label class="btn alt" style="min-height:38px;font-size:13px">${S.photos[c.id]?'Changer ma photo':'Prendre en photo'}<input type="file" accept="image/*" capture="environment" data-cphoto="${esc(c.id)}" hidden></label>${S.photos[c.id]?`<button class="btn alt" style="min-height:38px;font-size:13px" data-act="cphotodel" data-id="${esc(c.id)}">Retirer ma photo</button>`:''}</div>
   <p class="pos">${M.list.length>1?`${M.i+1} / ${M.list.length} · glisse pour changer de carte`:''}</p>
  </div>`;
 }
@@ -1094,7 +1121,7 @@ let LP=null,LPdone=false,LPopen=false,LPo=null;
 let DG=null,DGt=null,DGs=null,DRAGGED=false;
 const dgList=ctx=>ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP;
 function dgEnd(drop){clearTimeout(DGt);DGt=null;DGs=null;if(!DG)return;const{c,el}=DG;DG=null;el.remove();const w=$('#dkw');w?.classList.remove('drop','hot');
- if(drop&&c){const e=entry(c);if(e.w)toast('Déjà dans tes souhaits.');else{e.w=true;e.u=Date.now();save();PAGER?.draw();
+ if(drop&&c&&FRIEND){toast('Consultation seulement.')}else if(drop&&c){const e=entry(c);if(e.w)toast('Déjà dans tes souhaits.');else{e.w=true;e.u=Date.now();save();PAGER?.draw();
   toast(`${c.name} ajoutée aux souhaits.`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x.w=false;x.u=Date.now();if(!qty(x))delete S.cards[c.id];save();PAGER?.draw()});
   w?.animate?.([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350})}}
  setTimeout(()=>{DRAGGED=false},80)}
@@ -1314,7 +1341,8 @@ function vSettings(){
  app.innerHTML=`<div class="view scroll" style="gap:12px">
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Icônes de l’accueil</h2><div class="form">${Object.entries(TCG).map(([k,v])=>`<label class="btn alt" style="position:relative">${S.logos[k]?.d?'✓ ':''}${esc(v.n)}<input type="file" accept="image/*" data-logo="${k}" hidden></label>`).join('')}</div>
   <p class="note" style="margin:8px 0 0">Choisis une image (PNG à fond transparent idéalement) ; elle remplace l’icône dessinée sur l’accueil et se synchronise.</p></div>
-<div class="panel" style="display:grid;gap:10px"><h2 style="font-size:18px">Synchronisation (GitHub)</h2>
+${accountPanel()}
+<div class="panel" style="display:grid;gap:10px"><h2 style="font-size:18px">${SB_URL?'Ancienne synchro GitHub (secours)':'Synchronisation (GitHub)'}</h2>
   <p style="margin:0">État : <b id="dst">${esc(Drive.label())}</b>${S.lastSync?` · ${esc(new Date(S.lastSync).toLocaleString('fr-FR'))}`:''}</p>
   <form id="cidf" class="form"><label class="full">Jeton GitHub<input name="cid" type="password" value="${esc(tok)}" placeholder="ghp_…" autocomplete="off"></label>
    <button class="btn full" type="submit">Enregistrer et synchroniser</button>${tok?'<button class="btn alt full" type="button" data-act="disc">Déconnecter cet appareil</button>':''}</form>
@@ -1365,7 +1393,7 @@ const GH='https://api.github.com',FN='classeur-tcg.json';
 const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  label(){return{off:'non configurée',busy:'synchronisation…',ok:'à jour',err:'erreur, touche le nuage pour réessayer',need:'à synchroniser'}[this.st]||this.st},
  show(s){if(s)this.st=s;$('#sync').dataset.s=this.st;const s2=$('#sync2');if(s2)s2.dataset.s=this.st;const d=$('#dst');if(d)d.textContent=this.label()},
- cid(){return LS.get('ctcg-tok','')},
+ cid(){return ME?'compte':LS.get('ctcg-tok','')},
  async req(path,opt={}){const r=await fetch(GH+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+this.cid(),Accept:'application/vnd.github+json'},opt.body?{'Content-Type':'application/json'}:{})}));
   if(r.status===401)throw new Error('jeton');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()},
  async findGist(){
@@ -1373,22 +1401,31 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
   for(let p=1;p<=5;p++){const l=await this.req(`/gists?per_page=100&page=${p}`);const g=l.find(x=>x.files&&x.files[FN]);if(g){this.fid=g.id;LS.set('ctcg-gid',g.id);return g.id}if(l.length<100)break}
   return null;
  },
- async pull(){const id=await this.findGist();if(!id)return null;
+ async pull(){let r=null;
+  if(ME){const {data,error}=await SBC.from('collections').select('data').eq('user_id',ME.id).maybeSingle();if(error)throw new Error('cloud');if(data?.data?.cards)r=data.data}
+  if(LS.get('ctcg-tok','')){const g=await this.gpull().catch(e=>{if(ME)return null;throw e});if(g)r=r?merge(r,g):g}
+  return r},
+ async gpull(){const id=await this.findGist();if(!id)return null;
   try{const g=await this.req('/gists/'+id);const f=g.files[FN];if(!f)return null;
    const txt=f.truncated?await(await fetch(f.raw_url)).text():f.content;return JSON.parse(txt)}
   catch(e){if(String(e.message).includes('404')){this.fid=null;LS.set('ctcg-gid',null);return null}throw e}},
  async push(){
+  if(ME){const {error}=await SBC.from('collections').upsert({user_id:ME.id,data:JSON.parse(JSON.stringify(Object.assign({},S,{lastSync:undefined}))),updated_at:new Date().toISOString()});if(error)throw new Error('cloud')}
+  if(LS.get('ctcg-tok',''))await this.gpush().catch(e=>{if(!ME)throw e});
+ },
+ async gpush(){
   const content=JSON.stringify(Object.assign({},S,{lastSync:undefined}));
   if(this.fid){await this.req('/gists/'+this.fid,{method:'PATCH',body:JSON.stringify({files:{[FN]:{content}}})});return}
   const g=await this.req('/gists',{method:'POST',body:JSON.stringify({description:'Classeur TCG – sauvegarde',public:false,files:{[FN]:{content}}})});
   this.fid=g.id;LS.set('ctcg-gid',g.id);
  },
  async sync(){
-  if(!this.cid()){go('reglages');toast('Ajoute ton jeton GitHub pour synchroniser.');return}
+  if(FRIEND)return;
+  if(!this.cid()){go('reglages');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
   try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
    await this.push();S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
-  }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':'Synchro impossible pour le moment.')}
+  }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':e.message==='cloud'?'Synchro du compte impossible pour le moment.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
  },
  schedule(){if(!this.cid())return;clearTimeout(this.t);this.show('need');this.t=setTimeout(()=>this.sync(),2000)}
@@ -1410,9 +1447,133 @@ function merge(a,b){
  o.lastSync=a.lastSync;return o;
 }
 
+/* ---------- comptes (Supabase) ---------- */
+const SB_URL='',SB_KEY='';
+const SBLIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+let SBC=null,PROF=null,RECOVER=false,AUTHMODE='login',FRIENDS=null;
+function sbLib(){return window.supabase?.createClient?Promise.resolve(window.supabase):new Promise((ok,ko)=>{const s=document.createElement('script');s.src=SBLIB;s.onload=()=>ok(window.supabase);s.onerror=()=>ko(new Error('lib'));document.head.appendChild(s)})}
+async function sbInit(){
+ if(SBC)return SBC;if(!SB_URL)throw new Error('config');
+ const L=await sbLib();
+ SBC=L.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'ctcg-sb'}});
+ SBC.auth.onAuthStateChange((ev,ses)=>{
+  if(ev==='PASSWORD_RECOVERY'){RECOVER=true;setTimeout(()=>go('reglages'),0)}
+  const was=ME?.id;ME=ses?.user||null;
+  if(ME?.id!==was){PROF=null;FRIENDS=null;
+   if(ME){loadProf().then(()=>{if(route==='reglages'||route==='amis')render()});setTimeout(()=>Drive.sync(),0);loadFriends()}
+   else{if(FRIEND)exitFriend();Drive.show(Drive.cid()?'need':'off');friendPill()}
+   if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
+ });
+ const {data}=await SBC.auth.getSession();ME=data?.session?.user||ME;
+ if(/[?&](code|error_description)=/.test(location.search)){if(!ME)toast(/error_description/.test(location.search)?'Lien expiré ou déjà utilisé : connecte-toi.':'Adresse confirmée : connecte-toi.');history.replaceState(null,'',location.pathname+location.hash)}
+ return SBC}
+async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('profiles').select('*').eq('id',ME.id).maybeSingle();PROF=data||null;return PROF}
+const AERR=e=>{const m=String(e?.message||e||'');return /Invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(m)?'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail.':/already registered|already exists/i.test(m)?'Un compte existe déjà avec cette adresse.':/rate limit|too many/i.test(m)?'Trop d’essais : réessaie dans quelques minutes.':/Password should|weak/i.test(m)?'Mot de passe trop court (8 caractères minimum).':/network|fetch|lib/i.test(m)?'Connexion impossible : vérifie ton réseau.':'Erreur : '+m.slice(0,120)};
+const APPURL=()=>location.origin+location.pathname;
+function accountPanel(){
+ if(!SB_URL)return '';
+ const h2='<h2 style="font-size:18px">Mon compte</h2>';
+ if(RECOVER)return `<div class="panel" style="display:grid;gap:10px">${h2}<form id="pwf" class="form"><label class="full">Nouveau mot de passe<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn full" type="submit">Enregistrer le mot de passe</button></form></div>`;
+ if(!ME){const su=AUTHMODE==='signup',fg=AUTHMODE==='forgot';
+  return `<div class="panel" style="display:grid;gap:10px">${h2}
+  <p class="note" style="margin:0">${su?'Crée ton compte : ta collection te suit sur tous tes appareils et tu peux ajouter des amis.':fg?'Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.':'Connecte-toi pour retrouver ta collection sur tous tes appareils et voir celles de tes amis.'}</p>
+  <form id="authf" class="form">${su?`<label class="full">Pseudo (visible par tes amis)<input name="pseudo" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}" autocomplete="nickname" placeholder="lettres, chiffres, . _ -"></label>`:''}
+   <label class="full">E-mail<input name="email" type="email" required autocomplete="email"></label>
+   ${fg?'':`<label class="full">Mot de passe<input name="pw" type="password" required minlength="${su?8:1}" autocomplete="${su?'new-password':'current-password'}"></label>`}
+   <button class="btn full" type="submit">${su?'Créer mon compte':fg?'Recevoir le lien':'Se connecter'}</button></form>
+  <div class="row">${su||fg?`<button class="btn alt" data-act="amode" data-id="login">J’ai déjà un compte</button>`:`<button class="btn alt" data-act="amode" data-id="signup">Créer un compte</button><button class="btn alt" data-act="amode" data-id="forgot">Mot de passe oublié</button>`}</div></div>`}
+ const p=PROF||{};
+ return `<div class="panel" style="display:grid;gap:10px">${h2}
+  <p style="margin:0">Connecté : <b>${esc(p.pseudo||'…')}</b> <span class="note">· ${esc(ME.email||'')}</span></p>
+  <form id="proff" class="form">
+   <label class="full">Pseudo<input name="pseudo" value="${esc(p.pseudo||'')}" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}"></label>
+   <label class="full">Pseudo Discord (affiché à tes amis)<input name="dname" value="${esc(p.discord_name||'')}" maxlength="40" placeholder="facultatif"></label>
+   <label class="full">Identifiant Discord (pour être mentionné)<input name="did" value="${esc(p.discord_id||'')}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="facultatif, ex. 123456789012345678"></label>
+   <label class="full" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" name="hide" ${p.hide_value?'checked':''} style="width:22px;height:22px;accent-color:var(--green)">Masquer la valeur de ma collection à mes amis</label>
+   <button class="btn full" type="submit">Enregistrer</button></form>
+  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Trouver mon identifiant Discord</summary>
+  <ol class="steps"><li>Discord › <b>Paramètres</b> › <b>Avancés</b> › active le <b>Mode développeur</b>.</li><li>Touche ta photo de profil › <b>Copier l’identifiant de l’utilisateur</b>, puis colle-le ici.</li></ol></details>
+  <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
+  <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
+async function authSubmit(d){
+ try{await sbInit();
+  if(AUTHMODE==='signup'){const ps=d.pseudo.trim();const {data:free}=await SBC.rpc('pseudo_free',{p:ps});if(free===false){toast('Ce pseudo est déjà pris.');return}
+   const {data,error}=await SBC.auth.signUp({email:d.email.trim(),password:d.pw,options:{data:{pseudo:ps},emailRedirectTo:APPURL()}});if(error)throw error;
+   if(data.session)toast('Compte créé, bienvenue !');else{AUTHMODE='login';toast('Compte créé : ouvre le lien reçu par e-mail pour le confirmer.');render()}}
+  else if(AUTHMODE==='forgot'){const {error}=await SBC.auth.resetPasswordForEmail(d.email.trim(),{redirectTo:APPURL()});if(error)throw error;AUTHMODE='login';toast('E-mail envoyé : ouvre le lien sur cet appareil.');render()}
+  else{const {error}=await SBC.auth.signInWithPassword({email:d.email.trim(),password:d.pw});if(error)throw error;toast('Connecté.')}
+ }catch(e){toast(AERR(e))}}
+async function profSubmit(d){
+ try{const up={pseudo:d.pseudo.trim(),discord_name:d.dname.trim()||null,discord_id:d.did.trim()||null,hide_value:!!d.hide};
+  if(up.pseudo.toLowerCase()!==(PROF?.pseudo||'').toLowerCase()){const {data:free}=await SBC.rpc('pseudo_free',{p:up.pseudo});if(free===false){toast('Ce pseudo est déjà pris.');return}}
+  const {error}=await SBC.from('profiles').update(up).eq('id',ME.id);if(error)throw error;await loadProf();toast('Profil enregistré.');render()}catch(e){toast(AERR(e))}}
+
+/* ---------- amis ---------- */
+async function loadFriends(){if(!ME)return FRIENDS=null;try{await sbInit();const {data,error}=await SBC.rpc('my_friends');if(error)throw error;FRIENDS=data||[]}catch(e){FRIENDS=FRIENDS||null}friendPill();return FRIENDS}
+function friendPill(){const b=$('#dka');if(!b)return;b.querySelector('.pill')?.remove();const n=(FRIENDS||[]).filter(f=>f.status==='pending'&&f.incoming).length;if(n)b.insertAdjacentHTML('beforeend',`<i class="pill">${n}</i>`)}
+const avatar=p=>`<span class="av" style="background:${PCOL[hue(p)%PCOL.length]}">${esc(String(p||'?').slice(0,1).toUpperCase())}</span>`;
+async function vFriends(){
+ title('Amis');
+ if(!SB_URL){app.innerHTML='<div class="view"><p class="empty">Les amis arrivent bientôt.</p></div>';return}
+ if(!ME){app.innerHTML=`<div class="view scroll" style="gap:12px"><div class="panel" style="display:grid;gap:10px"><h2 style="font-size:18px">Tes amis</h2><p style="margin:0">Connecte-toi à ton compte pour ajouter des amis, consulter leur collection et voir les échanges possibles.</p><button class="btn full" data-go="reglages">Me connecter</button></div></div>`;return}
+ app.innerHTML='<div class="view"><p class="empty">Chargement…</p></div>';
+ await loadFriends();if(route!=='amis')return;
+ const L=FRIENDS||[],inc=L.filter(f=>f.status==='pending'&&f.incoming),out=L.filter(f=>f.status==='pending'&&!f.incoming),ok=L.filter(f=>f.status==='accepted');
+ app.innerHTML=`<div class="view scroll" style="gap:12px">
+  <form id="addf" class="panel form" style="display:grid;gap:8px"><label class="full">Ajouter un ami<input name="p" required placeholder="Son pseudo dans l’appli" autocomplete="off"></label><button class="btn full" type="submit">Envoyer la demande</button></form>
+  ${inc.length?`<h2 style="font-size:16px">Demandes reçues</h2>${inc.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>veut t’ajouter en ami</small></span><span class="acts"><button class="btn" data-act="facc" data-id="${f.fid}">Accepter</button><button class="btn alt" data-act="fref" data-id="${f.fid}">Refuser</button></span></div>`).join('')}`:''}
+  <h2 style="font-size:16px">Mes amis</h2>
+  ${ok.length?ok.map(f=>`<button class="fr" data-go="ami-${esc(f.user_id)}">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>${f.discord_name?'Discord : '+esc(f.discord_name):'Voir sa collection et les échanges possibles'}</small></span>${I.next}</button>`).join(''):'<p class="note" style="margin:0">Pas encore d’ami : envoie une demande avec son pseudo.</p>'}
+  ${out.length?`<h2 style="font-size:16px">En attente</h2>${out.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>demande envoyée</small></span><span class="acts"><button class="btn alt" data-act="fdel" data-id="${f.fid}">Annuler</button></span></div>`).join('')}`:''}
+  <p class="note" style="margin:0">Ton pseudo : <b>${esc(PROF?.pseudo||'…')}</b> · donne-le à tes amis pour qu’ils t’ajoutent.</p>
+ </div>`}
+async function addFriend(p){try{const {data,error}=await SBC.rpc('request_friend',{p_pseudo:p.trim()});if(error)throw error;
+ toast({introuvable:'Aucun joueur avec ce pseudo.',soi:'C’est ton propre pseudo !',deja:'Vous êtes déjà amis.',accepte:'Demande acceptée : vous êtes amis !',envoyee:'Demande envoyée.',trop:'Trop de demandes aujourd’hui.'}[data]||'Demande envoyée.');render()}catch(e){toast(AERR(e))}}
+async function friendAct(a,id){try{if(a==='facc'||a==='fref'){const {error}=await SBC.rpc('respond_friend',{p_id:+id,p_accept:a==='facc'});if(error)throw error;toast(a==='facc'?'Vous êtes amis !':'Demande refusée.')}else{const {error}=await SBC.rpc('remove_friend',{p_id:+id});if(error)throw error;toast('C’est fait.')}
+ if(route.startsWith('ami-'))go('amis');else render()}catch(e){toast(AERR(e))}}
+/* collection d'un ami : lue à la demande, jamais enregistrée */
+const FCOL={};
+async function friendCol(uid,force){if(FCOL[uid]&&!force&&Date.now()-FCOL[uid].t<5*6e4)return FCOL[uid].v;const {data,error}=await SBC.rpc('friend_collection',{p_user:uid});if(error)throw error;FCOL[uid]={t:Date.now(),v:data};return data}
+const dbl=e=>qty(e)>=2;
+const cardLbl=(id,e)=>`${e.name||id} (${e.setName||e.set||''}${e.lid?' n° '+e.lid:''})`;
+let TRADE={give:{},get:{}};
+async function vFriend(uid){
+ title('Ami');if(!ME){go('amis');return}
+ app.innerHTML='<div class="view"><p class="empty">Chargement…</p></div>';
+ let f,col;try{await sbInit();if(!FRIENDS)await loadFriends();f=(FRIENDS||[]).find(x=>x.user_id===uid&&x.status==='accepted');if(!f){go('amis');return}col=await friendCol(uid)}catch(e){app.innerHTML=`<div class="view"><p class="empty">Collection indisponible pour le moment.</p><button class="btn" data-act="retry">Réessayer</button></div>`;return}
+ if(route!=='ami-'+uid)return;
+ title(f.pseudo);
+ const fc=col.cards||{},mine=S.cards;
+ const give=Object.entries(mine).filter(([id,e])=>dbl(e)&&fc[id]?.w&&!qty(fc[id])),get=Object.entries(fc).filter(([id,e])=>dbl(e)&&mine[id]?.w&&!qty(mine[id]));
+ const nOwn=Object.values(fc).filter(e=>qty(e)>0).length,nW=Object.values(fc).filter(e=>e.w).length;
+ const cell=(side,[id,e])=>{const im=imgU(e.img,'low');return `<label><input type="checkbox" data-trade="${side}" value="${esc(id)}" ${TRADE[side][id]?'checked':''}>${im?`<img loading="lazy" alt="" src="${esc(im)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:${esc(JSON.stringify(e.name||''))}}))">`:`<span class="nm">${esc(e.name||id)}</span>`}<span>${esc(e.name||id)}</span><small>${esc(e.setName||e.set||'')}${e.lid?' · n° '+esc(e.lid):''}</small></label>`};
+ app.innerHTML=`<div class="view scroll" style="gap:14px">
+  <div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>${nOwn} carte${nOwn>1?'s':''} différente${nOwn>1?'s':''} · ${nW} souhait${nW>1?'s':''}${f.discord_name?' · Discord : '+esc(f.discord_name):''}</small></span></div>
+  <button class="btn full fvb" data-act="fview" data-id="${esc(uid)}">${I.eye}Voir sa collection</button>
+  <div class="panel" style="display:grid;gap:10px"><h2 style="font-size:17px">Tu peux lui donner <span class="note">(tes doubles dans ses souhaits)</span></h2>${give.length?`<div class="trd">${give.map(x=>cell('give',x)).join('')}</div>`:'<p class="note" style="margin:0">Aucun de tes doubles n’est dans ses souhaits.</p>'}</div>
+  <div class="panel" style="display:grid;gap:10px"><h2 style="font-size:17px">Il peut te donner <span class="note">(ses doubles dans tes souhaits)</span></h2>${get.length?`<div class="trd">${get.map(x=>cell('get',x)).join('')}</div>`:'<p class="note" style="margin:0">Aucun de ses doubles n’est dans tes souhaits.</p>'}</div>
+  ${give.length||get.length?`<div class="panel form" style="display:grid;gap:8px"><label class="full">Message (facultatif)<input id="tnote" maxlength="300" placeholder="Ex. : on se voit samedi ?"></label><button class="btn full" data-act="ftrade" data-id="${esc(uid)}">Proposer sur Discord</button><p class="note" style="margin:0">Coche les cartes, puis envoie : la proposition est publiée dans le salon #échanges du serveur Discord de l’appli. L’échange se fait ensuite entre vous ; chacun met sa collection à jour à la main.</p></div>`:''}
+  <button class="btn alt full" data-act="fdel" data-id="${f.fid}">Retirer ${esc(f.pseudo)} de mes amis</button>
+ </div>`}
+async function sendTrade(uid){
+ const col=FCOL[uid]?.v,fc=col?.cards||{},pick=(side,src)=>Object.keys(TRADE[side]).filter(id=>TRADE[side][id]&&src[id]).map(id=>({t:cardLbl(id,src[id]),i:imgU(src[id].img,'low')}));
+ const give=pick('give',S.cards),get=pick('get',fc);if(!give.length&&!get.length){toast('Coche au moins une carte.');return}
+ try{const {data,error}=await SBC.rpc('propose_trade',{p_friend:uid,p_give:give,p_get:get,p_note:$('#tnote')?.value||''});if(error)throw error;
+  if(data==='ok'){TRADE={give:{},get:{}};toast('Proposition publiée sur Discord !');render()}else toast({webhook:'Le salon Discord n’est pas encore relié à l’appli.',trop:'Trop de propositions cette heure-ci.',vide:'Coche au moins une carte.'}[data]||'Envoi impossible.')}catch(e){toast(AERR(e))}}
+/* consultation de la collection d'un ami : on remplace l'affichage, jamais les données enregistrées */
+function enterFriend(uid){const v=FCOL[uid]?.v,f=(FRIENDS||[]).find(x=>x.user_id===uid);if(!v||!f)return;
+ const mine=S;FRIEND={uid,pseudo:f.pseudo,hide:!!v.hide,mine};
+ S=Object.assign(blank(),{cards:JSON.parse(JSON.stringify(v.cards||{})),releases:mine.releases,logos:mine.logos});S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},{});
+ QUICK_SAVED=QUICK;QUICK=false;document.body.classList.add('ro');if(v.hide)document.body.classList.add('noval');go('accueil')}
+let QUICK_SAVED=false;
+function exitFriend(silent){if(!FRIEND)return;const uid=FRIEND.uid;S=FRIEND.mine;FRIEND=null;QUICK=QUICK_SAVED;document.body.classList.remove('ro','noval');if(!silent)go('ami-'+uid)}
+function friendBar(){const b=$('#fbar');if(!b)return;b.hidden=!FRIEND;if(FRIEND)b.innerHTML=`<span>👀 Collection de ${esc(FRIEND.pseudo)} · consultation</span><button data-act="fquit">Revenir à la mienne</button>`}
+const RO_ACTS=new Set(['back','close','sclose','prev','next','eye','filters','freset','retry','refreshset','fquit']);
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ if(FRIEND){if(el.closest('#dock')){exitFriend(true);go(el.dataset.go);return}
+  if(el.dataset.q||el.dataset.pq||el.dataset.pick||el.dataset.unpick||el.dataset.sft||el.dataset.pki||el.dataset.pkg||(el.dataset.act&&!RO_ACTS.has(el.dataset.act))||el.dataset.go==='boosters'||el.dataset.go==='tableau'||el.dataset.go==='reglages'||el.dataset.go==='journal'){ev.preventDefault();toast('Consultation seulement : c’est la collection de '+FRIEND.pseudo+'.');return}}
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
@@ -1464,10 +1625,21 @@ document.addEventListener('click',ev=>{
  else if(a==='refreshwish')refreshPrices(Object.keys(S.cards).filter(i=>S.cards[i].w));
  else if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='classeur-tcg-'+ymd()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
  else if(a==='clearcache'){ARTS={};try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')||x==='ctcg-series'||x==='ctcg-art').forEach(x=>localStorage.removeItem(x))}catch(e){}SERIES=null;for(const k in DET)delete DET[k];toast('Cache vidé.')}
+ else if(a==='amode'){AUTHMODE=id;render()}
+ else if(a==='logout'){sbInit().then(c=>c.auth.signOut()).then(()=>{toast('Déconnecté.');render()})}
+ else if(a==='facc'||a==='fref'||a==='fdel')friendAct(a,id);
+ else if(a==='fview')enterFriend(id);
+ else if(a==='fquit')exitFriend();
+ else if(a==='ftrade')sendTrade(id);
  else if(a==='disc'){LS.set('ctcg-tok','');LS.set('ctcg-gid',null);Drive.fid=null;Drive.show('off');render()}
 });
 document.addEventListener('submit',ev=>{
  ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));
+ if(FRIEND){toast('Consultation seulement.');return}
+ if(f.id==='authf'){authSubmit(d);return}
+ if(f.id==='proff'){profSubmit(d);return}
+ if(f.id==='addf'){addFriend(d.p||'');return}
+ if(f.id==='pwf'){sbInit().then(c=>c.auth.updateUser({password:d.pw})).then(({error})=>{if(error)throw error;RECOVER=false;toast('Mot de passe changé.');render()}).catch(e=>toast(AERR(e)));return}
  if(f.id==='relf'){S.releases.push({id:uid(),tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});save();closeSheet();render()}
  else if(f.id==='sealf'){const q=Math.max(1,parseInt(d.qty)||1),cur=d.cur===''||d.cur==null?null:parseFloat(d.cur);
   const ex=S.sealed.find(x=>x.id===f.dataset.id);
@@ -1493,6 +1665,8 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('change',ev=>{
  const el=ev.target;
+ if(el.dataset.trade){const s=TRADE[el.dataset.trade];if(el.checked)s[el.value]=1;else delete s[el.value];return}
+ if(FRIEND){toast('Consultation seulement.');return}
  if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}
  if(el.dataset.fs){F[el.dataset.fs]=el.value;PAGE['set-'+CUR.id]=0;drawSet()}
  else if(el.dataset.logo&&el.files[0])readLogo(el.files[0],el.dataset.logo);
@@ -1501,10 +1675,11 @@ document.addEventListener('change',ev=>{
  else if(el.id==='imp'&&el.files[0]){el.files[0].text().then(t=>{try{const o=JSON.parse(t);if(!o.cards)throw 0;S=merge(S,o);save();toast('Import fusionné avec ta collection.');render()}catch(e){toast('Fichier invalide.')}})}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='oq'&&OPEN){OPEN.q=ev.target.value;PAGE.open=0;drawOpen();return}if(ev.target.id==='q'){searchQ=ev.target.value;clearTimeout(searchT);searchT=setTimeout(runSearch,350)}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Drive.cid())Drive.sync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(Drive.cid())Drive.sync();if(ME)loadFriends()}});
 
 Drive.show(Drive.cid()?'need':'off');
-if(Drive.cid())Drive.sync();
+if(SB_URL&&(LS.get('ctcg-sb',null)||/[?&](code|error_description)=/.test(location.search)))sbInit().catch(()=>{});
+else if(Drive.cid())Drive.sync();
 if(dedupSealed())save();
 loadRel();
 if(!SERIES)loadSeries().catch(()=>{});
