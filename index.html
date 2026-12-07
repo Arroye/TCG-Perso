@@ -94,6 +94,7 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .home{gap:18px;overflow-y:auto}
 .hgreet{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .hgreet h2{font-size:22px}
+.htot{font-size:17px;font-weight:800;color:#0f8a6a;text-shadow:0 0 6px rgba(40,220,170,.45),0 0 14px rgba(40,220,170,.25)}
 
 .tcgs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:720px){.tcgs{grid-template-columns:repeat(4,1fr)}}
@@ -663,7 +664,7 @@ function vHome(){cutOldLogos();
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
   return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
-  <div class="hgreet"><h2>Mes collections</h2><span class="note">${T.n} carte${T.n>1?'s':''} · ${eur(T.cv)}</span></div>
+  <div class="hgreet"><h2>Mes collections</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot">${eur(T.cv)}</b></span></div>
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
   ${hits?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
