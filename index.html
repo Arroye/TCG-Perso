@@ -1337,6 +1337,8 @@ function vSoon(k){
 }
 
 /* ---------- réglages ---------- */
+async function cloudState(){const el=$('#cst');if(!el||!ME)return;try{const {data,error}=await SBC.from('collections').select('updated_at').eq('user_id',ME.id).maybeSingle();if(error)throw error;
+ el.textContent=(Drive.err?'Dernière erreur : '+Drive.err.slice(0,120)+' · ':'')+(data?'Sauvegarde du compte : '+new Date(data.updated_at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Sauvegarde du compte : pas encore faite (touche l’icône de synchro).')}catch(e){el.textContent='Sauvegarde du compte : erreur ('+String(e.message||e).slice(0,80)+')'}}
 function vSettings(){
  title('Réglages');
  const tok=LS.get('ctcg-tok','');
@@ -1363,6 +1365,7 @@ ${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-
    <li>Onglet <b>Actions</b> du dépôt › <b>Relevé de nuit</b> › <b>Run workflow</b> pour le lancer une première fois.</li></ol></details></div>
  <div class="panel row"><button class="btn alt" data-act="export">Exporter</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
  <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p></div>`;
+ cloudState();
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
@@ -1404,7 +1407,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
   return null;
  },
  async pull(){let r=null;
-  if(ME){const {data,error}=await SBC.from('collections').select('data').eq('user_id',ME.id).maybeSingle();if(error)throw new Error('cloud');if(data?.data?.cards)r=data.data}
+  if(ME){const {data,error}=await SBC.from('collections').select('data').eq('user_id',ME.id).maybeSingle();if(error){Drive.err=error.message;throw new Error('cloud')}if(data?.data?.cards)r=data.data}
   if(LS.get('ctcg-tok','')){const g=await this.gpull().catch(e=>{if(ME)return null;throw e});if(g)r=r?merge(r,g):g}
   return r},
  async gpull(){const id=await this.findGist();if(!id)return null;
@@ -1412,7 +1415,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
    const txt=f.truncated?await(await fetch(f.raw_url)).text():f.content;return JSON.parse(txt)}
   catch(e){if(String(e.message).includes('404')){this.fid=null;LS.set('ctcg-gid',null);return null}throw e}},
  async push(){
-  if(ME){const {error}=await SBC.from('collections').upsert({user_id:ME.id,data:JSON.parse(JSON.stringify(Object.assign({},S,{lastSync:undefined}))),updated_at:new Date().toISOString()});if(error)throw new Error('cloud')}
+  if(ME){const {error}=await SBC.from('collections').upsert({user_id:ME.id,data:JSON.parse(JSON.stringify(Object.assign({},S,{lastSync:undefined}))),updated_at:new Date().toISOString()});if(error){Drive.err=error.message;throw new Error('cloud')}}
   if(LS.get('ctcg-tok',''))await this.gpush().catch(e=>{if(!ME)throw e});
  },
  async gpush(){
@@ -1426,7 +1429,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
   if(!this.cid()){go('reglages');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
   try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
-   await this.push();S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
+   await this.push();this.err='';S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
   }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':e.message==='cloud'?'Synchro du compte impossible pour le moment.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
  },
@@ -1503,6 +1506,7 @@ function accountPanel(){
    <label class="full">Identifiant Discord (pour être mentionné)<input name="did" value="${esc(p.discord_id||'')}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="facultatif, ex. 123456789012345678"></label>
    <p class="note full" style="margin:0">Identifiant : Discord › Paramètres › Avancés › Mode développeur, puis ta photo de profil › Copier l’identifiant. Plus simple : « Lier mon Discord ».</p>`}
    <button class="btn full" type="submit">Enregistrer</button></form></details>
+  <p class="note" style="margin:0" id="cst">Sauvegarde du compte : vérification…</p>
   <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
   <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
 async function authSubmit(d){
