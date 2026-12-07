@@ -19,10 +19,12 @@ function pager(el,key,items,cell,o){
   const slice=items.slice(p*per,p*per+per);
   const colsTpl=spine?Array.from({length:cols/3},()=>`repeat(3,${cw}px)`).join(' 30px '):`repeat(${cols},${cw}px)`;
   v.style.setProperty('--g',g+'px');v.style.gridTemplateColumns=colsTpl;v.style.gridAutoRows=ch+'px';
-  v.innerHTML=slice.length?slice.map((it,i)=>{let h=cell(it,p*per+i);if(spine){const c=i%cols;const blk=Math.floor(c/3);const col=c+blk+1,row=Math.floor(i/cols)+1;h=h.replace(/^<(\w+)/,`<$1 style="grid-column:${col};grid-row:${row}"`)}return h}).join(''):`<p class="empty">${esc(o.empty||'Rien ici pour le moment.')}</p>`;
+  v.innerHTML=slice.length?slice.map((it,i)=>{let h=cell(it,p*per+i).replace(/ loading="lazy"/g,' decoding="sync"');if(spine){const c=i%cols;const blk=Math.floor(c/3);const col=c+blk+1,row=Math.floor(i/cols)+1;h=h.replace(/^<(\w+)/,`<$1 style="grid-column:${col};grid-row:${row}"`)}return h}).join(''):`<p class="empty">${esc(o.empty||'Rien ici pour le moment.')}</p>`;
   if(!slice.length)v.style.gridTemplateColumns='1fr';
   nav.style.visibility=pages<2?'hidden':'';nav.querySelector('span').textContent=`Page ${p+1} / ${pages}`;
   nav.firstChild.disabled=p===0;nav.lastChild.disabled=p>=pages-1;
+  // images des pages voisines chargées d'avance : la page suivante s'affiche d'un coup, sans clignoter
+  clearTimeout(v._pf);v._pf=setTimeout(()=>{for(const q of [p+1,p-1,p+2])if(q>=0&&q<pages)items.slice(q*per,q*per+per).forEach((it,i)=>{const m=/ src="([^"]+)"/.exec(cell(it,q*per+i));if(m){const im=new Image();im.src=m[1].replace(/&amp;/g,'&');im.decode?.().catch(()=>{})}})},150);
  };
  const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;
   // page qui tourne : l'ancienne page pivote sur la reliure pendant que la nouvelle apparaît dessous
