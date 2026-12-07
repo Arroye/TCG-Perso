@@ -84,18 +84,19 @@ function vDash(){
  recordTotals(totals());
  const has=k=>owned().some(([id,e])=>tcgOf(id,e)===k)||S.sealed.some(x=>!x.del&&x.tcg===k),tcgs=Object.keys(TCG).filter(has);if(DT&&!has(DT))DT='';
  const T=totals(DT),H=DT?(S.hist.t?.[DT]||{cv:[],sv:[]}):S.hist;
- const o=owned().filter(([id,e])=>!DT||tcgOf(id,e)===DT).map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v),nt=innerWidth>=720?5:3;
- TOP=o.slice(0,nt).map(x=>({id:x.id,lid:x.e.lid,name:x.e.name,img:x.e.img}));
- const rows=!DT&&tcgs.length>1?`<div class="panel" style="flex:none;display:grid;gap:4px"><span class="lab">Par jeu</span>${tcgs.map(k=>{const x=totals(k);return `<button class="rw" style="border:0;padding:4px 0;height:auto" data-dt="${k}"><span class="ti">${tcgIc(k)}</span><span class="tx"><b>${esc(TCG[k].n)}</b><small>${x.n} carte${x.n>1?'s':''} · ${x.sq} booster${x.sq>1?'s':''}</small></span><span class="pr"><b>${eur(x.cv+x.sc)}</b><span>${eur(x.cv)} + ${eur(x.sc)}</span></span></button>`}).join('')}</div>`:'';
- app.innerHTML=`<div class="view" style="gap:10px">
-  ${tcgs.length>1?`<div class="seg tc"><button data-dt="" aria-pressed="${!DT}">Tous</button>${tcgs.map(k=>`<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
-  <div class="big2"><div class="bt"><span>Valeur des cartes</span><b>${eur(T.cv)}</b><small class="note">${T.n} exemplaire${T.n>1?'s':''} · ${T.u} différente${T.u>1?'s':''}</small></div>
-   <button class="bb" data-go="boosters"><span>Valeur des boosters</span><b>${eur(T.sc)}</b><small class="note">${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
-  ${(()=>{const d=dblList(DT),x=d.reduce((s,c)=>s+c.x,0),v=d.reduce((s,c)=>s+c.v,0);return `<button class="rw" style="flex:none;height:auto;min-height:52px;padding:8px 12px" data-go="doubles"><span class="tx"><b>Mes doubles</b><small>${d.length?`${d.length} carte${d.length>1?'s':''} · ${x} en trop`:'Aucun double pour le moment'}</small></span><span class="pr"><b>${v?eur(v):''}</b></span><span class="chev">${I.chev}</span></button>`})()}
-  <div class="panel grow" style="min-height:110px;gap:6px"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart" id="tchart" style="flex:1;height:auto"><svg></svg></div></div>
-  ${rows}
-  <div class="panel" style="flex:none;display:grid;gap:2px"><span class="lab">Cartes les plus chères</span>${o.length?o.slice(0,nt).map((x,i)=>`<button class="rw" style="border:0;padding:6px 0;height:auto" data-open="${i}" data-ctx="t"><span class="tx"><b>${esc(x.e.name)}</b><small>${esc(x.e.setName||'')} ${esc(x.e.lid||'')}${qty(x.e)>1?' · ×'+qty(x.e):''}</small></span><b style="white-space:nowrap;color:var(--hd)">${x.e.pn==null&&x.e.ph==null?'—':eur(x.v)}</b></button>`).join(''):'<p class="note" style="margin:4px 0">Ajoute des cartes à tes classeurs.</p>'}</div></div>`;
- lineChartM($('#tchart svg'),[{pts:H.cv||[],c:'#416B66'},{pts:H.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
+ const o=owned().filter(([id,e])=>!DT||tcgOf(id,e)===DT).map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v);
+ TOP=o.slice(0,1).map(x=>({id:x.id,lid:x.e.lid,name:x.e.name,img:x.e.img}));
+ const top=o[0],timg=top&&cImg(top.id,top.e.img,'low'),short=v=>v>=1e4?Math.round(v/1e3)+' k€':v>=1e3?(v/1e3).toFixed(1).replace('.',',')+' k€':Math.round(v)+' €';
+ const d=dblList(DT),dx=d.reduce((s,c)=>s+c.x,0),dv=d.reduce((s,c)=>s+c.v,0);
+ app.innerHTML=`<div class="view dash">
+  ${tcgs.length>1?`<div class="seg tc dsg"><button data-dt="" aria-pressed="${!DT}"><span class="dn">Tous</span><small>${short(totals().cv+totals().sc)}</small></button>${tcgs.map(k=>{const x=totals(k);return `<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<small>${short(x.cv+x.sc)}</small></button>`}).join('')}</div>`:''}
+  <div class="big2"><div class="dv dvc"><span>Cartes</span><b>${eur(T.cv)}</b><small>${T.n} ex. · ${T.u} diff.</small></div>
+   <button class="dv dvb" data-go="boosters"><span>Boosters</span><b>${eur(T.sc)}</b><small>${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
+  <button class="rw drow" data-go="doubles"><span class="tx"><b>Mes doubles</b><small>${d.length?`${d.length} carte${d.length>1?'s':''} · ${dx} en trop`:'Aucun double pour le moment'}</small></span><span class="pr"><b>${dv?eur(dv):''}</b></span><span class="chev">${I.chev}</span></button>
+  <div class="panel dchart"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart"><svg></svg></div></div>
+  ${top?`<button class="rw dtop" data-open="0" data-ctx="t"><span class="dth">${timg?`<img alt="" loading="lazy" src="${esc(timg)}" onerror="altImg(this)||this.remove()">`:''}</span><span class="tx"><small class="lab">Carte la plus chère</small><b>${esc(top.e.name)}</b><small>${esc(top.e.setName||'')} ${esc(top.e.lid||'')}${qty(top.e)>1?' · ×'+qty(top.e):''}</small></span><span class="pr"><b>${top.e.pn==null&&top.e.ph==null?'—':eur(top.v)}</b></span></button>`:'<p class="note" style="margin:0">Ajoute des cartes à tes classeurs.</p>'}
+ </div>`;
+ lineChartM($('.dchart svg'),[{pts:H.cv||[],c:'#416B66'},{pts:H.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
 }
 async function refreshPrices(ids){
  if(!ids.length)return toast('Rien à mettre à jour.');

@@ -1,5 +1,5 @@
 // Classeur TCG : fonctionne hors ligne avec les dernières données vues.
-const V = 'ctcg-app-86', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const V = 'ctcg-app-87', IMG = 'ctcg-img', DAT = 'ctcg-data';
 const SHELL = ['./', './index.html', './css/app.css', './js/base.js', './js/vues.js', './js/boosters.js', './js/reglages.js', './js/comptes.js', './js/evenements.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

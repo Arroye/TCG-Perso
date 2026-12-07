@@ -399,3 +399,23 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .band .lg{background:#fff;border-radius:10px}}
 :root[data-theme=dark] #fbar,:root[data-theme=dark] .rel{color:var(--hd)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #fbar{color:var(--hd)}}
+
+/* tableau de bord : tout tient sur un écran */
+.view.dash{gap:10px;overflow:hidden}
+.dash>*{flex:none}
+.dsg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;line-height:1.1}
+.dsg button small{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}.dsg button[aria-pressed=true] small{color:var(--hd)}
+.dsg .dn{display:inline!important;font-size:13px;font-weight:800;height:24px;line-height:24px}
+.dash .big2>*{padding:10px 12px;gap:2px;min-width:0;background:var(--card)}
+.dash .big2 b{font-size:clamp(17px,5.4vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .big2 small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .dvc{border-top:3px solid var(--teal)}.dash .dvb{border-top:3px solid var(--orange)}
+.dash .drow{height:auto;min-height:0;padding:8px 12px}
+.dash .dchart{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.dash .dchart .chart{flex:1 1 0;min-height:0;height:auto;position:relative}
+.dash .dchart .chart svg{position:absolute;inset:0;overflow:hidden}
+.dash .dtop{height:auto;min-height:0;padding:8px 12px 8px 8px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px}
+.dash .dth{width:44px;height:62px;border-radius:5px;background:var(--soft);overflow:hidden;display:block}.dash .dth img{width:100%;height:100%;object-fit:cover;display:block}
+.dash .dtop .tx{display:grid;gap:1px;min-width:0}.dash .dtop .tx b,.dash .dtop .tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .dtop .lab{font-size:10.5px}
+.dash .dtop .pr b{white-space:nowrap;color:var(--hd)}
