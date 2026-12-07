@@ -1,6 +1,6 @@
 // Classeur TCG : fonctionne hors ligne avec les dernières données vues.
-const V = 'ctcg-app-92', IMG = 'ctcg-img', DAT = 'ctcg-data';
-const SHELL = ['./', './index.html', './css/app.css', './js/base.js', './js/vues.js', './js/boosters.js', './js/reglages.js', './js/comptes.js', './js/evenements.js', './img/logos/pokemon.webp', './img/logos/onepiece.webp', './img/logos/naruto.webp', './img/logos/riftbound.webp', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const V = 'ctcg-app-93', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const SHELL = ['./', './index.html', './css/app.css', './js/base.js', './js/vues.js', './js/boosters.js', './js/reglages.js', './js/comptes.js', './js/evenements.js', './img/logos/pokemon.webp?v=2', './img/logos/onepiece.webp?v=2', './img/logos/naruto.webp?v=2', './img/logos/riftbound.webp?v=2', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ctcg-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

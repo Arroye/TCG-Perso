@@ -134,7 +134,7 @@ const EMB={
   <path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#F1D49A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg>`
 };
 // images de l'accueil : celles choisies par Adrien sont l'image de base pour tout le monde (img/logos/), chacun peut la remplacer dans Réglages
-const DEFLOGO={pokemon:'img/logos/pokemon.webp',onepiece:'img/logos/onepiece.webp',naruto:'img/logos/naruto.webp',riftbound:'img/logos/riftbound.webp'};
+const DEFLOGO={pokemon:'img/logos/pokemon.webp?v=2',onepiece:'img/logos/onepiece.webp?v=2',naruto:'img/logos/naruto.webp?v=2',riftbound:'img/logos/riftbound.webp?v=2'};
 const logoSrc=k=>S.logos[k]?.d||DEFLOGO[k]||'';
 const tcgIc=k=>logoSrc(k)?`<img class="tic" alt="" src="${esc(logoSrc(k))}">`:(EMB[k]||'');
 const hasLogo=k=>!!logoSrc(k);
