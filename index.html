@@ -243,7 +243,7 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .rw .pk2{width:34px;height:50px;flex:none}
 
 /* fenêtres */
-.modal{position:fixed;inset:0;z-index:20;background:rgba(29,38,38,.42);display:grid;place-items:center;padding:12px;animation:fade .15s}
+.modal{position:fixed;inset:0;z-index:35;background:rgba(29,38,38,.42);display:grid;place-items:center;padding:12px;animation:fade .15s}
 .mbox{position:relative;width:min(860px,100%);max-height:100%;background:#fff;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .mimg{position:relative;background:var(--soft);display:grid;place-items:center;padding:18px;min-height:0}
 .mimg .cw{width:min(100%,370px)}
@@ -940,7 +940,6 @@ function modalHTML(c,t){
   ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:`<p class="note" style="margin:0">${k==='naruto'?'Pas de base de prix en ligne pour Naruto Mythos.':t?'Pas de prix Cardmarket pour cette carte.':'Chargement des prix…'}</p>`}
   ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
   ${e.w&&!FRIEND?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
-  <div class="row"${FRIEND?' hidden':''}><label class="btn alt" style="min-height:38px;font-size:13px">${S.photos[c.id]?'Changer ma photo':'Prendre en photo'}<input type="file" accept="image/*" capture="environment" data-cphoto="${esc(c.id)}" hidden></label>${S.photos[c.id]?`<button class="btn alt" style="min-height:38px;font-size:13px" data-act="cphotodel" data-id="${esc(c.id)}">Retirer ma photo</button>`:''}</div>
   <p class="pos">${M.list.length>1?`${M.i+1} / ${M.list.length} · glisse pour changer de carte`:''}</p>
  </div>`;
 }
