@@ -433,8 +433,8 @@ const g = await loadGist().catch(e => { log('! gist :', e.message); return null;
 if (!g) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : 'Prix : ignorés (secret GIST_TOKEN absent)');
 // images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
 if (g && only === 'logos-get') {
-  await fs.mkdir('/tmp/logos', { recursive: true });
-  for (const [k, v] of Object.entries(g.S.logos || {})) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(v?.d || ''); if (m) { await fs.writeFile(`/tmp/logos/${k}.${m[1]}`, Buffer.from(m[2], 'base64')); report.push(`Image ${k} exportée`); } }
+  const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
+  for (const [k, v] of Object.entries(g.S.logos || {})) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(v?.d || ''); if (m) { await fs.writeFile(`${out}/${k}.${m[1]}`, Buffer.from(m[2], 'base64')); report.push(`Image ${k} exportée`); } }
 }
 if (g && only === 'logos-set') {
   const dir = path.resolve(ROOT, '..', 'img', 'logos'), now = await loadGist(), cur = now?.S || g.S;
