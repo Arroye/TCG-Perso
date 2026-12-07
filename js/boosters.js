@@ -119,7 +119,7 @@ async function vXSets(k){
   return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`})},bandOpt());
 }
 async function vXSet(k,id){
- if(!CUR||CUR.id!==id){F={show:'all',promo:false,rar:'',cat:'',sort:'num'}}
+ if(!CUR||CUR.id!==id){F={show:'all',rar:'',cat:'',sort:'num'}}
  tools(setTools());
  CUR={id,tcg:k,cards:[],loading:true,done:0};
  title(XS[k]?.sets?.find(x=>x.id===id)?.name||TCG[k]?.n||'Classeur');

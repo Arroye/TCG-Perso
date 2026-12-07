@@ -2,6 +2,7 @@
 // 1. Met à jour les listes de cartes Riftbound (RiftHunt) et One Piece (PokéWallet) dans data/.
 // 2. Relève les prix Cardmarket des cartes possédées ou souhaitées et des boosters,
 //    puis enregistre la valeur du jour dans le gist de la collection.
+// Prix One Piece : guide public de Cardmarket ; PokéWallet (facultatif) ne sert plus qu'en secours et pour les images.
 // Secrets : GIST_TOKEN (jeton GitHub, droit « gist ») et POKEWALLET_KEY (facultatif, pour One Piece).
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -215,6 +216,50 @@ function pwPrice(cm, foil) {
 }
 let PW_LEFT = 90; // PokéWallet gratuit : 100 requêtes par heure, on en garde une marge
 
+/* ---------- One Piece : guide des prix public de Cardmarket (gratuit, sans clé, mis à jour chaque nuit) ----------
+   Fichiers du jeu 18 : liste des produits (le nom contient le numéro, ex. « Roronoa Zoro (OP01-001) »), prix et produits scellés.
+   Cardmarket range à part les éditions asiatiques (« Non-English ») : on les écarte. Dans l'extension de la carte,
+   les produits d'un même numéro sont dans l'ordre de sortie : normale, puis parallèles 1, 2… comme sur le site officiel. */
+const CMS = 'https://downloads.s3.cardmarket.com/productCatalog/';
+const CMPACK = {};
+const opPrefix = code => { const m = /^([A-Z]+)-?(\d*)/.exec(String(code).toUpperCase()); return m ? m[1] + m[2] : ''; };
+async function cmOnePiece() {
+  const [P, G, N] = await Promise.all(['productList/products_singles_18.json', 'priceGuide/price_guide_18.json', 'productList/products_nonsingles_18.json'].map(f => getJSON(CMS + f)));
+  const pz = {}; for (const x of G.priceGuides || []) pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg);
+  const asia = new Set(), west = new Set();
+  for (const x of N.products || []) (/non-english|asia region|japanese|chinese/i.test(x.name) ? asia : west).add(x.idExpansion);
+  const asian = e => asia.has(e) && !west.has(e);
+  const by = {}, cnt = {};
+  for (const x of P.products || []) {
+    const m = /\(((?:[A-Z]{2,3}\d{2}|P)-\d{3})\)/.exec(x.name); if (!m || asian(x.idExpansion)) continue;
+    (by[m[1]] ||= []).push({ id: x.idProduct, e: x.idExpansion, p: pz[x.idProduct] ?? null });
+    const pf = opPrefix(m[1]); (cnt[pf] ||= {})[x.idExpansion] = (cnt[pf][x.idExpansion] || 0) + 1;
+  }
+  for (const k in by) by[k].sort((a, b) => a.id - b.id);
+  const home = {}; for (const [pf, c] of Object.entries(cnt)) home[pf] = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+  // booster à l'unité de chaque extension (pas la boîte ni le carton)
+  for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null)
+    for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: pz[x.idProduct] };
+  const dir = path.join(ROOT, 'onepiece'); let ok = 0, tot = 0;
+  for (const f of (await fs.readdir(dir)).filter(f => f.endsWith('.json') && !/^(sets|images)\.json$/.test(f))) {
+    const j = await readJSON(path.join(dir, f), null); if (!j?.cards) continue;
+    const fp = opPrefix(f.replace(/\.json$/, '') === 'PROMO' ? 'P' : f.replace(/\.json$/, ''));
+    const rank = {}; // ordre des versions d'un même numéro dans ce fichier : normale puis parallèles
+    for (const c of j.cards) if (!/_r\d+$/.test(c.id)) (rank[c.lid] ||= []).push(c.id);
+    for (const k in rank) rank[k].sort((a, b) => (+(/_p(\d+)$/.exec(a)?.[1] || 0)) - (+(/_p(\d+)$/.exec(b)?.[1] || 0)));
+    for (const c of j.cards) {
+      tot++; const L = by[c.lid]; if (!L) continue;
+      const base = (L.filter(x => x.e === home[opPrefix(c.lid)])[0] || L[0]);
+      let hit;
+      if (/_r\d+$/.test(c.id)) hit = L.find(x => x.e === home[fp]) || base; // réimpression : même illustration
+      else { const H = L.filter(x => x.e === home[fp]), i = rank[c.lid].indexOf(c.id); hit = H.length ? H[i] : i === 0 ? base : null; }
+      if (hit?.p != null) { c.pn = hit.p; c.cm = hit.id; ok++; }
+    }
+    await writeJSON(path.join(dir, f), j);
+  }
+  report.push(`One Piece · prix Cardmarket : ${ok} cartes sur ${tot}, ${Object.keys(CMPACK).length} boosters`);
+}
+
 /* ---------- One Piece : liste officielle française (fr.onepiece-cardgame.com) ---------- */
 const OPFR = 'https://fr.onepiece-cardgame.com';
 const unhtml = t => String(t || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<br[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&apos;|&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -422,7 +467,7 @@ async function prices(S, label = 'Gist') {
     files[f] ??= await readJSON(f, null);
     const c = files[f]?.cards?.find(x => x.id === id);
     if (!c) continue;
-    if (tcg === 'onepiece' && PW_KEY && PW_LEFT > 3 && !OPDONE.has(id)) {
+    if (tcg === 'onepiece' && c.pn == null && PW_KEY && PW_LEFT > 3 && !OPDONE.has(id)) {
       OPDONE.add(id);
       try {
         const { pn, pid } = await opPrice(c); if (pn != null) { c.pn = pn; dirty[f] = 1; }
@@ -444,7 +489,7 @@ async function prices(S, label = 'Gist') {
     const m = sets.find(x => s.sid === x.id || norm(s.ext) === norm(x.name) || norm(s.ext).includes(norm(x.id)));
     const cm = /^(OP|EB|PRB|ST)-?(\d+)/i.exec(m?.id || '');
     if (!m) continue;
-    let pack = null;
+    let pack = CMPACK[opPrefix(m.id)] || null;
     if (!pack && PW_KEY && PW_LEFT > 3) try {
       const j = await getJSON(`${PW}/search?q=${encodeURIComponent((cm ? cm[1].toUpperCase() + cm[2].padStart(2, '0') : m.name) + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
       const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
@@ -517,6 +562,7 @@ if (only === 'all' || only === 'data') {
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
   await naruto(new Set([...Object.keys(g?.S?.cards || {}), ...accounts.flatMap(a => Object.keys(a.data?.cards || {}))])).catch(e => report.push('Naruto : erreur ' + e.message));
 }
+if (only === 'all' || only === 'data' || only === 'prices') await cmOnePiece().catch(e => report.push('One Piece · prix Cardmarket : erreur ' + e.message));
 if (g && (only === 'all' || only === 'prices')) {
   await prices(g.S);
   // on relit le gist juste avant d'écrire pour ne rien écraser fait entre-temps dans l'appli

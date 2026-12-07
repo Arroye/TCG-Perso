@@ -144,6 +144,7 @@ const DEFAULT_REL=[
  {id:'r5',tcg:'riftbound',name:'The Reckoning',date:'2027-04-30',u:1}];
 const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{}});
 let S=Object.assign(blank(),LS.get('ctcg-state',{}));
+const WSH='<span class="wsh"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>';
 let FRIEND=null,ME=null;// ami consulté (lecture seule) · compte connecté
 S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.logos=S.logos||{};S.wpacks=S.wpacks||[];S.photos=S.photos||{};
 /* photo prise par Adrien : prioritaire sur l'image de la base */

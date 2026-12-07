@@ -20,7 +20,7 @@ document.addEventListener('click',ev=>{
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
  if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
- if(el.dataset.f){const f=el.dataset.f;if(f==='promo'){F.promo=!F.promo;el.setAttribute('aria-pressed',F.promo)}else{F[f]=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el))}PAGE['set-'+CUR.id]=0;drawSet();return}
+ if(el.dataset.f){const f=el.dataset.f;F[f]=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));PAGE['set-'+CUR.id]=0;drawSet();return}
  if(el.dataset.q){bump(el.dataset.q,+el.dataset.d);return}
  const a=el.dataset.act,id=el.dataset.id;
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
@@ -35,7 +35,7 @@ document.addEventListener('click',ev=>{
  else if(a==='filters'){if(CUR)filterSheet()}
  else if(a==='eye'){EYE=!EYE;LS.set('ctcg-eye',EYE);document.body.classList.toggle('eye',EYE);const b=$('#ebtn');if(b){b.classList.toggle('on',EYE);b.setAttribute('aria-pressed',EYE);b.innerHTML=EYE?I.eye:I.eyeOff}toast(EYE?'Cartes manquantes affichées en couleur.':'Cartes manquantes grisées.')}
  else if(a==='quick'){QUICK=!QUICK;LS.set('ctcg-quick',QUICK);const b=$('#qbtn');if(b){b.classList.toggle('on',QUICK);b.setAttribute('aria-pressed',QUICK)}quickBar();toast(QUICK?'Saisie rapide activée : touche = +1':'Saisie rapide désactivée')}
- else if(a==='freset'){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
+ else if(a==='freset'){F={show:'all',rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
  else if(a==='addseal')packNew('seal');
  else if(a==='editseal')sealForm(S.sealed.find(x=>x.id===id));
  else if(a==='seal'){const s=S.sealed.find(x=>x.id===id);if(s)sealSheet(s)}

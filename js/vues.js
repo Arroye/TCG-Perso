@@ -24,7 +24,10 @@ function pager(el,key,items,cell,o){
   nav.style.visibility=pages<2?'hidden':'';nav.querySelector('span').textContent=`Page ${p+1} / ${pages}`;
   nav.firstChild.disabled=p===0;nav.lastChild.disabled=p>=pages-1;
  };
- const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;draw();if(o.mode==='card'&&!RM()){v.classList.remove('turnL','turnR');void v.offsetWidth;v.classList.add(d>0?'turnL':'turnR')}};
+ const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;
+  // page qui tourne : l'ancienne page pivote sur la reliure pendant que la nouvelle apparaît dessous
+  let old=null;if(o.mode==='card'&&!RM()){box.querySelectorAll('.flip').forEach(x=>x.remove());old=v.cloneNode(true);old.classList.add('flip',d>0?'flipN':'flipP');Object.assign(old.style,{top:v.offsetTop+'px',left:v.offsetLeft+'px',width:v.offsetWidth+'px',height:v.offsetHeight+'px'});old.insertAdjacentHTML('beforeend','<i class="fsh"></i>')}
+  draw();if(old){box.appendChild(old);v.classList.remove('under');void v.offsetWidth;v.classList.add('under');old.addEventListener('animationend',()=>old.remove(),{once:true});setTimeout(()=>old.remove(),900)}};
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
  let sx=0,sy=0;box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  box.addEventListener('touchend',e=>{if(DRAGGED)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
@@ -85,7 +88,7 @@ function vHome(){cutOldLogos();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
-  return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  return `<button class="tcg neon" data-k="${k}" style="${neonVars(k)}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
@@ -97,6 +100,21 @@ function vHome(){cutOldLogos();
 
  </div>`;
 }
+/* néon des tuiles : les deux couleurs vives dominantes de l'image du jeu */
+const NEONDEF={pokemon:['#ffcb05','#3b6fd8'],onepiece:['#e0252b','#f2b632'],naruto:['#f7931e','#2b3a8c'],riftbound:['#19c2c9','#c9a45a']};
+let NEON=null;try{NEON=JSON.parse(localStorage.getItem('ctcg-neon')||'{}')}catch(e){NEON={}}
+function neonVars(k){const src=S.logos[k]?.d||'',sig=src.length+':'+src.slice(-24),c=NEON[k]?.s===sig?NEON[k].c:NEONDEF[k]||['#38b28c','#6ab0ff'];
+ if(src&&NEON[k]?.s!==sig)neonRead(k,src,sig);return `--n1:${c[0]};--n2:${c[1]}`}
+function neonRead(k,src,sig){const im=new Image();im.onload=()=>{try{
+ const N=48,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
+ const B=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
+ for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dl=mx-mn;if(dl<.18||l<.18||l>.88)continue;
+  const sat=dl/(1-Math.abs(2*l-1));if(sat<.4)continue;let h=mx===r?((g-b)/dl)%6:mx===g?(b-r)/dl+2:(r-g)/dl+4;h=(h*60+360)%360;const o=B[Math.floor(h/30)%12],w=sat*dl;o.w+=w;o.r+=d[i]*w;o.g+=d[i+1]*w;o.b+=d[i+2]*w}
+ const ord=B.map((o,i)=>({...o,i})).filter(o=>o.w>0).sort((a,b)=>b.w-a.w);if(!ord.length)return;
+ const hx=o=>'#'+[o.r,o.g,o.b].map(v=>Math.round(v/o.w).toString(16).padStart(2,'0')).join('');
+ const a=ord[0],b=ord.find(o=>Math.min(Math.abs(o.i-a.i),12-Math.abs(o.i-a.i))>=2&&o.w>a.w*.08)||a;
+ NEON[k]={s:sig,c:[hx(a),hx(b)]};try{localStorage.setItem('ctcg-neon',JSON.stringify(NEON))}catch(e){}
+ document.querySelectorAll(`.tcg.neon[data-k="${k}"]`).forEach(t=>{t.style.setProperty('--n1',NEON[k].c[0]);t.style.setProperty('--n2',NEON[k].c[1])})}catch(e){}};im.src=src}
 /* bandeau de l'accueil : carte la plus chère, dernière ajoutée, valeur sur 30 jours */
 function homeStrip(){
  const o=owned();if(!o.length)return '';
@@ -246,7 +264,7 @@ async function runSearch(){
 }
 
 /* ---------- classeur d'une extension ---------- */
-let F={show:'all',promo:false,rar:'',cat:'',sort:'num'},CUR=null,VIEW=[];
+let F={show:'all',rar:'',cat:'',sort:'num'},CUR=null,VIEW=[];
 /* saisie rapide : un toucher sur une carte = +1, un appui long = sa fiche */
 let QUICK=LS.get('ctcg-quick',false);
 let EYE=!!LS.get('ctcg-eye',false);document.body.classList.toggle('eye',EYE);
@@ -260,12 +278,12 @@ function quickAdd(c){
 }
 function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
- return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?'<span class="wsh"></span>':''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?WSH:''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
  const P=PCDX[code],ids=P?P.ids:[code],key=code;
- if(!CUR||CUR.id!==key){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};PAGE['set-'+key]=PAGE['set-'+key]||0}
+ if(!CUR||CUR.id!==key){F={show:'all',rar:'',cat:'',sort:'num'};PAGE['set-'+key]=PAGE['set-'+key]||0}
  if(!SERIES)loadSeries().catch(()=>{});
  tools(setTools());
  CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
@@ -303,7 +321,6 @@ function filtered(){
  let L=CUR.cards.map(c=>{const d=DET[c.id];return d?Object.assign({},c,{rar:d.rar,cat:d.cat,p:d.pz.pn}):c});
  if(F.show==='own')L=L.filter(c=>qty(S.cards[c.id]));
  if(F.show==='miss')L=L.filter(c=>!qty(S.cards[c.id]));
- if(F.promo)L=L.filter(c=>/promo/i.test(c.rar||''));
  if(F.rar)L=L.filter(c=>c.rar===F.rar);
  if(F.cat)L=L.filter(c=>c.cat===F.cat);
  if(F.sort==='price')L.sort((a,b)=>(b.p??-1)-(a.p??-1));else if(F.sort==='rar')L.sort((a,b)=>rarIdx(b.rar)-rarIdx(a.rar));
@@ -314,7 +331,7 @@ function setHead(){
  const own=CUR.cards.filter(c=>qty(S.cards[c.id])).length,tot=CUR.cards.length||CUR.set?.total||0,pct=tot?Math.round(own/tot*100):0;
  const value=CUR.cards.reduce((s,c)=>s+val(S.cards[c.id]),0);
  $('#svals').textContent=`${own} / ${tot}`;$('#sbar').style.width=pct+'%';
- const nf=(F.show!=='all')+F.promo+!!F.rar+!!F.cat+(F.sort!=='num');
+ const nf=(F.show!=='all')+!!F.rar+!!F.cat+(F.sort!=='num');
  $('#sflt').textContent=eur(value)+(nf?` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`:'');
  $('#fbtn')?.classList.toggle('on',nf>0);
  const ld=$('#ld');ld.hidden=!CUR.loading;ld.firstChild.style.width=(CUR.cards.length?Math.round(CUR.done/CUR.cards.length*100):8)+'%';
@@ -331,7 +348,7 @@ function filterSheet(){
  const seg=(f,opts)=>`<div class="seg">${opts.map(([k,l])=>`<button data-f="${f}" data-v="${k}" aria-pressed="${F[f]===k}">${l}</button>`).join('')}</div>`;
  sheet(`<h2>Filtres</h2>
   <div style="display:grid;gap:8px"><span class="lab">Afficher</span>${seg('show',[['all','Toutes'],['own','Possédées'],['miss','Manquantes']])}
-  <button class="tog" data-f="promo" data-v="1" aria-pressed="${F.promo}">Promos seulement<i></i></button></div>
+</div>
   <div style="display:grid;gap:8px"><span class="lab">Trier par</span>${seg('sort',[['num','Numéro'],['price','Prix'],['rar','Rareté']])}</div>
   <div class="form"><label>Rareté<select data-fs="rar"><option value="">Toutes</option>${rars.map(r=>`<option ${F.rar===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
   <label>Catégorie<select data-fs="cat"><option value="">Toutes</option>${cats.map(r=>`<option ${F.cat===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label></div>
