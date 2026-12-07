@@ -642,7 +642,10 @@ if (only.startsWith('audit:')) {
     const lid = String(c.localId), n = /^\d+$/.test(lid) ? String(+lid) : lid, D = id.toUpperCase();
     const off = await head(`https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/${D}/${D}_FR_${n}.png`);
     const fi = !c.enOnly && c.image && await head(c.image + '/low.webp'), e = enBy[lid.toLowerCase()], ei = e?.image && await head(e.image + '/low.webp');
-    if (fi || off || ei) ok++; else miss.push(`${lid} ${c.name}${c.enOnly ? ' (liste anglaise)' : ''}`);
+    if (fi || off || ei) { ok++; continue; }
+    const alt = [`https://assets.pokemon.com/static-assets/content-assets/cms2-en-us/img/cards/web/${D}/${D}_EN_${n}.png`, `https://assets.pokemon.com/static-assets/content-assets/cms2/img/cards/web/${D}/${D}_EN_${n}.png`, `https://images.pokemontcg.io/${id}/${n}.png`, `https://images.pokemontcg.io/${id}/${n}_hires.png`, `https://assets.pokemon.com/static-assets/content-assets/cms2-de-de/img/cards/web/${D}/${D}_DE_${n}.png`];
+    const found = []; for (const u of alt) if (await head(u)) found.push(u.replace(/^https:\/\/[^/]+/, '').slice(0, 90));
+    miss.push(`${lid} ${c.name}${c.enOnly ? ' (liste anglaise)' : ''}${found.length ? ' → trouvée : ' + found.join(' | ') : ''}`);
   }
   report.push(`Audit ${id} : ${fr?.cards?.length ?? 0} cartes FR, ${en?.cards?.length ?? 0} EN, ${ok} avec image, ${miss.length} sans`);
   for (const m of miss) report.push('  sans image : ' + m);
