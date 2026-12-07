@@ -116,7 +116,7 @@ main{flex:1;min-height:0;position:relative}
 .hsp{flex:1}
 .dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dock button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;color:var(--green);font-size:12px;font-weight:700}
-.dock button:hover{background:var(--soft)}
+@media (hover:hover){.dock button:hover{background:var(--soft)}}
 .dock svg{width:24px;height:24px}
 .gdock{flex:none;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;z-index:5}
 .gdock button{padding:6px 2px;gap:2px;font-size:11px;color:var(--muted);border-radius:12px;transition:background .15s,color .15s,transform .15s}
@@ -568,6 +568,10 @@ const MYIMG={};
 const MYSER={"Platine": "img/series/platine.webp", "Épée et Bouclier": "img/series/epee-et-bouclier.webp", "Soleil et Lune": "img/series/soleil-et-lune.webp", "XY": "img/series/x-et-y.webp", "Noir et Blanc": "img/series/noir-et-blanc.webp", "HeartGold SoulSilver": "img/series/heartgold.webp", "EX": "img/series/ex.webp", "Appel des légendes": "img/series/appel-des-legendes.webp", "Écarlate et Violet": "img/series/ecarlate-et-violet.webp", "Méga-Évolution": "img/series/mega-evolution.webp", "Diamant et Perle": "img/series/diamant-et-perle.webp", "McDonald's": "img/series/collection-mcdo.webp", "Wizards": "img/series/wizards.webp", "Promos": "img/series/promos.webp", "Ligue Pokémon": "img/series/ligue.webp", "Jumbos": "img/series/jumbos.webp", "Kit du Dresseur": "img/series/kit.webp", "World Championships": "img/series/wc.webp", "Divers": "img/series/divers.webp"};
 /* autres TCG : personnage emblématique (fond blanc) et logo du titre de chaque extension */
 const XART={"onepiece:ST-33":"img/ext/onepiece-ST-33.webp","onepiece:ST-19":"img/ext/onepiece-ST-19.webp","onepiece:ST-27":"img/ext/onepiece-ST-27.webp","riftbound:ven":"img/ext/riftbound-ven.webp","riftbound:unl":"img/ext/riftbound-unl.webp","riftbound:sgn":"img/ext/riftbound-sgn.webp","onepiece:ST-22":"img/ext/onepiece-ST-22.webp","onepiece:ST-30":"img/ext/onepiece-ST-30.webp","onepiece:OP-09":"img/ext/onepiece-OP-09.webp","onepiece:ST-25":"img/ext/onepiece-ST-25.webp","onepiece:OP-10":"img/ext/onepiece-OP-10.webp","onepiece:ST-28":"img/ext/onepiece-ST-28.webp","riftbound:sfd":"img/ext/riftbound-sfd.webp","naruto:SHS":"img/ext/naruto-SHS.webp","onepiece:ST-24":"img/ext/onepiece-ST-24.webp","onepiece:ST-31":"img/ext/onepiece-ST-31.webp","riftbound:pr":"img/ext/riftbound-pr.webp","onepiece:OP15-EB04":"img/ext/onepiece-OP15-EB04.webp","onepiece:OP-11":"img/ext/onepiece-OP-11.webp","onepiece:PRB-02":"img/ext/onepiece-PRB-02.webp","riftbound:jdg":"img/ext/riftbound-jdg.webp","riftbound:opp":"img/ext/riftbound-opp.webp","onepiece:ST-32":"img/ext/onepiece-ST-32.webp","onepiece:OP-16":"img/ext/onepiece-OP-16.webp","onepiece:ST-36":"img/ext/onepiece-ST-36.webp","onepiece:OP-13":"img/ext/onepiece-OP-13.webp","onepiece:ST-15":"img/ext/onepiece-ST-15.webp","onepiece:OP-12":"img/ext/onepiece-OP-12.webp","onepiece:EB-02":"img/ext/onepiece-EB-02.webp","onepiece:PROMO":"img/ext/onepiece-PROMO.webp","onepiece:OP-17":"img/ext/onepiece-OP-17.webp","riftbound:ogn":"img/ext/riftbound-ogn.webp","onepiece:ST-26":"img/ext/onepiece-ST-26.webp","onepiece:ST-29":"img/ext/onepiece-ST-29.webp","onepiece:ST-20":"img/ext/onepiece-ST-20.webp","onepiece:EB-03":"img/ext/onepiece-EB-03.webp","onepiece:ST-18":"img/ext/onepiece-ST-18.webp","onepiece:ST-17":"img/ext/onepiece-ST-17.webp","onepiece:ST-35":"img/ext/onepiece-ST-35.webp","onepiece:PRB-01":"img/ext/onepiece-PRB-01.webp","riftbound:rad":"img/ext/riftbound-rad.webp","riftbound:ogs":"img/ext/riftbound-ogs.webp","naruto:KSH":"img/ext/naruto-KSH.webp","onepiece:OP14-EB04":"img/ext/onepiece-OP14-EB04.webp","onepiece:OP-18":"img/ext/onepiece-OP-18.webp","riftbound:kda":"img/ext/riftbound-kda.webp","onepiece:ST-16":"img/ext/onepiece-ST-16.webp","onepiece:ST-21":"img/ext/onepiece-ST-21.webp","riftbound:rwb":"img/ext/riftbound-rwb.webp","onepiece:ST-23":"img/ext/onepiece-ST-23.webp","onepiece:ST-34":"img/ext/onepiece-ST-34.webp","onepiece:EB-05":"img/ext/onepiece-EB-05.webp"};
+/* dates de sortie (France / Europe, au mois près) pour ranger les extensions One Piece de la plus récente à la plus ancienne */
+const OPDATE={'OP-18':'2026-11','EB-05':'2026-10','OP-17':'2026-08','ST-31':'2026-07','ST-32':'2026-07','ST-33':'2026-07','ST-34':'2026-07','ST-35':'2026-07','ST-36':'2026-07','OP-16':'2026-06','ST-30':'2026-05','OP15-EB04':'2026-04','EB-03':'2026-02','OP14-EB04':'2026-01','OP-13':'2025-11','PRB-02':'2025-10','ST-29':'2025-10','OP-12':'2025-08','ST-23':'2025-07','ST-24':'2025-07','ST-25':'2025-07','ST-26':'2025-07','ST-27':'2025-07','ST-28':'2025-07','OP-11':'2025-06','EB-02':'2025-05','ST-22':'2025-04','OP-10':'2025-03','ST-21':'2025-02','ST-15':'2025-01','ST-16':'2025-01','ST-17':'2025-01','ST-18':'2025-01','ST-19':'2025-01','ST-20':'2025-01','OP-09':'2024-12','PRB-01':'2024-11'};
+const setDate=(k,x)=>k==='onepiece'?(OPDATE[x.id]||(/^(PROMO|AUTRES)/.test(x.id)?'0000':'')):String(x.date||'9999');
+const xSorted=k=>(XS[k]?.sets||[]).map((x,i)=>[x,i]).sort((a,b)=>setDate(k,b[0]).localeCompare(setDate(k,a[0]))||a[1]-b[1]).map(a=>a[0]);
 const XLOGO={"riftbound:sfd":"img/ext/logo-riftbound-sfd","naruto:SHS":"img/ext/logo-naruto-SHS","riftbound:ven":"img/ext/logo-riftbound-ven","riftbound:rad":"img/ext/logo-riftbound-rad","riftbound:ogn":"img/ext/logo-riftbound-ogn","riftbound:unl":"img/ext/logo-riftbound-unl","naruto:KSH":"img/ext/logo-naruto-KSH"};
 const extTot=ids=>ids.reduce((a,id)=>{const x=setInfo(id);return a+(x?.total||x?.off||enOf(id)?.total||0)},0);
 const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}for(const id of ids){const l=ptLogo(id);if(l)return l}return ''};
@@ -1150,13 +1154,13 @@ async function packNew(mode,pre){pre=pre||{};const k=pre.tcg||(mode==='wish'?WT:
  if(k!=='pokemon')await xSets(k).catch(()=>{});SF.code=findCode(k,pre.ext||'');drawPackNew()}
 function extOptions(k,sel){
  if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
- return (XS[k]?.sets||[]).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}
+ return xSorted(k).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}
 /* boosters proposés : une vignette par visuel ; pour Pokémon, seulement les séries vendues en boosters */
 const NOPACK=/^(PR|MEE$|MEP$|SVE$|SVP$)/;
 function packItems(k){
  if(k==='pokemon')return PCD.slice(0,12).flatMap(([g,,L])=>L.filter(([c,,ids])=>!NOPACK.test(c)).flatMap(([c,n])=>packImgs(k,c).map((u,i)=>({code:c,name:n,group:g,pick:i,img:u}))));
  const G=x=>{const t=String(x||'').toUpperCase();return t==='BOOSTER'?'Boosters':t==='EXTRA BOOSTER'?'Extra boosters':t==='PREMIUM BOOSTER'?'Premium boosters':/DECK/.test(t)?'Decks':t?'Autres':''},O=['Boosters','Extra boosters','Premium boosters','Decks','Autres'];
- return (XS[k]?.sets||[]).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:G(x.kind),pick:i,img:u}))).sort((a,b)=>O.indexOf(a.group)-O.indexOf(b.group));
+ return xSorted(k).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:G(x.kind),pick:i,img:u}))).sort((a,b)=>O.indexOf(a.group)-O.indexOf(b.group));
 }
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
@@ -1250,7 +1254,7 @@ async function vXSets(k){
  if(!d?.sets?.length){vSoon(k);return}
  const own=ownedBySet();
  app.innerHTML=`<div class="view"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
- pager($('#pv'),'xs-'+k,d.sets,x=>{const o=own[x.id]||0,t=x.total||0;
+ pager($('#pv'),'xs-'+k,xSorted(k),x=>{const o=own[x.id]||0,t=x.total||0;
   const ar=XART[k+':'+x.id];
   return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} cartes · ${pct(o,t)} %`})},bandOpt());
 }
