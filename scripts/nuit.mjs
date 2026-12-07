@@ -502,7 +502,8 @@ if (g && (only === 'all' || only === 'prices')) {
   const cur = mergeNight(now?.S || g.S, g.S);
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
 }
-if (SB_URL) report.push(SB_SVC ? `Comptes : ${accounts.filter(a => a.data?.cards).length} collection(s) dans Supabase` : 'Comptes : secret SUPABASE_SERVICE_KEY absent');
+if (SB_URL && /^sb_publishable_/.test(SB_SVC)) report.push('Comptes : SUPABASE_SERVICE_KEY contient la clé publishable, il faut la clé secret (sb_secret_…)');
+else if (SB_URL) report.push(SB_SVC ? `Comptes : ${accounts.filter(a => a.data?.cards).length} collection(s) dans Supabase` : 'Comptes : secret SUPABASE_SERVICE_KEY absent');
 if (accounts.length && (only === 'all' || only === 'prices')) {
   let n = 0;
   for (const a of accounts) {
