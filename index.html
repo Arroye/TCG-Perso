@@ -1344,7 +1344,7 @@ function vSettings(){
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Icônes de l’accueil</h2><div class="form">${Object.entries(TCG).map(([k,v])=>`<label class="btn alt" style="position:relative">${S.logos[k]?.d?'✓ ':''}${esc(v.n)}<input type="file" accept="image/*" data-logo="${k}" hidden></label>`).join('')}</div>
   <p class="note" style="margin:8px 0 0">Choisis une image (PNG à fond transparent idéalement) ; elle remplace l’icône dessinée sur l’accueil et se synchronise.</p></div>
 ${accountPanel()}
-<div class="panel" style="display:grid;gap:10px"><h2 style="font-size:18px">${SB_URL?'Ancienne synchro GitHub (secours)':'Synchronisation (GitHub)'}</h2>
+${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--green)">Ancienne synchro GitHub (secours)</summary>':''}<div class="${ME?'':'panel'}" style="display:grid;gap:10px">${ME?'':`<h2 style="font-size:18px">${SB_URL?'Ancienne synchro GitHub (secours)':'Synchronisation (GitHub)'}</h2>`}
   <p style="margin:0">État : <b id="dst">${esc(Drive.label())}</b>${S.lastSync?` · ${esc(new Date(S.lastSync).toLocaleString('fr-FR'))}`:''}</p>
   <form id="cidf" class="form"><label class="full">Jeton GitHub<input name="cid" type="password" value="${esc(tok)}" placeholder="ghp_…" autocomplete="off"></label>
    <button class="btn full" type="submit">Enregistrer et synchroniser</button>${tok?'<button class="btn alt full" type="button" data-act="disc">Déconnecter cet appareil</button>':''}</form>
@@ -1352,7 +1352,7 @@ ${accountPanel()}
   <ol class="steps"><li>Sur github.com, avatar › <b>Settings</b> › <b>Developer settings</b> › <b>Personal access tokens</b> › <b>Tokens (classic)</b>.</li>
    <li><b>Generate new token (classic)</b> : nom « Classeur TCG », expiration « No expiration », coche uniquement <b>gist</b>.</li>
    <li>Copie le jeton (il commence par <code>ghp_</code>) et colle-le ici, sur le PC et sur le téléphone.</li></ol>
-  <p class="note">Ta collection est enregistrée dans un gist secret de ton compte GitHub (fichier <code>classeur-tcg.json</code>). Le jeton ne donne accès qu’à tes gists.</p></details></div>
+  <p class="note">Ta collection est enregistrée dans un gist secret de ton compte GitHub (fichier <code>classeur-tcg.json</code>). Le jeton ne donne accès qu’à tes gists.</p></details></div>${ME?'</details>':''}
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Relevé de nuit</h2>
   <p style="margin:0">${S.night?`Dernier passage : <b>${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</b> · ${S.night.cards} prix de cartes, ${S.night.packs} booster${S.night.packs>1?'s':''}`:'Pas encore lancé.'}</p>
   <p class="note" style="margin:0">Chaque nuit, GitHub relève les prix Cardmarket de tes cartes et boosters, met à jour les listes One Piece et Riftbound, et ajoute un point à tes courbes, même si tu n’ouvres pas l’appli.</p>
@@ -1493,18 +1493,18 @@ function accountPanel(){
    ${fg?'':`<label class="full">Mot de passe<input name="pw" type="password" required minlength="${su?8:1}" autocomplete="${su?'new-password':'current-password'}"></label>`}
    <button class="btn full" type="submit">${su?'Créer mon compte':fg?'Recevoir le lien':'Se connecter'}</button></form>
   <div class="row">${su||fg?`<button class="btn alt" data-act="amode" data-id="login">J’ai déjà un compte</button>`:`<button class="btn alt" data-act="amode" data-id="signup">Créer un compte</button><button class="btn alt" data-act="amode" data-id="forgot">Mot de passe oublié</button>`}</div></div>`}
- const p=PROF||{};
- return `<div class="panel" style="display:grid;gap:10px">${h2}
-  <p style="margin:0">Connecté : <b>${esc(p.pseudo||'…')}</b> <span class="note">· ${esc(ME.email||'')}</span></p>
-  <form id="proff" class="form">
-   <label class="full">Pseudo<input name="pseudo" value="${esc(p.pseudo||'')}" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}"></label>
-   <label class="full">Pseudo Discord (affiché à tes amis)<input name="dname" value="${esc(p.discord_name||'')}" maxlength="40" placeholder="facultatif"></label>
+ const p=PROF||{},dl=dIdent(),sm='cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center';
+ return `<div class="panel" style="display:grid;gap:12px">${h2}
+  <div class="fr" style="border:0;padding:0">${avatar(p.pseudo)}<span class="tx"><b>${esc(p.pseudo||'…')}</b><small>${dl?`${I.discord.replace('<svg','<svg style="display:inline-block;width:15px;height:15px;vertical-align:-3px;color:#5865F2"')} Discord lié${p.discord_name?' : '+esc(p.discord_name):''}`:esc(ME.email||'')}</small></span></div>
+  ${dl?'':`<button class="btn full dsc" data-act="dlink">${I.discord}Lier mon Discord</button>`}
+  <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="hidev" ${p.hide_value?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--green)">Masquer la valeur de ma collection à mes amis</label>
+  <details><summary style="${sm}">Modifier mon pseudo${dl?'':' ou mon Discord'}</summary>
+  <form id="proff" class="form" style="margin-top:6px">
+   <label class="full">Pseudo (visible par tes amis)<input name="pseudo" value="${esc(p.pseudo||'')}" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}"></label>
+   ${dl?'':`<label class="full">Pseudo Discord<input name="dname" value="${esc(p.discord_name||'')}" maxlength="40" placeholder="facultatif"></label>
    <label class="full">Identifiant Discord (pour être mentionné)<input name="did" value="${esc(p.discord_id||'')}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="facultatif, ex. 123456789012345678"></label>
-   <label class="full" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" name="hide" ${p.hide_value?'checked':''} style="width:22px;height:22px;accent-color:var(--green)">Masquer la valeur de ma collection à mes amis</label>
-   <button class="btn full" type="submit">Enregistrer</button></form>
-  ${dIdent()?`<p class="note" style="margin:0">${I.discord.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;color:#5865F2"')} Discord lié : <b>${esc(PROF?.discord_name||'')}</b></p>`:`<button class="btn full dsc" data-act="dlink">${I.discord}Lier mon Discord</button>`}
-  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Remplir mon identifiant Discord à la main</summary>
-  <ol class="steps"><li>Discord › <b>Paramètres</b> › <b>Avancés</b> › active le <b>Mode développeur</b>.</li><li>Touche ta photo de profil › <b>Copier l’identifiant de l’utilisateur</b>, puis colle-le ici.</li></ol></details>
+   <p class="note full" style="margin:0">Identifiant : Discord › Paramètres › Avancés › Mode développeur, puis ta photo de profil › Copier l’identifiant. Plus simple : « Lier mon Discord ».</p>`}
+   <button class="btn full" type="submit">Enregistrer</button></form></details>
   <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
   <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
 async function authSubmit(d){
@@ -1516,7 +1516,7 @@ async function authSubmit(d){
   else{const {error}=await SBC.auth.signInWithPassword({email:d.email.trim(),password:d.pw});if(error)throw error;toast('Connecté.')}
  }catch(e){toast(AERR(e))}}
 async function profSubmit(d){
- try{const up={pseudo:d.pseudo.trim(),discord_name:d.dname.trim()||null,discord_id:d.did.trim()||null,hide_value:!!d.hide};
+ try{const up={pseudo:d.pseudo.trim()};if(d.dname!=null)up.discord_name=d.dname.trim()||null;if(d.did!=null)up.discord_id=d.did.trim()||null;
   if(up.pseudo.toLowerCase()!==(PROF?.pseudo||'').toLowerCase()){const {data:free}=await SBC.rpc('pseudo_free',{p:up.pseudo});if(free===false){toast('Ce pseudo est déjà pris.');return}}
   const {error}=await SBC.from('profiles').update(up).eq('id',ME.id);if(error)throw error;await loadProf();toast('Profil enregistré.');render()}catch(e){toast(AERR(e))}}
 
@@ -1679,6 +1679,7 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('change',ev=>{
  const el=ev.target;
+ if(el.id==='hidev'&&ME){const v=el.checked;SBC.from('profiles').update({hide_value:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_value=v;toast(v?'Valeur masquée à tes amis.':'Tes amis voient la valeur de ta collection.')}});return}
  if(el.dataset.trade){const s=TRADE[el.dataset.trade];if(el.checked)s[el.value]=1;else delete s[el.value];return}
  if(FRIEND){toast('Consultation seulement.');return}
  if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}
