@@ -25,7 +25,7 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_URL: https://vuavolwsmiknzyooatnv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           DEBUG_OP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node scripts/nuit.mjs ${{ inputs.mode || 'all' }}
