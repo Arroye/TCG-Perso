@@ -48,8 +48,8 @@ svg{display:block}
 @keyframes pulse{to{opacity:.35}}
 
 /* zone principale : un écran = une page */
-main{flex:1;min-height:0;position:relative}
-.view{height:100%;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));max-width:1180px;margin:0 auto;animation:fade .18s ease-out}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+.view{height:100%;display:flex;flex-direction:column;gap:12px;padding:14px 16px 14px;max-width:1180px;margin:0 auto;animation:fade .18s ease-out}
 .view.scroll{overflow:auto}
 .view.narrow{max-width:780px}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}}
@@ -91,7 +91,7 @@ main{flex:1;min-height:0;position:relative}
 .mini:hover{background:var(--soft);color:var(--down)}
 
 /* accueil */
-.home{gap:18px}
+.home{gap:18px;overflow-y:auto}
 .hgreet{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .hgreet h2{font-size:22px}
 
@@ -113,12 +113,14 @@ main{flex:1;min-height:0;position:relative}
 .rch{display:flex;gap:6px;flex-wrap:wrap}
 .rc{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;padding:5px 9px 5px 6px;font-size:13px;font-weight:700;color:var(--green);white-space:nowrap;flex:none}
 .rc svg{width:20px;height:20px}
+/* images perso des TCG : même taille que les anciennes icônes */
+img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti img.tic{width:28px;height:28px}.seg.tc img.tic{width:20px;height:20px}@media(max-width:520px){.seg.tc img.tic{width:24px;height:24px}}
 .hsp{flex:1}
 .dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dock button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;color:var(--green);font-size:12px;font-weight:700}
 @media (hover:hover){.dock button:hover{background:var(--soft)}}
 .dock svg{width:24px;height:24px}
-.gdock{flex:none;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;z-index:5}
+.gdock{flex:none;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;position:relative;z-index:30}
 .gdock button{padding:6px 2px;gap:2px;font-size:11px;color:var(--muted);border-radius:12px;transition:background .15s,color .15s,transform .15s}
 .gdock button[aria-current=page]{color:var(--green)}
 .gdock svg{width:23px;height:23px}
@@ -130,7 +132,7 @@ main{flex:1;min-height:0;position:relative}
 .dragc .nm{display:grid;place-items:center;aspect-ratio:63/88;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:10px;padding:4px;text-align:center}
 .bcase{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 12px;border:1px solid var(--line);border-radius:16px;width:100%;text-align:left;background:#fff}
 .bcase:hover{border-color:var(--sage)}
-.bcase.big{flex:1;min-height:200px;flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 12px;background:linear-gradient(180deg,#fff,var(--gold-soft))}
+.bcase.big{flex:1 0 170px;min-height:170px;flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 12px;background:linear-gradient(180deg,#fff,var(--gold-soft))}
 .bhead{display:flex;align-items:center;gap:10px}.bhead .t{flex:1}.bhead .t b{font-size:17px}
 .bfan{flex:1;min-height:0;position:relative;container-type:size}
 .bstk{position:absolute;inset:0}
@@ -453,7 +455,7 @@ const EMB={
  riftbound:`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l30 22-7 51-23 14-23-14-7-51z" fill="#416B66"/><path d="M50 7l30 22-30 8-30-8z" fill="#5d8a84"/><path d="M20 29l30 8v57L27 80z" fill="#2A4343" opacity=".55"/>
   <path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#F1D49A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg>`
 };
-const tcgIc=k=>S.logos[k]?.d?`<img alt="" src="${esc(S.logos[k].d)}">`:(EMB[k]||'');
+const tcgIc=k=>S.logos[k]?.d?`<img class="tic" alt="" src="${esc(S.logos[k].d)}">`:(EMB[k]||'');
 const hasLogo=k=>!!S.logos[k]?.d;
 /* ---------- état (synchronisé) ---------- */
 const DEFAULT_REL=[
@@ -665,7 +667,7 @@ function vHome(){cutOldLogos();
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
   ${hits?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
-   <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${EMB[r.tcg]||''}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
+   <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
   <button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>
 
  </div>`;
@@ -728,7 +730,7 @@ async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const 
  return XIDX[k]=all}
 function vSearch(){
  title('Recherche');
- app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc">${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc">${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <input class="sel" id="q" type="search" placeholder="${ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
  const q=$('#q');if(!searchQ)q.focus();runSearch();
@@ -960,7 +962,7 @@ function vSealed(){
  L.sort((a,b)=>ord.indexOf(a.s.tcg)-ord.indexOf(b.s.tcg)||serIdx(a.x)-serIdx(b.x)||a.s.ext.localeCompare(b.s.ext));
  const tcgs=ord.filter(has);
  app.innerHTML=`<div class="view" style="gap:10px"><div class="kp kp4" style="grid-template-columns:1fr 2fr"><div><span>En stock</span><b>${T.sq}</b></div><div><span>Valeur actuelle${T.sn?` · ${T.sn} sans prix`:''}</span><b>${eur(T.sc)}</b></div></div>
-  ${tcgs.length>1?`<div class="seg tc"><button data-bt="" aria-pressed="${!BT}">Tous</button>${tcgs.map(k=>`<button data-bt="${k}" aria-pressed="${BT===k}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
+  ${tcgs.length>1?`<div class="seg tc"><button data-bt="" aria-pressed="${!BT}">Tous</button>${tcgs.map(k=>`<button data-bt="${k}" aria-pressed="${BT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
   <div class="grow" id="pv"></div></div>`;
  const narrow=innerWidth<700;
  pager($('#pv'),'boosters-'+BT,L,({s,x})=>{
@@ -1109,7 +1111,7 @@ function vNews(){
  const items=[];let g='';for(const r of L){if(r.tcg!==g){items.push({hdr:TCG[r.tcg]?.n||r.tcg});g=r.tcg}items.push(r)}
  app.innerHTML=`<div class="view narrow"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
-  return `<div class="rw"><span class="ti">${EMB[r.tcg]||''}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
+  return `<div class="rw"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
   {mode:'row',minW:9999,rowH:58,gap:8,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
 function relForm(){
@@ -1132,7 +1134,7 @@ function vWish(){
  tools(WK==='c'?`<button class="ib" data-act="refreshwish" aria-label="Actualiser les prix">${I.rev}</button>`:`<button class="ib" data-act="addwp" aria-label="Ajouter un booster souhaité">${I.plus}</button>`);
  WL=C;
  app.innerHTML=`<div class="view" style="gap:10px">
-  <div class="seg tc">${Object.keys(TCG).map(k=>`<button data-wt="${k}" aria-pressed="${k===WT}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+  <div class="seg tc">${Object.keys(TCG).map(k=>`<button data-wt="${k}" aria-pressed="${k===WT}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <div class="seg"><button data-wk="c" aria-pressed="${WK==='c'}">Cartes · ${C.length}${C.length?' · '+eur(tc):''}</button><button data-wk="b" aria-pressed="${WK==='b'}">Boosters · ${P.length}${P.length?' · '+eur(tp):''}</button></div>
   <div class="grow" id="pv"></div></div>`;
  if(WK==='c')pager($('#pv'),'souhaits-'+WT,C,(c,i)=>pocket(c,i,'w').replace('pk miss','pk').replace(/<span class="ln">.*?<\/span><\/button>$/,`<span class="ln"><span>${esc(c.lid||'')}</span><span style="color:var(--green)">${eur(c.e.pn)}</span></span></button>`).replace('<span class="slot">',`<span class="slot">${alertHit(c.e)?`<span class="alr">${I.bell}Prix atteint</span>`:c.e.tg!=null?`<span class="alr off">${I.bell}${eur(c.e.tg)}</span>`:''}`),
@@ -1171,7 +1173,7 @@ function drawPackNew(){
  const num=(n,l,val,ph,req)=>`<label>${l}<input name="${n}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(val??'')}" placeholder="${ph||''}" ${req?'required':''}></label>`;
  const q=SF.q||'';
  sheet(`<h2>${w?'Booster souhaité':'Ajouter un booster'}</h2>
- <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${EMB[t]}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
+ <div class="seg tc">${Object.keys(TCG).map(t=>`<button type="button" data-sft="${t}" aria-pressed="${t===k}" aria-label="${esc(TCG[t].n)}">${tcgIc(t)}<span>${esc(TCG[t].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
  ${all.length?`<label class="pks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pkq" type="search" placeholder="Rechercher un booster" value="${esc(q)}" autocomplete="off"></label>
   ${groups.length>1?`<div class="pkgr" id="pkgr">${groups.map(g=>`<button type="button" class="chip${g===SF.grp&&!q?' on':''}" data-pkg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
   <div id="pkbox"></div>`
@@ -1227,9 +1229,9 @@ function vDash(){
  const T=totals(DT),H=DT?(S.hist.t?.[DT]||{cv:[],sv:[]}):S.hist;
  const o=owned().filter(([id,e])=>!DT||tcgOf(id,e)===DT).map(([id,e])=>({id,e,v:val(e)})).sort((a,b)=>b.v-a.v),nt=innerWidth>=720?5:3;
  TOP=o.slice(0,nt).map(x=>({id:x.id,lid:x.e.lid,name:x.e.name,img:x.e.img}));
- const rows=!DT&&tcgs.length>1?`<div class="panel" style="flex:none;display:grid;gap:4px"><span class="lab">Par jeu</span>${tcgs.map(k=>{const x=totals(k);return `<button class="rw" style="border:0;padding:4px 0;height:auto" data-dt="${k}"><span class="ti">${EMB[k]}</span><span class="tx"><b>${esc(TCG[k].n)}</b><small>${x.n} carte${x.n>1?'s':''} · ${x.sq} booster${x.sq>1?'s':''}</small></span><span class="pr"><b>${eur(x.cv+x.sc)}</b><span>${eur(x.cv)} + ${eur(x.sc)}</span></span></button>`}).join('')}</div>`:'';
+ const rows=!DT&&tcgs.length>1?`<div class="panel" style="flex:none;display:grid;gap:4px"><span class="lab">Par jeu</span>${tcgs.map(k=>{const x=totals(k);return `<button class="rw" style="border:0;padding:4px 0;height:auto" data-dt="${k}"><span class="ti">${tcgIc(k)}</span><span class="tx"><b>${esc(TCG[k].n)}</b><small>${x.n} carte${x.n>1?'s':''} · ${x.sq} booster${x.sq>1?'s':''}</small></span><span class="pr"><b>${eur(x.cv+x.sc)}</b><span>${eur(x.cv)} + ${eur(x.sc)}</span></span></button>`}).join('')}</div>`:'';
  app.innerHTML=`<div class="view" style="gap:10px">
-  ${tcgs.length>1?`<div class="seg tc"><button data-dt="" aria-pressed="${!DT}">Tous</button>${tcgs.map(k=>`<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${EMB[k]}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
+  ${tcgs.length>1?`<div class="seg tc"><button data-dt="" aria-pressed="${!DT}">Tous</button>${tcgs.map(k=>`<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>`:''}
   <div class="big2"><div class="bt"><span>Valeur des cartes</span><b>${eur(T.cv)}</b><small class="note">${T.n} exemplaire${T.n>1?'s':''} · ${T.u} différente${T.u>1?'s':''}</small></div>
    <button class="bb" data-go="boosters"><span>Valeur des boosters</span><b>${eur(T.sc)}</b><small class="note">${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
   <div class="panel grow" style="min-height:110px;gap:6px"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart" id="tchart" style="flex:1;height:auto"><svg></svg></div></div>
