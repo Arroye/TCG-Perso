@@ -374,6 +374,12 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .trd small{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ro .toast{top:calc(108px + env(safe-area-inset-top))}
 .dsc{background:#5865F2!important;color:#fff!important;border-color:#5865F2!important;gap:8px}.dsc svg{width:22px;height:22px}
+.hstrip{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;flex:none;margin:-6px 0}
+.hs{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left}
+.hs img{width:24px;height:34px;object-fit:cover;border-radius:4px;flex:none}
+.hs span{display:grid;min-width:0;line-height:1.15}.hs small{font-size:10.5px;color:var(--muted);font-weight:700}
+.hs b{font-size:12.5px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs .hv{color:#0f8a6a;font-size:11.5px}
+.hsc span{justify-items:center;gap:1px}
 .fvb svg,.fr>svg{width:20px;height:20px;flex:none}.fvb{gap:8px}
 .noval #sflt,.noval .sv,.noval #cchart{visibility:hidden}
 .ro .qbar,.ro #qbtn{display:none!important}
@@ -739,6 +745,7 @@ function vHome(){cutOldLogos();
   return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
+  ${FRIEND?'':homeStrip()}
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
   ${hits&&!FRIEND?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
@@ -747,6 +754,20 @@ function vHome(){cutOldLogos();
 
  </div>`;
 }
+/* bandeau de l'accueil : carte la plus chère, dernière ajoutée, valeur sur 30 jours */
+function homeStrip(){
+ const o=owned();if(!o.length)return '';
+ const top=o.reduce((a,b)=>(b[1].pn||0)>(a[1].pn||0)?b:a),last=o.reduce((a,b)=>(b[1].u||0)>(a[1].u||0)?b:a);
+ const d0=ymd(new Date(Date.now()-30*864e5)),H=(S.hist.cv||[]).filter(p=>p[0]>=d0);
+ let spark='',delta='';
+ if(H.length>=2){const ys=H.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),W=64,Hh=22,X=i=>i/(H.length-1)*W,Y=v=>Hh-2-(v-lo)/((hi-lo)||1)*(Hh-4);
+  const up=ys[ys.length-1]>=ys[0],c=up?'#0f8a6a':'var(--red)',pc=ys[0]?Math.round((ys[ys.length-1]-ys[0])/ys[0]*100):0;
+  spark=`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="${ys.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  delta=`<small style="color:${c}">${pc>0?'+':''}${pc} %</small>`}
+ const cell=(lab,[id,e],extra)=>{const im=cImg(id,e.img,'low');return `<button class="hs" data-hs="${esc(id)}">${im?`<img alt="" loading="lazy" src="${esc(im)}" onerror="this.remove()">`:''}<span><small>${lab}</small><b>${esc(e.name||'')}</b>${extra}</span></button>`};
+ HS=[top,last].map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
+ return `<div class="hstrip">${cell('La plus chère',top,top[1].pn?`<small class="hv">${eur(top[1].pn)}</small>`:'')}${cell('Dernière ajoutée',last,'')}<button class="hs hsc" data-go="tableau"><span><small>30 jours</small>${spark||'<small>—</small>'}${delta}</span></button></div>`}
+let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Pokémon : séries puis extensions, en bandeaux illustrés ---------- */
@@ -1620,7 +1641,7 @@ function friendBar(){const b=$('#fbar');if(!b)return;b.hidden=!FRIEND;if(FRIEND)
 const RO_ACTS=new Set(['back','close','sclose','prev','next','eye','filters','freset','retry','refreshset','fquit']);
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-hs],[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(FRIEND){if(el.closest('#dock')){exitFriend(true);go(el.dataset.go);return}
   if(el.dataset.q||el.dataset.pq||el.dataset.pick||el.dataset.unpick||el.dataset.sft||el.dataset.pki||el.dataset.pkg||(el.dataset.act&&!RO_ACTS.has(el.dataset.act))||el.dataset.go==='boosters'||el.dataset.go==='tableau'||el.dataset.go==='reglages'||el.dataset.go==='journal'){ev.preventDefault();toast('Consultation seulement : c’est la collection de '+FRIEND.pseudo+'.');return}}
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
@@ -1634,6 +1655,7 @@ document.addEventListener('click',ev=>{
  if(el.dataset.st){ST=el.dataset.st;searchQ=$('#q')?.value||searchQ;render();return}
  if(el.dataset.wt){WT=el.dataset.wt;render();return}
  if(el.dataset.dbt){DBT=el.dataset.dbt;render();return}
+ if(el.dataset.hs){const i=HS.findIndex(x=>x.id===el.dataset.hs);if(i>=0)openCard(HS,i);return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
  if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
