@@ -3,7 +3,7 @@
 // 2. Relève les prix Cardmarket des cartes possédées ou souhaitées et des boosters,
 //    puis enregistre la valeur du jour dans le gist de la collection.
 // Prix One Piece : guide public de Cardmarket ; PokéWallet (facultatif) ne sert plus qu'en secours et pour les images.
-// Secrets : GIST_TOKEN (jeton GitHub, droit « gist ») et POKEWALLET_KEY (facultatif, pour One Piece).
+// Secrets : GIST_TOKEN (jeton GitHub, droit « gist »), POKEWALLET_KEY (facultatif, pour One Piece), VALOTCG_KEY (facultatif, prix Naruto).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -191,6 +191,7 @@ async function naruto(owned) {
       const nm = [c.Title, c.Version].filter(Boolean).join(' – ');
       cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r) });
     }
+    for (const c of cards) { const o = (prev.cards || []).find(x => x.id === c.id); if (o) Object.assign(c, { pn: o.pn ?? null, pf: o.pf ?? null, ...(o.vt ? { vt: o.vt, vs: o.vs } : {}) }); }
     if (!cards.length) continue;
     cards.sort((a, b) => (a.lid.startsWith('M') - b.lid.startsWith('M')) || (parseInt(a.lid) || 0) - (parseInt(b.lid) || 0) || (a._o - b._o) || a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
     cards.forEach(c => delete c._o);
@@ -204,6 +205,88 @@ async function naruto(owned) {
   out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'galerie officielle Naruto Mythos', sets: out });
   report.push(`Naruto : ${out.map(s => s.id + ' ' + s.total).join(', ')} cartes`);
+}
+
+/* ---------- Naruto Mythos : prix ValoTCG (clé gratuite « Sandbox » : 500 crédits par mois, 1 crédit par prix) ----------
+   Seules les cartes possédées ou souhaitées sont relevées, quelques-unes par nuit, les plus anciennes d'abord.
+   La correspondance carte ↔ fiche ValoTCG est gardée dans data/naruto/valotcg.json et refaite chaque mois. */
+const VALO = 'https://api.valotcg.com/data/v1', VALO_KEY = process.env.VALOTCG_KEY || '';
+const VALO_NIGHT = +(process.env.VALOTCG_PAR_NUIT || 12);
+let VALO_USED = 0;
+const valo = async (p, opt = {}) => {
+  const r = await fetch(VALO + p, { ...opt, headers: { Authorization: 'Bearer ' + VALO_KEY, Accept: 'application/json', 'User-Agent': UA, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  VALO_USED++;
+  if (!r.ok) throw new Error(`ValoTCG ${r.status} ${(await r.text()).slice(0, 160)}`);
+  return r.json();
+};
+const vItems = j => Array.isArray(j) ? j : (j?.items || j?.data || j?.results || []);
+async function valoAll(p) { const out = []; let cur = '', n = 0; do { const j = await valo(p + (p.includes('?') ? '&' : '?') + 'page_size=100' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); out.push(...vItems(j)); cur = j?.next_cursor || j?.cursor?.next || j?.next || ''; } while (cur && ++n < 15); return out; }
+const vNum = x => parseInt(String(x ?? '').replace(/^\D+/, ''), 10);
+const vRar = x => norm(x).replace(/\s+/g, '');
+function valoPrice(j) {
+  const L = vItems(j?.prices ?? j).flatMap(x => Array.isArray(x?.quotes) ? x.quotes.map(q => ({ source: x.source, ...q })) : [x]);
+  const pick = [];
+  for (const x of L) {
+    if (!x || x.status === 'missing') continue;
+    const a = first(x.amount, x.price, x.value, x.trend, x.avg, x.market, x.mid, x.median);
+    if (a == null) continue;
+    const cur = String(x.currency || 'EUR').toUpperCase(), eur = cur === 'EUR' ? a : cur === 'USD' ? Math.round(a * 86) / 100 : null;
+    if (eur == null) continue;
+    const src = String(x.source || '').toLowerCase(), rank = /cardmarket/.test(src) ? 0 : cur === 'EUR' ? 1 : 2;
+    pick.push({ eur, rank, src: src || 'valotcg' });
+  }
+  pick.sort((a, b) => a.rank - b.rank);
+  const v = first(j?.valotcg_price?.amount, j?.valotcg_price);
+  return pick[0] || (v != null ? { eur: v, src: 'valotcg' } : null);
+}
+async function narutoPrices(wanted) {
+  if (!VALO_KEY) { report.push('Naruto · prix : secret VALOTCG_KEY absent'); return; }
+  const dir = path.join(ROOT, 'naruto'), mf = path.join(dir, 'valotcg.json');
+  const M = await readJSON(mf, { at: '', map: {} });
+  const sets = {}; for (const f of ['KSH', 'SHS']) sets[f] = await readJSON(path.join(dir, f + '.json'), null);
+  const cards = Object.values(sets).filter(Boolean).flatMap(v => v.cards.map(c => ({ c, v })));
+  const need = cards.filter(x => wanted.has(x.c.id));
+  // correspondance : une fois par mois, ou si une carte voulue n'est pas encore associée
+  const stale = !M.at || Date.now() - Date.parse(M.at) > 30 * 864e5;
+  if (stale || need.some(x => !(x.c.id in M.map))) {
+    const eds = await valoAll('/editions?game=naruto_mythos&language=fr');
+    const per = {};
+    for (const [code, v] of Object.entries(sets)) {
+      if (!v) continue;
+      const base = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && !/2|promo/i.test(e.name.slice(v.name.length)) || String(e.code || '').toUpperCase() === code);
+      const promo = eds.filter(e => norm(e.name).startsWith(norm(v.name)) && /promo/i.test(e.name) && !/2/.test(e.name.slice(v.name.length)));
+      per[code] = { base: [], promo: [] };
+      for (const e of base) per[code].base.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${e.id}`));
+      for (const e of promo) per[code].promo.push(...await valoAll(`/cards?game=naruto_mythos&language=fr&edition_id=${e.id}`));
+    }
+    let ok = 0;
+    for (const { c, v } of cards) {
+      const pool = per[v.id]?.[/-P(-\d+)?$/.test(c.lid) ? 'promo' : 'base'] || [];
+      const n = /^M/.test(c.lid) ? null : vNum(c.lid);
+      let cand = pool.filter(x => n != null ? vNum(x.number) === n : norm(x.name) === norm(c.name));
+      if (cand.length > 1) { const r = cand.filter(x => vRar(x.rarity) === vRar(c.rar)); if (r.length) cand = r; }
+      if (cand.length > 1 && c.name) { const r = cand.filter(x => norm(x.name) === norm(c.name)); if (r.length) cand = r; }
+      M.map[c.id] = cand.length === 1 ? String(cand[0].card_id ?? cand[0].id) : null;
+      if (M.map[c.id]) ok++;
+    }
+    M.at = new Date().toISOString(); M.eds = eds.map(e => ({ id: e.id, name: e.name, code: e.code }));
+    await writeJSON(mf, M);
+    report.push(`Naruto · correspondance ValoTCG : ${ok} cartes sur ${cards.length} (${eds.length} éditions)`);
+  }
+  // prix : les cartes voulues jamais relevées d'abord, puis les plus anciennes
+  const todo = need.filter(x => M.map[x.c.id]).sort((a, b) => String(a.c.vt || '').localeCompare(String(b.c.vt || ''))).slice(0, VALO_NIGHT);
+  let ok = 0, shown = false;
+  for (const { c } of todo) {
+    try {
+      const j = await valo(`/cards/${encodeURIComponent(M.map[c.id])}/prices`);
+      if (process.env.DEBUG_OP && !shown) { log('ValoTCG exemple :', JSON.stringify(j).slice(0, 1200)); shown = true; }
+      const p = valoPrice(j); c.vt = ymd();
+      if (p) { c.pn = p.eur; c.vs = p.src; ok++; }
+    } catch (e) { log('  ! ValoTCG', c.id, e.message); if (/ 40[13] | 429 /.test(e.message)) break; }
+  }
+  for (const v of Object.values(sets)) if (v) await writeJSON(path.join(dir, v.id + '.json'), v);
+  const left = need.filter(x => M.map[x.c.id] && !x.c.vt).length;
+  report.push(`Naruto · prix ValoTCG : ${ok} relevés sur ${todo.length} cette nuit (${need.length} cartes suivies${left ? ', ' + left + ' jamais relevées' : ''}) · ${VALO_USED} crédits`);
 }
 
 /* ---------- One Piece : PokéWallet (clé gratuite, 100 requêtes par heure) ---------- */
@@ -462,7 +545,7 @@ async function prices(S, label = 'Gist') {
   const OPIMG = await readJSON(path.join(ROOT, 'onepiece', 'images.json'), {});
   for (const id of ids.filter(i => i.includes(':'))) {
     const e = S.cards[id], tcg = id.split(':')[0];
-    if (!e.set || tcg === 'naruto') continue;
+    if (!e.set) continue;
     const f = path.join(ROOT, tcg, e.set + '.json');
     files[f] ??= await readJSON(f, null);
     const c = files[f]?.cards?.find(x => x.id === id);
@@ -561,6 +644,10 @@ if (only === 'all' || only === 'data') {
   await riftOfficial().catch(e => report.push('Riftbound (galerie) : erreur ' + e.message));
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
   await naruto(new Set([...Object.keys(g?.S?.cards || {}), ...accounts.flatMap(a => Object.keys(a.data?.cards || {}))])).catch(e => report.push('Naruto : erreur ' + e.message));
+}
+if (only === 'all' || only === 'data' || only === 'prices') {
+  const want = new Set(); for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const [id, e] of Object.entries(S.cards || {})) if (id.startsWith('naruto:') && (qty(e) > 0 || e.w)) want.add(id);
+  await narutoPrices(want).catch(e => report.push('Naruto · prix : erreur ' + e.message));
 }
 if (only === 'all' || only === 'data' || only === 'prices') await cmOnePiece().catch(e => report.push('One Piece · prix Cardmarket : erreur ' + e.message));
 if (g && (only === 'all' || only === 'prices')) {

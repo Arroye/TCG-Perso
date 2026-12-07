@@ -25,6 +25,7 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+          VALOTCG_KEY: ${{ secrets.VALOTCG_KEY }}
           SUPABASE_URL: https://vuavolwsmiknzyooatnv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           DEBUG_OP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
