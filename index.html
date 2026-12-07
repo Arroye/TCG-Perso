@@ -691,7 +691,7 @@ function band(o){if(o.ext)return `<button class="band ext${o.own?' own':''}" dat
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 /* logos des séries sans logo officiel TCGdex (réutilise ceux fournis par Adrien) */
-const SERLOGO={'Promos':'img/ext/pk-tpci','Jumbos':'img/ext/pk-jumbo','World Championships':'img/ext/pk-wc00','Kit du Dresseur':'img/ext/pk-kit'};
+const SERLOGO={'Ligue Pokémon':'img/ext/pk-ligue','Promos':'img/ext/pk-tpci','Jumbos':'img/ext/pk-jumbo','World Championships':'img/ext/pk-wc00','Kit du Dresseur':'img/ext/pk-kit'};
 async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
