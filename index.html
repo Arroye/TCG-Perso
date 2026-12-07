@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,9 @@
  color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* jamais de zoom : 16 px minimum dans les champs (sinon iPhone zoome), pas de pincement ni de double-tap */
+input,select,textarea{font-size:16px!important}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.4 Manrope,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 h1,h2,h3{margin:0;font-weight:800;color:var(--green);letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
@@ -367,6 +370,9 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 <div class="modal" id="sheetw" hidden role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
 <script>
+// iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 {
 /* ---------- utilitaires ---------- */
 const API='https://api.tcgdex.net/v2/fr';
