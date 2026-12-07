@@ -421,6 +421,6 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .dash .dtop .pr b{white-space:nowrap;color:var(--hd)}
 
 /* total de l'accueil : texte en néon noir et vert, comme les tuiles */
-.htot{text-shadow:none;background:linear-gradient(135deg,#0b0f0f 0%,#0f8a6a 55%,#0b0f0f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 0 5px rgba(40,220,170,.55)) drop-shadow(0 0 1px rgba(0,0,0,.35))}
-:root[data-theme=dark] .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%);filter:drop-shadow(0 0 6px rgba(40,220,170,.5)) drop-shadow(0 0 1px #000)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%);filter:drop-shadow(0 0 6px rgba(40,220,170,.5)) drop-shadow(0 0 1px #000)}}
+.htot{text-shadow:none;background:linear-gradient(135deg,#0b0f0f 0%,#0f8a6a 55%,#0b0f0f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+:root[data-theme=dark] .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%)}}
