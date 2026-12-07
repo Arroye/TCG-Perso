@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '17 2 * * *'   # chaque nuit vers 3 h 17 (heure de Paris en hiver)
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'all = relevé complet ; logos-get = exporter les images de l’accueil ; logos-set = envoyer img/logos/ vers l’appli'
+        default: all
 permissions:
   contents: write
 concurrency:
@@ -22,7 +26,14 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
           DEBUG_OP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
-        run: node scripts/nuit.mjs
+        run: node scripts/nuit.mjs ${{ inputs.mode || 'all' }}
+      - name: Images de l'accueil
+        if: ${{ inputs.mode == 'logos-get' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: logos
+          path: /tmp/logos
+          retention-days: 1
       - name: Enregistrer les listes de cartes
         run: |
           git config user.name "Relevé de nuit"

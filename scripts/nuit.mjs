@@ -431,6 +431,21 @@ const only = process.argv[2] || 'all';
 const skip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const g = await loadGist().catch(e => { log('! gist :', e.message); return null; });
 if (!g) report.push(GIST_TOKEN ? 'Gist introuvable : synchronise d’abord l’appli une fois.' : 'Prix : ignorés (secret GIST_TOKEN absent)');
+// images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
+if (g && only === 'logos-get') {
+  await fs.mkdir('/tmp/logos', { recursive: true });
+  for (const [k, v] of Object.entries(g.S.logos || {})) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(v?.d || ''); if (m) { await fs.writeFile(`/tmp/logos/${k}.${m[1]}`, Buffer.from(m[2], 'base64')); report.push(`Image ${k} exportée`); } }
+}
+if (g && only === 'logos-set') {
+  const dir = path.resolve(ROOT, '..', 'img', 'logos'), now = await loadGist(), cur = now?.S || g.S;
+  cur.logos = cur.logos || {};
+  for (const f of await fs.readdir(dir).catch(() => [])) {
+    const m = /^(\w+)\.(webp|png)$/.exec(f); if (!m) continue;
+    cur.logos[m[1]] = { d: `data:image/${m[2]};base64,` + (await fs.readFile(path.join(dir, f))).toString('base64'), u: Date.now(), cut: 1 };
+    report.push(`Image ${m[1]} envoyée vers l’appli`);
+  }
+  await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
+}
 if (only === 'all' || only === 'data') {
   await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
