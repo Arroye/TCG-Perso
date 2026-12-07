@@ -419,3 +419,8 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .dash .dtop .tx{display:grid;gap:1px;min-width:0}.dash .dtop .tx b,.dash .dtop .tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dash .dtop .lab{font-size:10.5px}
 .dash .dtop .pr b{white-space:nowrap;color:var(--hd)}
+
+/* total de l'accueil : même néon que les tuiles */
+.htot{display:inline-block;padding:2px 10px;border-radius:999px;text-shadow:none;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#0b0f0f,#0f8a6a 55%,#0b0f0f) border-box;box-shadow:0 0 8px -2px rgba(40,220,170,.5),0 0 3px -1px rgba(0,0,0,.6);line-height:1.35}
+:root[data-theme=dark] .htot{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#000,#16b386 55%,#000) border-box;box-shadow:0 0 10px -2px rgba(40,220,170,.45)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .htot{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#000,#16b386 55%,#000) border-box;box-shadow:0 0 10px -2px rgba(40,220,170,.45)}}
