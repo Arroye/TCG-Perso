@@ -101,6 +101,10 @@ main{flex:1;min-height:0;position:relative}
 .tcg b{font-size:15px;color:var(--green)}
 .tcg small{font-size:12px;color:var(--muted);font-weight:600}
 .tcg.soon .ic{opacity:.55}
+.tcg.pic{border:0;background:none;padding:0;gap:4px;box-shadow:none}.tcg.pic:hover{box-shadow:none}
+.tpic{display:block;width:auto;max-width:100%;margin:0 auto;height:118px;padding:0;border:0;background:none;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.tpic img{display:block;width:auto;max-width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(29,38,38,.18));pointer-events:none}
+.tpic:active{transform:scale(.94)}
 .rel{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px 14px;border-radius:14px;background:var(--gold-soft);width:100%}
 .rel .l{display:flex;justify-content:space-between;align-items:center}
 .rel .l span{font-size:12px;color:var(--olive);font-weight:700}
@@ -429,6 +433,7 @@ const EMB={
   <path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#F1D49A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 14l-5 24 9 16-7 34" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg>`
 };
 const tcgIc=k=>S.logos[k]?.d?`<img alt="" src="${esc(S.logos[k].d)}">`:(EMB[k]||'');
+const hasLogo=k=>!!S.logos[k]?.d;
 /* ---------- état (synchronisé) ---------- */
 const DEFAULT_REL=[
  {id:'r1',tcg:'pokemon',name:'Méga-Évolution – Poings Fluides',date:'2027-02-06',u:1},
@@ -618,12 +623,14 @@ function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map
  return mine.concat(auto).filter(r=>r.date>=today)}
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
-function vHome(){
+function vHome(){cutOldLogos();
  title('Classeur TCG');const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
+  // avec une image perso : l'image détourée est elle-même le bouton, sans cadre autour
+  if(hasLogo(k))return `<div class="tcg pic"><button class="tpic" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><img alt="" src="${esc(S.logos[k].d)}"></button><small>${n}</small></div>`;
   return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>Mes collections</h2><span class="note">${T.n} carte${T.n>1?'s':''} · ${eur(T.cv)}</span></div>
@@ -1252,7 +1259,26 @@ function readImg(file,max,cb){
   const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);let d=c.toDataURL('image/webp',max>=500?.74:.82);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.78);cb(d)};img.src=r.result};r.readAsDataURL(file);
 }
-function readLogo(file,k){readImg(file,400,d=>{S.logos[k]={d,u:Date.now()};save();toast('Logo enregistré.');render()})}
+/* retire le fond blanc (ou uni clair) d'une image : remplissage depuis les bords, puis recadrage sur ce qui reste */
+function cutWhite(src,cb){const img=new Image();img.onload=()=>{
+ const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0);
+ let D;try{D=x.getImageData(0,0,w,h)}catch(e){cb(src);return}const p=D.data,N=w*h,bg=new Uint8Array(N),st=[];
+ const light=i=>{const r=p[i*4],g=p[i*4+1],b=p[i*4+2],a=p[i*4+3];return a<20||(Math.min(r,g,b)>222&&Math.max(r,g,b)-Math.min(r,g,b)<26)};
+ for(let i=0;i<w;i++){st.push(i,(h-1)*w+i)}for(let j=0;j<h;j++){st.push(j*w,j*w+w-1)}
+ while(st.length){const i=st.pop();if(bg[i]||!light(i))continue;bg[i]=1;const X=i%w,Y=(i/w)|0;if(X>0)st.push(i-1);if(X<w-1)st.push(i+1);if(Y>0)st.push(i-w);if(Y<h-1)st.push(i+w)}
+ let n=0;for(let i=0;i<N;i++)if(bg[i])n++;if(n<N*.02){cb(src);return}// pas de fond clair : on ne touche à rien
+ let x0=w,y0=h,x1=-1,y1=-1;
+ for(let i=0;i<N;i++){const X=i%w,Y=(i/w)|0;if(bg[i]){p[i*4+3]=0;continue}
+  // bord adouci : pixel clair voisin du fond → semi-transparent
+  const nb=(X>0&&bg[i-1])||(X<w-1&&bg[i+1])||(Y>0&&bg[i-w])||(Y<h-1&&bg[i+w]);if(nb){const m=Math.min(p[i*4],p[i*4+1],p[i*4+2]);if(m>200)p[i*4+3]=Math.round(p[i*4+3]*Math.max(.25,(255-m)/55))}
+  if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
+ if(x1<0){cb(src);return}x.putImageData(D,0,0);
+ const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+ let d=o.toDataURL('image/webp',.86);if(!d.startsWith('data:image/webp'))d=o.toDataURL('image/png');cb(d)};img.onerror=()=>cb(src);img.src=src}
+function readLogo(file,k){readImg(file,400,d=>cutWhite(d,d2=>{S.logos[k]={d:d2,u:Date.now(),cut:1};save();toast('Image enregistrée, fond retiré.');render()}))}
+/* images déjà enregistrées : on retire leur fond une seule fois */
+function cutOldLogos(){let todo=Object.entries(S.logos||{}).filter(([,v])=>v?.d&&!v.cut);if(!todo.length)return;let left=todo.length;
+ for(const[k,v]of todo)cutWhite(v.d,d2=>{S.logos[k]={d:d2,u:Date.now(),cut:1};if(!--left){save();if(route==='accueil')render()}})}
 
 /* ---------- synchronisation GitHub (gist secret) ---------- */
 const GH='https://api.github.com',FN='classeur-tcg.json';
