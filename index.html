@@ -158,7 +158,9 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band.ext .lg .lgp{height:58px;max-height:58px;filter:drop-shadow(0 2px 3px rgba(29,38,38,.25))}
 .band.ext .lg span{font-size:13px;color:var(--olive)}
 .band .art{position:absolute;inset:0 0 0 auto;width:46%;background:center 22%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%);opacity:.9}
-.band .art.fit{background-size:contain;background-position:right 10px center;-webkit-mask-image:none;mask-image:none;width:38%;top:6px;bottom:6px;inset:6px 0 6px auto}
+.band .art.fit{position:relative;inset:auto;order:3;flex:0 0 30%;align-self:stretch;margin:6px 0;background-size:contain;background-position:right center;-webkit-mask-image:none;mask-image:none;width:auto;opacity:1}
+/* illustration à droite : elle prend sa propre place, le texte ne passe plus dessous */
+.band:has(.art.fit) .tx{padding-right:0}
 .band::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--sage)}
 .band.own::before{background:var(--orange)}
 .band .lg{position:relative;width:96px;height:44px;flex:none;display:grid;place-items:center}
@@ -167,7 +169,7 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band .lg span{font-size:11px;font-weight:800;color:var(--teal);text-align:center}
 .band .tx{position:relative;flex:1;min-width:0;display:grid;gap:3px;padding-right:20%}
 .band .tx b{font-size:15px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.band .tx small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.band .tx small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg{display:block;height:4px;border-radius:2px;background:#eceee9;overflow:hidden}
 .pg i{display:block;height:100%;background:var(--orange);border-radius:2px}
 .band .pg{max-width:160px}
@@ -689,7 +691,7 @@ function band(o){if(o.ext)return `<button class="band ext${o.own?' own':''}" dat
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 /* logos des séries sans logo officiel TCGdex (réutilise ceux fournis par Adrien) */
-const SERLOGO={'Promos':'img/ext/pk-tpci','Jumbos':'img/ext/pk-jumbo','World Championships':'img/ext/pk-wc00','Kit du Dresseur':'img/ext/pk-tk-xy'};
+const SERLOGO={'Promos':'img/ext/pk-tpci','Jumbos':'img/ext/pk-jumbo','World Championships':'img/ext/pk-wc00','Kit du Dresseur':'img/ext/pk-kit'};
 async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
