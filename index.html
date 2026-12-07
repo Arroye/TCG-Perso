@@ -41,7 +41,7 @@ svg{display:block}
 .ib.on::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--orange)}
 #sync i{position:absolute;right:9px;bottom:10px;width:8px;height:8px;border-radius:50%;border:2px solid #fff;background:#c9ccc6}
 #sync[data-s=ok] i{background:var(--up)}#sync[data-s=need] i,#sync[data-s=busy] i{background:var(--gold)}#sync[data-s=err] i{background:var(--down)}
-#sync[data-s=busy] svg{animation:pulse 1s infinite alternate}
+#sync[data-s=busy] svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{to{opacity:.35}}
 
 /* zone principale : un écran = une page */
@@ -114,6 +114,16 @@ main{flex:1;min-height:0;position:relative}
 .dock button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;color:var(--green);font-size:12px;font-weight:700}
 .dock button:hover{background:var(--soft)}
 .dock svg{width:24px;height:24px}
+.gdock{flex:none;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;z-index:5}
+.gdock button{padding:6px 2px;gap:2px;font-size:11px;color:var(--muted);border-radius:12px;transition:background .15s,color .15s,transform .15s}
+.gdock button[aria-current=page]{color:var(--green)}
+.gdock svg{width:23px;height:23px}
+.gdock button.drop{background:var(--soft);color:var(--orange);transform:scale(1.12)}
+.gdock button.drop.hot{background:var(--orange);color:#fff}
+.pk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dragc{position:fixed;z-index:60;width:74px;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);filter:drop-shadow(0 8px 16px rgba(0,0,0,.3));border-radius:6px;transition:opacity .15s}
+.dragc img{width:100%;border-radius:5px;display:block}
+.dragc .nm{display:grid;place-items:center;aspect-ratio:63/88;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:10px;padding:4px;text-align:center}
 .bcase{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 12px;border:1px solid var(--line);border-radius:16px;width:100%;text-align:left;background:#fff}
 .bcase:hover{border-color:var(--sage)}
 .bcase.big{flex:1;min-height:200px;flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 12px;background:linear-gradient(180deg,#fff,var(--gold-soft))}
@@ -163,6 +173,7 @@ main{flex:1;min-height:0;position:relative}
 .slot{position:relative;flex:1;min-height:0;border-radius:6px;overflow:hidden;background:var(--soft);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)}
 .slot img{width:100%;height:100%;object-fit:contain;display:block}
 .pk.miss .slot img{filter:grayscale(1);opacity:.28}
+body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .pk.own .slot{box-shadow:0 1px 4px rgba(29,38,38,.18)}
 .slot .nm{position:absolute;inset:5px;display:grid;place-items:center;font-size:12px;font-weight:700;line-height:1.25;padding:8px;color:var(--teal);text-align:center;border:1.5px dashed var(--sage);border-radius:5px;background:#fff}
 .pk.miss .slot .nm{color:#a3a9a7;border-color:#dcdfd9}
@@ -260,7 +271,7 @@ main{flex:1;min-height:0;position:relative}
 .sbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sbig b{font-size:22px;color:var(--green)}.sbig span{font-weight:700;font-size:14px}
 .curf{display:flex;gap:8px}.curf .sel{flex:1}
 .steps{margin:6px 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--green);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--green);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px);text-align:center}
 
 /* ouverture d'un booster */
 .packfx{position:fixed;inset:0;z-index:30;background:rgba(255,255,255,.96);display:grid;place-items:center;cursor:pointer}
@@ -340,9 +351,10 @@ main{flex:1;min-height:0;position:relative}
   <button class="ib" id="back" data-act="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1 id="ttl">Classeur TCG</h1>
   <span id="tools" style="display:flex"></span>
-  <button class="ib" id="sync" data-act="sync" data-s="off" aria-label="Synchroniser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg><i></i></button>
+  <button class="ib" id="sync" data-act="sync" data-s="off" aria-label="Synchroniser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg><i></i></button>
 </header>
 <main id="app"></main>
+<nav class="dock gdock" id="dock"><button data-go="accueil" data-tab="accueil"></button><button data-go="recherche" data-tab="recherche"></button><button data-go="souhaits" data-tab="souhaits" id="dkw"></button><button data-go="tableau" data-tab="tableau"></button><button data-go="reglages" data-tab="reglages"></button></nav>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div class="modal" id="sheetw" hidden role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
@@ -380,6 +392,9 @@ async function loadEN(){if(ENS&&Date.now()-ENS.t<7*DAY)return ENS;try{const L=aw
 const enOf=id=>ENS?.m?.[id];
 async function pool(items,n,fn){let i=0;const w=async()=>{while(i<items.length){const k=i++;try{await fn(items[k],k)}catch(e){}}};await Promise.all(Array.from({length:Math.min(n,items.length)},w))}
 const I={
+ eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>',
  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg>',
  rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
  prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -575,7 +590,7 @@ function pager(el,key,items,cell,o){
  const go=d=>{const p=(PAGE[key]||0)+d;if(p<0||p>=pages)return;PAGE[key]=p;draw()};
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
  let sx=0,sy=0;box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
- box.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
+ box.addEventListener('touchend',e=>{if(DRAGGED)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
  const ro=new ResizeObserver(draw);ro.observe(v);
  PAGER={go,draw,ro};draw();
 }
@@ -591,6 +606,8 @@ function tools(html){$('#tools').innerHTML=html||''}
 function title(t){$('#ttl').textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
+ {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['search','Recherche'],souhaits:['heart','Souhaits'],tableau:['dash','Tableau'],reglages:['gear','Réglages']};D.querySelectorAll('button').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'})}
+  const top=decodeURIComponent(route).split('-')[0];D?.querySelectorAll('button').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
  $('#back').hidden=route==='accueil';$('#sync').hidden=false;tools('');
  const r=decodeURIComponent(route);
@@ -635,7 +652,7 @@ function vHome(){cutOldLogos();
   <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${EMB[r.tcg]||''}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
   <button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>
-  <nav class="dock"><button data-go="recherche">${I.search}<span>Recherche</span></button><button data-go="souhaits">${I.heart}<span>Souhaits</span></button><button data-go="tableau">${I.dash}<span>Tableau</span></button><button data-go="reglages">${I.gear}<span>Réglages</span></button></nav>
+
  </div>`;
 }
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -730,7 +747,8 @@ async function runSearch(){
 let F={show:'all',promo:false,rar:'',cat:'',sort:'num'},CUR=null,VIEW=[];
 /* saisie rapide : un toucher sur une carte = +1, un appui long = sa fiche */
 let QUICK=LS.get('ctcg-quick',false);
-const setTools=()=>`<button class="ib${QUICK?' on':''}" id="qbtn" data-act="quick" aria-pressed="${QUICK}" aria-label="Saisie rapide">${I.bolt}</button><button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`;
+let EYE=!!LS.get('ctcg-eye',false);document.body.classList.toggle('eye',EYE);
+const setTools=()=>`<button class="ib${EYE?' on':''}" id="ebtn" data-act="eye" aria-pressed="${EYE}" aria-label="Voir les cartes manquantes en couleur">${EYE?I.eye:I.eyeOff}</button><button class="ib${QUICK?' on':''}" id="qbtn" data-act="quick" aria-pressed="${QUICK}" aria-label="Saisie rapide">${I.bolt}</button><button class="ib" id="fbtn" data-act="filters" aria-label="Filtres">${I.filter}</button>`;
 function quickBar(){const b=$('#qbar');if(b)b.hidden=!QUICK}
 function quickAdd(c){
  const t=DET[c.id],e=entry(c),was=full(),k=t?.has&&!t.has.n?(t.has.h?'h':'r'):'n';
@@ -1028,6 +1046,27 @@ function pickSheet(id){
   <button class="btn" data-act="sclose">OK</button>`);
 }
 let LP=null,LPdone=false,LPopen=false,LPo=null;
+/* glisser une carte sur « Souhaits » (barre du bas) : appui long, puis on déplace la carte et on la lâche sur le cœur */
+let DG=null,DGt=null,DGs=null,DRAGGED=false;
+const dgList=ctx=>ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP;
+function dgEnd(drop){clearTimeout(DGt);DGt=null;DGs=null;if(!DG)return;const{c,el}=DG;DG=null;el.remove();const w=$('#dkw');w?.classList.remove('drop','hot');
+ if(drop&&c){const e=entry(c);if(e.w)toast('Déjà dans tes souhaits.');else{e.w=true;e.u=Date.now();save();PAGER?.draw();
+  toast(`${c.name} ajoutée aux souhaits.`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x.w=false;x.u=Date.now();if(!qty(x))delete S.cards[c.id];save();PAGER?.draw()});
+  w?.animate?.([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350})}}
+ setTimeout(()=>{DRAGGED=false},80)}
+document.addEventListener('pointerdown',e=>{if(QUICK||e.button>0||M)return;const b=e.target.closest('.pk[data-open]');if(!b||b.dataset.ctx==='w')return;
+ DGs={x:e.clientX,y:e.clientY,b};clearTimeout(DGt);
+ DGt=setTimeout(()=>{if(!DGs)return;const c=dgList(b.dataset.ctx)?.[+b.dataset.open];if(!c)return;DRAGGED=true;
+  const el=document.createElement('div');el.className='dragc';const im=b.querySelector('img');el.innerHTML=im?`<img alt="" src="${esc(im.src)}">`:`<span class="nm">${esc(c.name)}</span>`;
+  el.style.left=DGs.x+'px';el.style.top=DGs.y+'px';document.body.appendChild(el);DG={c,el};$('#dkw')?.classList.add('drop');navigator.vibrate?.(15)},380)});
+document.addEventListener('pointermove',e=>{if(DGs&&!DG&&Math.hypot(e.clientX-DGs.x,e.clientY-DGs.y)>10){clearTimeout(DGt);DGs=null}
+ if(!DG)return;e.preventDefault();DG.el.style.left=e.clientX+'px';DG.el.style.top=e.clientY+'px';
+ const w=$('#dkw');if(w){const r=w.getBoundingClientRect(),m=18;w.classList.toggle('hot',e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m-30&&e.clientY<r.bottom+m)}},{passive:false});
+document.addEventListener('pointerup',()=>dgEnd(!!$('#dkw')?.classList.contains('hot')));
+document.addEventListener('pointercancel',()=>dgEnd(false));
+document.addEventListener('touchmove',e=>{if(DG)e.preventDefault()},{passive:false});
+document.addEventListener('click',e=>{if(DRAGGED&&e.target.closest('.pk')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.pk'))e.preventDefault()});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-open][data-ctx="v"]');if(!b||!QUICK)return;LPopen=false;clearTimeout(LPo);LPo=setTimeout(()=>{LPopen=true;openCard(VIEW,+b.dataset.open)},480)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(LPo)));
 document.addEventListener('contextmenu',e=>{if(QUICK&&e.target.closest('[data-open]'))e.preventDefault()});
@@ -1355,6 +1394,7 @@ document.addEventListener('click',ev=>{
  else if(a==='sync')Drive.sync();
  else if(a==='retry')render();
  else if(a==='filters'){if(CUR)filterSheet()}
+ else if(a==='eye'){EYE=!EYE;LS.set('ctcg-eye',EYE);document.body.classList.toggle('eye',EYE);const b=$('#ebtn');if(b){b.classList.toggle('on',EYE);b.setAttribute('aria-pressed',EYE);b.innerHTML=EYE?I.eye:I.eyeOff}toast(EYE?'Cartes manquantes affichées en couleur.':'Cartes manquantes grisées.')}
  else if(a==='quick'){QUICK=!QUICK;LS.set('ctcg-quick',QUICK);const b=$('#qbtn');if(b){b.classList.toggle('on',QUICK);b.setAttribute('aria-pressed',QUICK)}quickBar();toast(QUICK?'Saisie rapide activée : touche = +1':'Saisie rapide désactivée')}
  else if(a==='freset'){F={show:'all',promo:false,rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
  else if(a==='addseal')packNew('seal');
