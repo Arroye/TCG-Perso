@@ -161,6 +161,7 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band .art.fit{position:relative;inset:auto;order:3;flex:0 0 30%;align-self:stretch;margin:6px 0;background-size:contain;background-position:right center;-webkit-mask-image:none;mask-image:none;width:auto;opacity:1}
 /* illustration à droite : elle prend sa propre place, le texte ne passe plus dessous */
 .band:has(.art.fit) .tx{padding-right:0}
+@media(max-width:430px){.band{gap:9px;padding:0 10px 0 12px}.band .lg{width:80px}.band .art.fit{flex-basis:25%}.band .tx b{font-size:14px}.band .tx small{font-size:11.5px}}
 .band::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--sage)}
 .band.own::before{background:var(--orange)}
 .band .lg{position:relative;width:96px;height:44px;flex:none;display:grid;place-items:center}
