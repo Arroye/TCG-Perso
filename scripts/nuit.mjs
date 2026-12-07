@@ -256,6 +256,19 @@ async function onepiece() {
     out.push({ id: code, name, kind: se.label.split(/\s-|\s</)[0].trim(), order: n, total: cards.length, art: art?.img || '', packs });
     await sleep(800);
   }
+  // « Carte d'autres produits » : chaque carte rejoint l'extension de son numéro (OP11-041 → OP-11, ST21-001 → ST-21)
+  for (const o of out.filter(x => /^AUTRES/.test(x.id))) {
+    const f = path.join(dir, o.id + '.json'), j = await readJSON(f, { cards: [] }), left = [];
+    for (const c of j.cards) {
+      const pre = String(c.lid).split('-')[0].toUpperCase();
+      const t = out.find(x => !/^(AUTRES|PROMO)/.test(x.id) && x.id.replace(/-/g, '').toUpperCase().startsWith(pre));
+      if (!t) { left.push(c); continue; }
+      const tf = path.join(dir, t.id + '.json'), tj = await readJSON(tf, null);
+      if (!tj) { left.push(c); continue; }
+      if (!tj.cards.some(x => x.id === c.id)) { tj.cards.push(c); tj.cards.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })); await writeJSON(tf, tj); t.total = tj.cards.length; }
+    }
+    if (left.length) { j.cards = left; o.total = left.length; await writeJSON(f, j); } else out.splice(out.indexOf(o), 1);
+  }
   // les anciennes listes PokéWallet (identifiants op_…) sont remplacées
   for (const f of await fs.readdir(dir).catch(() => [])) if (f.endsWith('.json') && f !== 'sets.json' && !out.some(s => s.id + '.json' === f)) await fs.unlink(path.join(dir, f));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'site officiel One Piece Card Game', sets: out });
