@@ -101,10 +101,8 @@ main{flex:1;min-height:0;position:relative}
 .tcg b{font-size:15px;color:var(--green)}
 .tcg small{font-size:12px;color:var(--muted);font-weight:600}
 .tcg.soon .ic{opacity:.55}
-.tcg.pic{border:0;background:none;padding:0;gap:4px;box-shadow:none}.tcg.pic:hover{box-shadow:none}
-.tpic{display:block;width:auto;max-width:100%;margin:0 auto;height:118px;padding:0;border:0;background:none;transition:transform .15s;-webkit-tap-highlight-color:transparent}
-.tpic img{display:block;width:auto;max-width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(29,38,38,.18));pointer-events:none}
-.tpic:active{transform:scale(.94)}
+/* image perso détourée : plus de rond autour, juste l'image */
+.tcg .ic.pic{width:100%;height:76px;border-radius:0;background:none}.tcg .ic.pic img{width:auto;max-width:100%;height:76px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(29,38,38,.15))}
 .rel{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px 14px;border-radius:14px;background:var(--gold-soft);width:100%}
 .rel .l{display:flex;justify-content:space-between;align-items:center}
 .rel .l span{font-size:12px;color:var(--olive);font-weight:700}
@@ -629,9 +627,7 @@ function vHome(){cutOldLogos();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
-  // avec une image perso : l'image détourée est elle-même le bouton, sans cadre autour
-  if(hasLogo(k))return `<div class="tcg pic"><button class="tpic" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><img alt="" src="${esc(S.logos[k].d)}"></button><small>${n}</small></div>`;
-  return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  return `<button class="tcg" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>Mes collections</h2><span class="note">${T.n} carte${T.n>1?'s':''} · ${eur(T.cv)}</span></div>
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
