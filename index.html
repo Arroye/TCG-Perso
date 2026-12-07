@@ -508,6 +508,7 @@ const I={
  filter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>',
  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.1 4.4 1.7 5 4.4"/></svg>',
  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
@@ -848,12 +849,37 @@ async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const 
  await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name})});
  return XIDX[k]=all}
 function vSearch(){
- title('Recherche');
+ title('Recherche');tools(`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf" hidden></label>`);
  app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc"><button data-st="all" aria-pressed="${ST==='all'}" style="font-weight:800">Tout</button>${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <input class="sel" id="q" type="search" placeholder="${ST==='all'?'Une carte, tous jeux confondus (ex. Luffy)':ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
  const q=$('#q');if(!searchQ)q.focus();runSearch();
 }
+/* scan : photo d'une carte → lecture du numéro (OCR) → cartes correspondantes */
+let OCRW=null;
+async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker('eng');return OCRW}
+function crop(bm,y0,y1){const W=Math.min(1200,bm.width),k=W/bm.width,c=document.createElement('canvas');c.width=W;c.height=Math.round(bm.height*(y1-y0)*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bm,0,bm.height*y0,bm.width,bm.height*(y1-y0),0,0,c.width,c.height);return c}
+async function scanCard(file){
+ const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;sr.innerHTML='<p class="empty">Lecture de la carte… (la première fois, l’outil de lecture se télécharge)</p>';
+ try{const bm=await createImageBitmap(file),w=await ocr();
+  const bot=(await w.recognize(crop(bm,.82,1))).data.text,top=(await w.recognize(crop(bm,0,.16))).data.text;
+  let txt=bot;let m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(txt)||(/\d{1,3}\s*\/\s*\d{2,3}/.test(txt)?null:(txt=(await w.recognize(crop(bm,0,1))).data.text,/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(txt)));
+  const found=[],nt=norm(top);
+  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const all=await xIndex('onepiece').catch(()=>[]);found.push(...all.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)))}
+  const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
+  if(!found.length&&n){const N=+n[1],T=+n[2];
+   if(!SERIES)try{await loadSeries()}catch(e){}
+   const sets=allSets().filter(x=>x.off===T||x.total===T).slice(0,8);
+   await Promise.all(sets.map(async x=>{for(const lid of [String(N).padStart(3,'0'),String(N)]){try{const d=await api('/cards/'+encodeURIComponent(x.id+'-'+lid));found.push({id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x.id,d.localId)});return}catch(e){}}}));
+   const rb=await xIndex('riftbound').catch(()=>[]);found.push(...rb.filter(c=>+String(c.lid).replace(/\D.*$/,'')===N&&(XS.riftbound?.sets||[]).some(s=>s.id===c.id.split(':')[1]?.split('-')[0]&&s.total===T)))}
+  /* le nom lu en haut de la carte départage les extensions qui ont le même nombre de cartes */
+  const sc=c=>{const nn=norm(c.name);return nn&&nt.includes(nn.split(' ')[0])?0:1};found.sort((a,b)=>sc(a)-sc(b)||rankC(a)-rankC(b));
+  if(!found.length){sr.innerHTML=`<p class="empty">Numéro illisible. Reprends la photo bien à plat, en gros plan sur le bas de la carte.${n?`<br><small>Lu : ${esc(n[0])}</small>`:''}</p>`;return}
+  SRES=found;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
+  sx.hidden=false;sx.innerHTML=`<span class="note" style="white-space:nowrap">Scan : <b>${esc(m?m[0]:n[0])}</b> · ${found.length} carte${found.length>1?'s':''} possible${found.length>1?'s':''}</span>`;
+  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
+  if(found.length===1)openCard(SRES,0);
+ }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
@@ -1791,6 +1817,7 @@ document.addEventListener('submit',ev=>{
 document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='hidev'&&ME){const v=el.checked;SBC.from('profiles').update({hide_value:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_value=v;toast(v?'Valeur masquée à tes amis.':'Tes amis voient la valeur de ta collection.')}});return}
+ if(el.id==='scanf'&&el.files[0]){scanCard(el.files[0]);el.value='';return}
  if(el.dataset.trade){const s=TRADE[el.dataset.trade];if(el.checked)s[el.value]=1;else delete s[el.value];return}
  if(FRIEND){toast('Consultation seulement.');return}
  if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}
