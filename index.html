@@ -165,7 +165,7 @@ img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti 
 .band::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--sage)}
 .band.own::before{background:var(--orange)}
 .band .lg{position:relative;width:96px;height:44px;flex:none;display:grid;place-items:center}
-.band .lg img{max-width:100%;max-height:100%;object-fit:contain}
+.band .lg img{width:100%;height:100%;min-height:0;object-fit:contain}
 .band .lg img[src^='img/ext/logo']:not([src*='onepiece']){filter:drop-shadow(0 1px 1.5px rgba(29,38,38,.45))}
 .band .lg span{font-size:11px;font-weight:800;color:var(--teal);text-align:center}
 .band .tx{position:relative;flex:1;min-width:0;display:grid;gap:3px;padding-right:20%}
