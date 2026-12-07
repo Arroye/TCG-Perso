@@ -318,6 +318,28 @@ async function opImage(card, pid) {
 }
 
 
+/* cartes parallèles sans visuel sur Limitless : on complète avec PokéWallet, dans la limite du quota restant */
+async function opParallels() {
+  if (!PW_KEY) return;
+  const OPIMG = await readJSON(path.join(ROOT, 'onepiece', 'images.json'), {}), LT = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/one-piece/';
+  const sets = (await readJSON(path.join(ROOT, 'onepiece', 'sets.json'), { sets: [] })).sets;
+  let n = 0;
+  for (const s of sets) {
+    const d = await readJSON(path.join(ROOT, 'onepiece', s.id + '.json'), null);
+    for (const c of d?.cards || []) {
+      const id = c.id.slice(9); if (!/_p\d+$/.test(id) || OPIMG[c.id]) continue;
+      if (PW_LEFT < 4) break;
+      const set = id.split('-')[0];
+      const ok = async u => { try { return (await fetch(u, { method: 'HEAD' })).ok; } catch { return false; } };
+      if (await ok(`${LT}${set}/${id}_EN.webp`) || await ok(`${LT}${set}/${id}_JP.webp`)) continue;
+      try { const { pid } = await opPrice(c); const im = pid ? await opImage(c, pid) : null; if (im) { OPIMG[c.id] = im; n++; } } catch (e) { log('  ! image parallèle', id, e.message); }
+      await sleep(300);
+    }
+  }
+  if (n) await writeJSON(path.join(ROOT, 'onepiece', 'images.json'), OPIMG);
+  report.push(`Visuels parallèles One Piece ajoutés : ${n}`);
+}
+
 /* ---------- prochaines sorties (Pokémon, One Piece, Riftbound) ---------- */
 const MOIS = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
 async function releases() {
@@ -504,6 +526,7 @@ if (g && (only === 'all' || only === 'prices')) {
 }
 if (SB_URL && /^sb_publishable_/.test(SB_SVC)) report.push('Comptes : SUPABASE_SERVICE_KEY contient la clé publishable, il faut la clé secret (sb_secret_…)');
 else if (SB_URL) report.push(SB_SVC ? `Comptes : ${accounts.filter(a => a.data?.cards).length} collection(s) dans Supabase` : 'Comptes : secret SUPABASE_SERVICE_KEY absent');
+if (only === 'all') await opParallels().catch(e => report.push('Parallèles One Piece : erreur ' + e.message));
 if (accounts.length && (only === 'all' || only === 'prices')) {
   let n = 0;
   for (const a of accounts) {
