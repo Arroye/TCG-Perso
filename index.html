@@ -1458,19 +1458,17 @@ async function sbInit(){
  if(SBC)return SBC;if(!SB_URL)throw new Error('config');
  const L=await sbLib();
  SBC=L.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'ctcg-sb'}});
- SBC.auth.onAuthStateChange((ev,ses)=>{
-  if(ev==='PASSWORD_RECOVERY'){RECOVER=true;setTimeout(()=>go('reglages'),0)}
-  const was=ME?.id;ME=ses?.user||null;
-  if(ME?.id!==was){PROF=null;FRIENDS=null;
-   if(ME){loadProf().then(()=>{if(route==='reglages'||route==='amis')render()});setTimeout(()=>Drive.sync(),0);loadFriends()}
-   else{if(FRIEND)exitFriend();Drive.show(Drive.cid()?'need':'off');friendPill()}
-   if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
- });
- const {data}=await SBC.auth.getSession();ME=data?.session?.user||ME;
+ SBC.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){RECOVER=true;setTimeout(()=>go('reglages'),0)}if(ev!=='INITIAL_SESSION')setUser(ses?.user||null)});
+ const {data}=await SBC.auth.getSession();setUser(data?.session?.user||null);
  if(ME&&/[?&]code=/.test(location.search)){const u=await SBC.auth.getUser();if(u.data?.user){ME=u.data.user;await loadProf();if(route==='reglages')render()}}
  if(/[?&](code|error_description)=/.test(location.search)){if(!ME)toast(/error_description/.test(location.search)?'Lien expiré ou déjà utilisé : connecte-toi.':'Adresse confirmée : connecte-toi.');history.replaceState(null,'',location.pathname+location.hash)}
  return SBC}
 const dIdent=()=>(ME?.identities||[]).find(i=>i.provider==='discord');
+/* compte connecté ou déconnecté : profil, amis, synchro (une seule fois par changement) */
+function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIENDS=null;
+ if(ME){loadProf().then(()=>{if(route==='reglages'||route==='amis')render()});setTimeout(()=>Drive.sync(),0);loadFriends()}
+ else{if(FRIEND)exitFriend();Drive.show(Drive.cid()?'need':'off');friendPill()}
+ if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
 async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('profiles').select('*').eq('id',ME.id).maybeSingle();PROF=data||null;
  /* Discord lié : identifiant et nom repris automatiquement */
  const di=dIdent(),d=di?.identity_data||{},id=String(d.provider_id||d.sub||di?.id||''),nm=String(d.custom_claims?.global_name||d.full_name||d.name||'').slice(0,40);
