@@ -499,3 +499,5 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wcard .wb>span{flex:none;text-align:center;justify-items:center;width:100%;gap:0}
 .wgrid.fill .wcard b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .wgrid.fill .wcard .wv{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wgrid.fill .wcard .wth{width:calc((100cqh - 42px) * .716);max-width:100%;height:auto;aspect-ratio:63/88}
+.wgrid.fill .wcard .wth img,.wgrid.fill .wg .wth img{object-fit:contain}
