@@ -624,3 +624,7 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .ost{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px 6px 12px;border-radius:12px;background:var(--gold-soft)}
 .ost small{font-size:12px;font-weight:700;color:var(--hd);line-height:1.15}.ost .step{display:flex;align-items:center;gap:6px}.ost output{min-width:18px;text-align:center;font-weight:800}
 .ost button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-weight:800}.ost button:disabled{opacity:.35}
+/* tuile haute (2 jeux ou moins sur l'accueil) : la carte entière tient dans le cadre au lieu d'un gros plan sur l'illustration */
+@container (max-aspect-ratio:1/1){
+ .tcg .tbgw .tbg{--w:max(100cqw,calc(100cqh * .716))!important;width:var(--w)!important;height:calc(var(--w) / .716)!important;left:calc(50cqw - var(--w) * .5)!important;top:calc(50cqh - var(--w) / .716 * .5)!important;background-size:100% 100%!important;transform:none!important}
+}
