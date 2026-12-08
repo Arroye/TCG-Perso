@@ -789,6 +789,12 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'pack-test') {
+  for (const s of [{ tcg: 'pokemon', sid: 'PRE', ext: 'Évolutions Prismatiques' }, { tcg: 'pokemon', sid: 'PRC', ext: 'Primo-Choc' }, { tcg: 'pokemon', sid: 'SSP', ext: 'Étincelles Déferlantes' }]) {
+    const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.sid} → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
+  }
+  const B = await cmBoosters(6); report.push('Cardmarket (prismatic/primal) : ' + Object.entries(B).filter(([k]) => /prism|primal/.test(k)).map(([k, v]) => `${k} → ${v.name} ${v.pn}`).join(' ; '));
+}
 if (only === 'cm-time') {
   for (const f of ['priceGuide/price_guide_18.json', 'priceGuide/price_guide_6.json', 'priceGuide/price_guide_22.json', 'productList/products_singles_18.json']) {
     const r = await fetch(CMS + f, { method: 'HEAD' }).catch(() => null);
