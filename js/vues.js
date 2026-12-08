@@ -86,7 +86,7 @@ function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){cutOldLogos();
- title('Classeur TCG');tools(TB.discord+TB.dash);const T=totals();recordTotals(T);
+ title('Classeur TCG');tools(FRIEND?TB.search:TB.discord+TB.dash);const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
@@ -134,8 +134,9 @@ async function needSeries(){
  app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view"><p class="empty">Base de cartes injoignable. Vérifie ta connexion.<br><br><button class="btn" data-act="retry">Réessayer</button></p></div>`;return false}
 }
-function band(o){if(o.ext)return `<button class="band ext${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span><span class="lg">${o.logo?`<img loading="lazy" alt="${esc(o.code||o.name)}" src="${esc(o.logo)}.webp" onload="if(/pokemontcg/.test(this.src)&&this.naturalHeight>this.naturalWidth*1.2)this.onerror()" onerror="this.onerror=null;${o.pack?`this.className='lgp';this.src='${esc(o.pack)}'`:`this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))`}">`:o.pack?`<img class="lgp" alt="" src="${esc(o.pack)}">`:`<span>${esc(o.code||'')}</span>`}</span></button>`;
- return `<button class="band${o.own?' own':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
+const CMPL=`<span class="cmpl">${'★'} Complète</span>`;
+function band(o){const dn=o.pct>=100;if(o.ext)return `<button class="band ext${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="tx"><b>${esc(o.name)}${dn?CMPL:''}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span><span class="lg">${o.logo?`<img loading="lazy" alt="${esc(o.code||o.name)}" src="${esc(o.logo)}.webp" onload="if(/pokemontcg/.test(this.src)&&this.naturalHeight>this.naturalWidth*1.2)this.onerror()" onerror="this.onerror=null;${o.pack?`this.className='lgp';this.src='${esc(o.pack)}'`:`this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))`}">`:o.pack?`<img class="lgp" alt="" src="${esc(o.pack)}">`:`<span>${esc(o.code||'')}</span>`}</span></button>`;
+ return `<button class="band${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}">${dn?CMPL:''}<span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 /* logos des séries sans logo officiel TCGdex (réutilise ceux fournis par Adrien) */
@@ -186,9 +187,9 @@ async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const 
  await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name})});
  return XIDX[k]=all}
 function vSearch(){
- title('Recherche');tools(`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf" hidden></label>`);
+ title(FRIEND?'Chez '+FRIEND.pseudo:'Recherche');tools(FRIEND?'':`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf" hidden></label>`);
  app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc"><button data-st="all" aria-pressed="${ST==='all'}" style="font-weight:800">Tout</button>${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
-  <input class="sel" id="q" type="search" placeholder="${ST==='all'?'Une carte, tous jeux confondus (ex. Luffy)':ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
+  <input class="sel" id="q" type="search" placeholder="${FRIEND?'Une carte de '+esc(FRIEND.pseudo)+' (nom ou numéro)':ST==='all'?'Une carte, tous jeux confondus (ex. Luffy)':ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
  const q=$('#q');if(!searchQ)q.focus();runSearch();
 }
@@ -205,7 +206,8 @@ function crop(bm,y0,y1){const W=Math.min(1200,bm.width),k=W/bm.width,c=document.
    numéro « 025/165 », code One Piece « OP09-118 », code d'extension Pokémon (MEP, PFL…) et nom de la carte */
 const SCANSTOP=new Set('pokemon nintendo creatures game freak illus basic base niveau faiblesse resistance retraite weakness retreat resistance stage evolution evolue trainer dresseur objet supporter stade energie energy regle rule'.split(' '));
 function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i class="spin"></i><p>${t}</p></div>`}
-async function scanCard(file){
+let SCANRES=false,SCANN=new Set();
+async function scanCard(file,next){if(!next)SCANN=new Set();
  const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
  try{let bm=await loadPhoto(file);const w=await ocr();scanMsg('Lecture de la carte…');
   // sens de la photo : on garde celui où la lecture est la plus sûre (mots lus avec une bonne confiance)
@@ -253,21 +255,21 @@ async function scanCard(file){
   if(!res.length){
    // rien de sûr : on lance la recherche avec le nom lu, pour choisir soi-même
    const guess=nameW[0]||words[0];
-   if(guess){const q=$('#q');if(q)q.value=guess;searchQ=guess;await globalSearch(guess,(searchSeq=(searchSeq||0)+1),sx,sr,{mode:'card',ratio:88/63,extra:18,gap:6});sx.hidden=false;sx.insertAdjacentHTML('afterbegin',`<span class="note" style="display:block">Carte non reconnue avec certitude. Lu : <b>${esc(seenTxt)}</b>. Voici les cartes « ${esc(guess)} ».</span>`);return}
+   if(guess){const q=$('#q');if(q)q.value=guess;searchQ=guess;await globalSearch(guess,(searchSeq=(searchSeq||0)+1),sx,sr,{mode:'card',ratio:88/63,extra:18,gap:6});sx.hidden=false;SCANRES=true;sx.insertAdjacentHTML('afterbegin',`<span class="note" style="display:block">Carte non reconnue avec certitude. Lu : <b>${esc(seenTxt)}</b>. Voici les cartes « ${esc(guess)} ».</span>`);return}
    sr.innerHTML=`<p class="empty">Carte non reconnue. Reprends la photo bien à plat et nette, sans reflet, la carte remplissant le cadre.<br><small>Lu : ${esc(seenTxt)}</small></p>`;return}
   // si une carte se détache nettement, on l'ouvre directement
   const best=res[0],sure=res.length===1||best.sc>=8&&best.sc>(res[1]?.sc||0)||best.sc>=4&&best.sc>=(res[1]?.sc||0)+2;
   SRES=res;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
   const lu=seenTxt;
   sx.hidden=false;sx.innerHTML=`<span class="note">Lu : <b>${esc(lu)}</b> · ${res.length} carte${res.length>1?'s':''} possible${res.length>1?'s':''}</span>`;
-  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
+  SCANRES=true;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
   if(sure)openCard(SRES,0);
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
 async function globalSearch(q,my,sx,sr,opt){
- const nq=norm(q);sx.hidden=true;sx.innerHTML='';
+ const nq=norm(q);sx.hidden=true;sx.innerHTML='';SCANRES=false;
  if(q.length<2){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 2 lettres : le nom d’une carte, d’un personnage ou un numéro.</p>';return}
  /* tout de suite : ce que tu possèdes ou souhaites */
  const mine=Object.entries(S.cards).filter(([id,e])=>norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq)).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
@@ -284,6 +286,11 @@ async function globalSearch(q,my,sx,sr,opt){
 async function runSearch(){
  const q=searchQ.trim(),sx=$('#sx'),sr=$('#sr');if(!sx)return;
  const my=++searchSeq,opt={mode:'card',ratio:88/63,extra:18,gap:6,empty:'Aucune carte trouvée.'};
+ // chez un ami : seulement ses cartes (possédées et souhaitées), toutes affichées tant que rien n'est tapé
+ if(FRIEND){const nq=norm(q);sx.hidden=true;SCANRES=false;
+  SRES=Object.entries(S.cards).filter(([id,e])=>e&&(qty(e)||e.w)&&(ST==='all'||tcgOf(id,e)===ST)&&(!nq||norm(e.name).includes(nq)||norm(e.lid).includes(nq)||norm(e.setName).includes(nq)))
+   .map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img})).sort((a,b)=>rankC(a)-rankC(b)||(S.cards[b.id].pn||0)-(S.cards[a.id].pn||0));PAGE.search=0;
+  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),Object.assign(opt,{empty:nq?'Aucune carte de '+FRIEND.pseudo+' ne correspond.':FRIEND.pseudo+' n’a pas de carte dans ce jeu.'}));return}
  if(ST==='all'){await globalSearch(q,my,sx,sr,opt);return}
  if(ST!=='pokemon'){
   const sets=q.length>=2?(XS[ST]?.sets||[]).filter(x=>norm(x.name).includes(norm(q))||norm(x.id).includes(norm(q))).slice(0,12):[];
@@ -415,7 +422,8 @@ let M=null;
 /* reflet holo : suit l'inclinaison du téléphone (ou le doigt / la souris) */
 const RARE=/rare|holo|illustration|secr|ultra|hyper|chromatique|brillant|\bex\b|gx|vmax|vstar|^(SR|SEC|L|SP|SL|RA|SV|M|TR)$/i;
 let TILT=null;
-function tiltSet(x,y){const c=document.querySelector('#mbox .cw.shine');if(!c)return;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));c.style.setProperty('--ry',(x*12).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*12).toFixed(1)+'deg');c.style.setProperty('--p',(50+x*35+y*15).toFixed(0)+'%')}
+let HOLOT=0;
+function tiltSet(x,y){const c=document.querySelector('#mbox .cw.shine');if(!c)return;c.classList.remove('idle');clearTimeout(HOLOT);HOLOT=setTimeout(()=>{c.classList.add('idle');c.style.removeProperty('--rx');c.style.removeProperty('--ry');c.style.removeProperty('--p')},2500);x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));c.style.setProperty('--ry',(x*12).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*12).toFixed(1)+'deg');c.style.setProperty('--hx',(50+x*40).toFixed(0)+'%');c.style.setProperty('--hy',(50+y*40).toFixed(0)+'%');c.style.setProperty('--p',(50+x*35+y*15).toFixed(0)+'%')}
 // inclinaison du téléphone : seulement si activée dans Réglages (sur iPhone, l'autorisation est redemandée à chaque lancement)
 const tiltOn=()=>{try{return localStorage.getItem('ctcg-tilt')==='1'}catch(e){return false}};
 let GYRO=false;
@@ -425,7 +433,7 @@ function gyroInit(){if(GYRO||!tiltOn())return;GYRO=true;
 function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
  document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
  document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
-function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
+function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i,scan:SCANRES&&list===SRES};$('#modal').hidden=false;drawModal()}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
@@ -441,7 +449,7 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine idle':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
@@ -450,6 +458,7 @@ function modalHTML(c,t){
   ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
   ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`<p class="note" style="margin:0">${t?(k==='naruto'?'Pas encore de prix relevé pour cette carte (ValoTCG).':'Pas encore assez de prix relevés pour une courbe : ils s’ajoutent chaque nuit.'):'Chargement des prix…'}</p>`}
   ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button><button class="btn alt" data-act="cshare" aria-label="Partager la carte">${I.share}Partager</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
+  ${M.scan&&!FRIEND?`<label class="btn scnx">${I.cam}Scanner la suivante${SCANN.size?` · ${SCANN.size} ajoutée${SCANN.size>1?'s':''}`:''}<input type="file" accept="image/*" capture="environment" id="scanf2" hidden></label>`:''}
   ${e.w&&!FRIEND?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
   <p class="pos">${M.list.length>1?`${M.i+1} / ${M.list.length} · glisse pour changer de carte`:''}</p>
  </div>`;
@@ -492,6 +501,7 @@ const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')
 function bump(k,d){
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
  e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);
+ if(d>0&&M.scan&&!FRIEND){e.sc=e.sc||Date.now();SCANN.add(c.id)}
  if(!qty(e)&&!e.w)delete S.cards[c.id];
  save();drawModal();
  if(d>0&&!was&&full())setTimeout(completeFx,350);
@@ -501,9 +511,10 @@ function bump(k,d){
 function completeFx(){
  if(RM()){toast('Extension complète !');return}
  const fx=document.createElement('div');fx.className='cfx';fx.setAttribute('role','status');
- fx.innerHTML=`<div class="ring">100 %</div><h2>Extension complète !</h2><p class="note">${esc(CUR?.set?.name||'')}</p>`;
+ const cols=['#22e0a8','#0f6b54','#f5b700','#ff5c8a','#4cc9f0','#b388ff'];
+ fx.innerHTML=`<div class="cnf" aria-hidden="true">${Array.from({length:70},(_,i)=>`<i style="--x:${(Math.random()*100).toFixed(1)}vw;--d:${(Math.random()*.6).toFixed(2)}s;--t:${(1.6+Math.random()*1.4).toFixed(2)}s;--r:${Math.round(Math.random()*720-360)}deg;--s:${(Math.random()*40-20).toFixed(0)}vw;background:${cols[i%cols.length]};${i%3?'':'border-radius:50%;'}"></i>`).join('')}</div><div class="ring">100 %</div><h2>Extension complète !</h2><p class="note">${esc(CUR?.set?.name||'')}</p>`;
  document.body.appendChild(fx);let done=false;const end=()=>{if(done)return;done=true;fx.classList.add('out');setTimeout(()=>fx.remove(),250)};
- fx.addEventListener('click',end);setTimeout(end,1800);
+ fx.addEventListener('click',end);setTimeout(end,3200);if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}
 }
 function toggleWish(){const c=M.list[M.i],t=DET[c.id],e=entry(c);e.w=!e.w;e.u=Date.now();if(t)snap(t);if(!qty(e)&&!e.w)delete S.cards[c.id];save();drawModal()}
 {let sx=0,sy=0;const box=$('#modal');

@@ -85,10 +85,12 @@ async function vFriends(){
   <form id="addf" class="panel form" style="display:grid;gap:8px"><label class="full">Ajouter un ami<input name="p" required placeholder="Son pseudo dans l’appli" autocomplete="off"></label><button class="btn full" type="submit">Envoyer la demande</button></form>
   ${inc.length?`<h2 style="font-size:16px">Demandes reçues</h2>${inc.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>veut t’ajouter en ami</small></span><span class="acts"><button class="btn" data-act="facc" data-id="${f.fid}">Accepter</button><button class="btn alt" data-act="fref" data-id="${f.fid}">Refuser</button></span></div>`).join('')}`:''}
   <h2 style="font-size:16px">Mes amis</h2>
-  ${ok.length?ok.map(f=>`<button class="fr" data-go="ami-${esc(f.user_id)}">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>${f.discord_name?'Discord : '+esc(f.discord_name):'Voir sa collection et les échanges possibles'}</small></span>${I.next}</button>`).join(''):'<p class="note" style="margin:0">Pas encore d’ami : envoie une demande avec son pseudo.</p>'}
+  ${ok.length?ok.map(f=>`<button class="fr" data-go="ami-${esc(f.user_id)}">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small data-tx="${esc(f.user_id)}">${f.discord_name?'Discord : '+esc(f.discord_name):'Voir sa collection et les échanges possibles'}</small></span>${I.next}</button>`).join(''):'<p class="note" style="margin:0">Pas encore d’ami : envoie une demande avec son pseudo.</p>'}
   ${out.length?`<h2 style="font-size:16px">En attente</h2>${out.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>demande envoyée</small></span><span class="acts"><button class="btn alt" data-act="fdel" data-id="${f.fid}">Annuler</button></span></div>`).join('')}`:''}
   <p class="note" style="margin:0">Ton pseudo : <b>${esc(PROF?.pseudo||'…')}</b> · donne-le à tes amis pour qu’ils t’ajoutent.</p>
- </div>`}
+ </div>`;
+ for(const f of ok)friendCol(f.user_id).then(v=>{const el=document.querySelector(`[data-tx="${CSS.escape(f.user_id)}"]`);if(!el||route!=='amis')return;const{give,get}=tradeOf(v?.cards||{});
+  if(give.length||get.length)el.outerHTML=`<small class="txc">🔁 Tu peux donner <b>${give.length}</b> · recevoir <b>${get.length}</b>${v?.hide?'':` <span>(${eur(tVal(give))} / ${eur(tVal(get))})</span>`}</small>`}).catch(()=>{})}
 async function addFriend(p){try{const {data,error}=await SBC.rpc('request_friend',{p_pseudo:p.trim()});if(error)throw error;
  toast({introuvable:'Aucun joueur avec ce pseudo.',soi:'C’est ton propre pseudo !',deja:'Vous êtes déjà amis.',accepte:'Demande acceptée : vous êtes amis !',envoyee:'Demande envoyée.',trop:'Trop de demandes aujourd’hui.'}[data]||'Demande envoyée.');render()}catch(e){toast(AERR(e))}}
 async function friendAct(a,id){try{if(a==='facc'||a==='fref'){const {error}=await SBC.rpc('respond_friend',{p_id:+id,p_accept:a==='facc'});if(error)throw error;toast(a==='facc'?'Vous êtes amis !':'Demande refusée.')}else{const {error}=await SBC.rpc('remove_friend',{p_id:+id});if(error)throw error;toast('C’est fait.')}
@@ -97,7 +99,13 @@ async function friendAct(a,id){try{if(a==='facc'||a==='fref'){const {error}=awai
 const FCOL={};
 async function friendCol(uid,force){if(FCOL[uid]&&!force&&Date.now()-FCOL[uid].t<5*6e4)return FCOL[uid].v;const {data,error}=await SBC.rpc('friend_collection',{p_user:uid});if(error)throw error;FCOL[uid]={t:Date.now(),v:data};return data}
 const dbl=e=>qty(e)>=2;
-const cardLbl=(id,e)=>`${e.name||id} (${e.setName||e.set||''}${e.lid?' n° '+e.lid:''})`;
+const cardLbl=(id,e)=>`${e.name||id} (${e.setName||e.set||''}${e.lid?' n° '+e.lid:''})${e.pn?' · '+eur(e.pn):''}`;
+/* échanges possibles avec un ami : mes doubles dans ses souhaits, ses doubles dans les miens */
+function tradeOf(fc){const mine=S.cards,give=Object.entries(mine).filter(([id,e])=>dbl(e)&&fc[id]?.w&&!qty(fc[id])),get=Object.entries(fc).filter(([id,e])=>dbl(e)&&mine[id]?.w&&!qty(mine[id]));return{give,get}}
+const tVal=L=>L.reduce((a,[,e])=>a+(e.pn||0),0);
+function tradeBal(uid){const b=$('#tbal');if(!b)return;const fc=FCOL[uid]?.v?.cards||{},sum=(side,src)=>Object.keys(TRADE[side]).filter(id=>TRADE[side][id]&&src[id]).reduce((a,id)=>a+(src[id].pn||0),0);
+ const g=sum('give',S.cards),r=sum('get',fc),d=r-g,m=Math.max(g,r);
+ b.innerHTML=!g&&!r?'Coche des cartes pour comparer les valeurs.':`Tu donnes <b>${eur(g)}</b> · tu reçois <b>${eur(r)}</b><br>${m&&Math.abs(d)<=Math.max(1,m*.1)?'<span class="ok">✓ Échange équilibré</span>':`<span class="gap">Écart de ${eur(Math.abs(d))} en ${d>0?'ta':'sa'} faveur</span>`}`}
 let TRADE={give:{},get:{}};
 async function vFriend(uid){
  title('Ami');if(!ME){go('amis');return}
@@ -106,17 +114,17 @@ async function vFriend(uid){
  if(route!=='ami-'+uid)return;
  title(f.pseudo);
  const fc=col.cards||{},mine=S.cards;
- const give=Object.entries(mine).filter(([id,e])=>dbl(e)&&fc[id]?.w&&!qty(fc[id])),get=Object.entries(fc).filter(([id,e])=>dbl(e)&&mine[id]?.w&&!qty(mine[id]));
+ const {give,get}=tradeOf(fc);
  const nOwn=Object.values(fc).filter(e=>qty(e)>0).length,nW=Object.values(fc).filter(e=>e.w).length;
- const cell=(side,[id,e])=>{const im=imgU(e.img,'low');return `<label><input type="checkbox" data-trade="${side}" value="${esc(id)}" ${TRADE[side][id]?'checked':''}>${im?`<img loading="lazy" alt="" src="${esc(im)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:${esc(JSON.stringify(e.name||''))}}))">`:`<span class="nm">${esc(e.name||id)}</span>`}<span>${esc(e.name||id)}</span><small>${esc(e.setName||e.set||'')}${e.lid?' · n° '+esc(e.lid):''}</small></label>`};
+ const cell=(side,[id,e])=>{const im=imgU(e.img,'low');return `<label><input type="checkbox" data-trade="${side}" value="${esc(id)}" ${TRADE[side][id]?'checked':''}>${im?`<img loading="lazy" alt="" src="${esc(im)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:${esc(JSON.stringify(e.name||''))}}))">`:`<span class="nm">${esc(e.name||id)}</span>`}<span>${esc(e.name||id)}</span><small>${esc(e.setName||e.set||'')}${e.lid?' · n° '+esc(e.lid):''}</small>${e.pn&&!FCOL[uid]?.v?.hide?`<em>${eur(e.pn)}</em>`:''}</label>`};
  app.innerHTML=`<div class="view scroll" style="gap:14px">
   <div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>${nOwn} carte${nOwn>1?'s':''} différente${nOwn>1?'s':''} · ${nW} souhait${nW>1?'s':''}${f.discord_name?' · Discord : '+esc(f.discord_name):''}</small></span></div>
   <button class="btn full fvb" data-act="fview" data-id="${esc(uid)}">${I.eye}Voir sa collection</button>
   <div class="panel" style="display:grid;gap:10px"><h2 style="font-size:17px">Tu peux lui donner <span class="note">(tes doubles dans ses souhaits)</span></h2>${give.length?`<div class="trd">${give.map(x=>cell('give',x)).join('')}</div>`:'<p class="note" style="margin:0">Aucun de tes doubles n’est dans ses souhaits.</p>'}</div>
   <div class="panel" style="display:grid;gap:10px"><h2 style="font-size:17px">Il peut te donner <span class="note">(ses doubles dans tes souhaits)</span></h2>${get.length?`<div class="trd">${get.map(x=>cell('get',x)).join('')}</div>`:'<p class="note" style="margin:0">Aucun de ses doubles n’est dans tes souhaits.</p>'}</div>
-  ${give.length||get.length?`<div class="panel form" style="display:grid;gap:8px"><label class="full">Message (facultatif)<input id="tnote" maxlength="300" placeholder="Ex. : on se voit samedi ?"></label><button class="btn full" data-act="ftrade" data-id="${esc(uid)}">Proposer sur Discord</button><p class="note" style="margin:0">Coche les cartes, puis envoie : la proposition est publiée dans le salon #échanges du serveur Discord de l’appli. L’échange se fait ensuite entre vous ; chacun met sa collection à jour à la main.</p></div>`:''}
+  ${give.length||get.length?`<div class="panel form" style="display:grid;gap:8px"><label class="full">Message (facultatif)<input id="tnote" maxlength="300" placeholder="Ex. : on se voit samedi ?"></label><p class="tbal" id="tbal"></p><button class="btn full" data-act="ftrade" data-id="${esc(uid)}">Proposer sur Discord</button><p class="note" style="margin:0">Coche les cartes, puis envoie : la proposition est publiée dans le salon #échanges du serveur Discord de l’appli. L’échange se fait ensuite entre vous ; chacun met sa collection à jour à la main.</p></div>`:''}
   <button class="btn alt full" data-act="fdel" data-id="${f.fid}">Retirer ${esc(f.pseudo)} de mes amis</button>
- </div>`}
+ </div>`;tradeBal(uid)}
 async function sendTrade(uid){
  const col=FCOL[uid]?.v,fc=col?.cards||{},pick=(side,src)=>Object.keys(TRADE[side]).filter(id=>TRADE[side][id]&&src[id]).map(id=>({t:cardLbl(id,src[id]),i:imgU(src[id].img,'low')}));
  const give=pick('give',S.cards),get=pick('get',fc);if(!give.length&&!get.length){toast('Coche au moins une carte.');return}

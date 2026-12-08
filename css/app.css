@@ -570,3 +570,25 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .pk .nw{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:2;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#0b0f0f,#0f8a6a);color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap}
 #ov .pk.miss .slot img{opacity:.6}
 .rel.fw .lab{display:inline-flex;align-items:center;gap:6px}.rel.fw .lab svg{width:14px;height:14px;color:var(--red)}
+
+/* holo : bandes arc-en-ciel + reflet ; seul, il ondule doucement ; au doigt (ou à l'inclinaison), il suit */
+@property --p{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --hx{syntax:'<percentage>';inherits:true;initial-value:50%}
+.cw.shine::before{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:1;mix-blend-mode:color-dodge;opacity:.32;
+ background:repeating-linear-gradient(110deg,#ff6b6b 0,#ffd93d 4%,#6bff95 8%,#4cc9f0 12%,#b388ff 16%,#ff6b6b 20%);background-size:300% 300%;background-position:var(--hx,50%) var(--hy,50%);
+ -webkit-mask:radial-gradient(circle at var(--hx,50%) var(--hy,50%),#000 0,rgba(0,0,0,.55) 45%,rgba(0,0,0,.15) 80%);mask:radial-gradient(circle at var(--hx,50%) var(--hy,50%),#000 0,rgba(0,0,0,.55) 45%,rgba(0,0,0,.15) 80%)}
+.cw.shine::after{z-index:2}
+.cw.shine.idle{animation:holo 5s ease-in-out infinite alternate}
+@keyframes holo{0%{--p:15%;--hx:10%}100%{--p:85%;--hx:90%}}
+@media(prefers-reduced-motion:reduce){.cw.shine.idle{animation:none}}
+/* extension complète : confettis et badge */
+.cfx .cnf{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.cfx .cnf i{position:absolute;top:-20px;left:var(--x);width:8px;height:14px;opacity:.95;animation:cnf var(--t) cubic-bezier(.25,.6,.4,1) var(--d) forwards}
+@keyframes cnf{to{transform:translate(var(--s),105vh) rotate(var(--r))}}
+.cmpl{display:inline-flex;align-items:center;margin-left:8px;padding:1px 8px;border-radius:99px;background:linear-gradient(90deg,#0b0f0f,#0f6b54);color:#22e0a8;font-size:11px;font-weight:800;vertical-align:middle;white-space:nowrap}
+.band>.cmpl{position:absolute;top:6px;right:8px;z-index:3;margin:0}
+.band.done{border-color:#22e0a8;box-shadow:0 0 0 1px rgba(34,224,168,.35)}
+.btn.scnx{width:100%;justify-content:center;gap:8px;background:linear-gradient(90deg,#0b0f0f,#0f6b54);color:#fff;border:0}.btn.scnx svg{width:20px;height:20px}
+.trd em{font-style:normal;color:#0f8a6a;font-weight:800;font-size:12px}
+.tbal{margin:0;padding:10px 12px;border-radius:12px;background:var(--gold-soft);font-size:13.5px;line-height:1.5}.tbal .ok{color:#0f8a6a;font-weight:800}.tbal .gap{color:var(--orange);font-weight:800}
+.txc{color:var(--hd)!important;font-weight:700}.txc span{color:var(--muted);font-weight:600}

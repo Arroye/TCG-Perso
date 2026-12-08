@@ -761,7 +761,7 @@ if (accounts.length && (only === 'all' || only === 'prices')) {
   }
 }
 if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') {
-  for (const [fn, lab] of [['night_backup', 'Sauvegardes du jour'], ['night_alerts', 'Alertes « souhait dispo chez un ami »'], ['night_price_alerts', 'Alertes « prix cible atteint »']]) {
+  for (const [fn, lab] of [['night_backup', 'Sauvegardes du jour'], ['night_alerts', 'Alertes « souhait dispo chez un ami »'], ['night_price_alerts', 'Alertes « prix cible atteint »'], ['night_big_cards', 'Annonces « belle carte scannée »']]) {
     try { const n = await sb('rpc/' + fn, { method: 'POST', body: '{}', headers: { Prefer: '' } }); report.push(`${lab} : ${n ?? 0}`); }
     catch (e) { report.push(`${lab} : ${/42883|Could not find|PGRST202/.test(e.message) ? 'script SQL pas encore installé' : 'erreur ' + e.message}`); }
   }
