@@ -30,7 +30,8 @@ document.addEventListener('click',ev=>{
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
  else if(a==='wcust')wSheet();
- else if(a==='wreset'){S.ui={home:WDEF.home.slice(),dash:WDEF.dash.slice(),u:Date.now()};save();wSheet();render()}
+ else if(a==='dtog')dToggle(el.dataset.k);
+ else if(a==='wreset'){S.ui={home:WDEF.home.slice(),dash:WDEF.dash.slice(),dvals:true,dchart:true,u:Date.now()};save();wSheet();render()}
  else if(a==='close')closeModal();else if(a==='sclose')closeSheet();
  else if(a==='prev')moveModal(-1);else if(a==='next')moveModal(1);
  else if(a==='wish')toggleWish();

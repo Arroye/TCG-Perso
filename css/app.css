@@ -453,3 +453,6 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wpick button[aria-pressed=true] i{background:var(--green);color:#fff;box-shadow:none}
 .wpick span{display:grid;min-width:0}.wpick b{font-size:13.5px;color:var(--hd)}.wpick small{font-size:11.5px;color:var(--muted)}
 :root[data-theme=dark] .wg .wth{background:#fff}
+
+.dash .wgrid:last-child{margin-bottom:0}
+.dash:not(:has(.dchart)) .wgrid{flex:none}

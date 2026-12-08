@@ -8,8 +8,10 @@ const WID={
  dbl:{s:'Doubles',n:'Mes doubles',d:'Nombre et valeur de tes doubles'},
  wish:{s:'Souhaits',n:'Souhaits',d:'Nombre de cartes souhaitées et leur prix'},
  packs:{s:'Boosters',n:'Mes boosters',d:'Boosters en stock et leur valeur'}};
+// blocs du tableau de bord : valeurs (cartes / boosters) et courbe, affichables ou non ; sans la courbe, 8 widgets au lieu de 4
+const dOn=k=>S.ui?.[k]!==false,wMax=z=>z==='home'?3:dOn('dchart')?4:8;
 const WMAX={home:3,dash:4},WDEF={home:['top','last','trend'],dash:['up','down','top','dbl']};
-const wPref=k=>{const v=S.ui?.[k];return Array.isArray(v)?v.filter(x=>WID[x]).slice(0,WMAX[k]):WDEF[k].slice()};
+const wPref=k=>{const v=S.ui?.[k];return Array.isArray(v)?v.filter(x=>WID[x]).slice(0,wMax(k)):WDEF[k].slice()};
 
 /* variation du prix de chaque carte possédée sur les 30 derniers jours (historique relevé chaque nuit) */
 function wMoves(k){const today=ymd(),d0=ymd(new Date(Date.now()-30*864e5)),out=[];
@@ -51,8 +53,15 @@ function wSheet(){const H=wPref('home'),D=wPref('dash');
  const list=(zone,sel)=>`<div class="wpick">${Object.entries(WID).map(([k,w])=>{const i=sel.indexOf(k);return `<button data-wsel="${zone}:${k}" aria-pressed="${i>=0}"><i>${i>=0?i+1:''}</i><span><b>${esc(w.n)}</b><small>${esc(w.d)}</small></span></button>`}).join('')}</div>`;
  sheet(`<h2>Personnaliser</h2>
   <div style="display:grid;gap:8px"><span class="lab">Accueil · 3 widgets (${H.length}/3)</span><p class="note" style="margin:0">Touche pour ajouter ou retirer ; le numéro donne l’ordre.</p>${list('home',H)}</div>
-  <div style="display:grid;gap:8px"><span class="lab">Tableau de bord · jusqu’à 4 widgets (${D.length}/4)</span>${list('dash',D)}</div>
+  <div style="display:grid;gap:8px"><span class="lab">Tableau de bord</span>
+   <button class="tog" data-act="dtog" data-k="dvals" aria-pressed="${dOn('dvals')}">Valeur des cartes et des boosters<i></i></button>
+   <button class="tog" data-act="dtog" data-k="dchart" aria-pressed="${dOn('dchart')}">Courbe d’évolution<i></i></button>
+   <span class="lab">Widgets · jusqu’à ${wMax('dash')} (${D.length}/${wMax('dash')})</span>${list('dash',D)}</div>
   <div class="row"><button class="btn alt" data-act="wreset">Par défaut</button><button class="btn" data-act="sclose">Terminé</button></div>`)}
 function wToggle(zone,key){const L=wPref(zone),i=L.indexOf(key);
- if(i>=0)L.splice(i,1);else{if(L.length>=WMAX[zone]){toast(zone==='home'?'L’accueil affiche 3 widgets : retires-en un d’abord.':'4 widgets au maximum : retires-en un d’abord.');return}L.push(key)}
+ if(i>=0)L.splice(i,1);else{if(L.length>=wMax(zone)){toast(zone==='home'?'L’accueil affiche 3 widgets : retires-en un d’abord.':`${wMax('dash')} widgets au maximum${dOn('dchart')?' avec la courbe (8 sans)':''} : retires-en un d’abord.`);return}L.push(key)}
  S.ui=Object.assign({},S.ui,{[zone]:L,u:Date.now()});save();wSheet();render()}
+function dToggle(k){const v=!dOn(k),u=Object.assign({},S.ui,{[k]:v,u:Date.now()});
+ // courbe réaffichée : on revient à 4 widgets au plus
+ if(k==='dchart'&&v&&Array.isArray(u.dash)&&u.dash.length>4){u.dash=u.dash.slice(0,4);toast('Avec la courbe, 4 widgets au maximum : les derniers ont été retirés.')}
+ if(!Array.isArray(u.dash))u.dash=wPref('dash');S.ui=u;save();wSheet();render()}
