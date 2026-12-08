@@ -1,13 +1,13 @@
 /* Classeur TCG — widgets de l'accueil (3 au choix) et du tableau de bord (jusqu'à 4 au choix) */
 const WID={
- top:{n:'La plus chère',d:'Ta carte la plus chère'},
- last:{n:'Dernière ajoutée',d:'La dernière carte rangée'},
- trend:{n:'Évolution 30 jours',d:'La courbe de la valeur de tes cartes'},
- up:{n:'Plus forte hausse',d:'La carte qui a pris le plus de valeur sur 30 jours'},
- down:{n:'Plus forte baisse',d:'La carte qui a perdu le plus de valeur sur 30 jours'},
- dbl:{n:'Mes doubles',d:'Nombre et valeur de tes doubles'},
- wish:{n:'Souhaits',d:'Nombre de cartes souhaitées et leur prix'},
- packs:{n:'Mes boosters',d:'Boosters en stock et leur valeur'}};
+ top:{s:'Plus chère',n:'La plus chère',d:'Ta carte la plus chère'},
+ last:{s:'Dernière ajoutée',n:'Dernière ajoutée',d:'La dernière carte rangée'},
+ trend:{s:'30 jours',n:'Évolution 30 jours',d:'La courbe de la valeur de tes cartes'},
+ up:{s:'Hausse',n:'Plus forte hausse',d:'La carte qui a pris le plus de valeur sur 30 jours'},
+ down:{s:'Baisse',n:'Plus forte baisse',d:'La carte qui a perdu le plus de valeur sur 30 jours'},
+ dbl:{s:'Doubles',n:'Mes doubles',d:'Nombre et valeur de tes doubles'},
+ wish:{s:'Souhaits',n:'Souhaits',d:'Nombre de cartes souhaitées et leur prix'},
+ packs:{s:'Boosters',n:'Mes boosters',d:'Boosters en stock et leur valeur'}};
 const WMAX={home:3,dash:4},WDEF={home:['top','last','trend'],dash:['up','down','top','dbl']};
 const wPref=k=>{const v=S.ui?.[k];return Array.isArray(v)?v.filter(x=>WID[x]).slice(0,WMAX[k]):WDEF[k].slice()};
 
@@ -33,7 +33,7 @@ function wData(key,k){
   case 'trend':{const d0=ymd(new Date(Date.now()-30*864e5)),H=((k?S.hist.t?.[k]?.cv:S.hist.cv)||[]).filter(p=>p[0]>=d0),sp=wSpark(H);
    return{go:'tableau',spark:sp?.svg,title:sp?'':'—',sub:sp?`${sp.pc>0?'+':''}${sp.pc} %`:'Pas encore assez de relevés',col:sp?.c}}
   case 'up':case 'down':{const M=wMoves(k).filter(x=>key==='up'?x.dv>0:x.dv<0).sort((a,b)=>key==='up'?b.dv-a.dv:a.dv-b.dv)[0];
-   if(!M)return none(key==='up'?'Aucune hausse relevée':'Aucune baisse relevée');return card([M.id,M.e],wSigned(M.dv,M.pc),M.dv>0?'#0f8a6a':'var(--red)')}
+   if(!M)return none(key==='up'?'Aucune hausse relevée':'Aucune baisse relevée');{const c=card([M.id,M.e],wSigned(M.dv,M.pc),M.dv>0?'#0f8a6a':'var(--red)');c.subS=wSigned(M.dv,0);return c}}
   case 'dbl':{const d=dblList(k),x=d.reduce((s,c)=>s+c.x,0),v=d.reduce((s,c)=>s+c.v,0);return{go:'doubles',title:d.length?`${d.length} carte${d.length>1?'s':''} · ${x} en trop`:'Aucun double',sub:v?eur(v):''}}
   case 'wish':{const L=Object.entries(S.cards).filter(([id,e])=>e.w&&(!k||tcgOf(id,e)===k)),v=L.reduce((s,[,e])=>s+(e.pn||0),0);return{go:'souhaits',title:L.length?`${L.length} carte${L.length>1?'s':''}`:'Aucun souhait',sub:v?eur(v):''}}
   case 'packs':{const T=totals(k);return{go:'boosters',title:`${T.sq} en stock`,sub:T.sc?eur(T.sc):''}}}
@@ -42,7 +42,7 @@ function wData(key,k){
 /* rendu : « hs » (accueil, compact) ou « wg » (tableau de bord) */
 function wCell(key,cls,k){const d=wData(key,k);if(d.id&&!HS.some(x=>x.id===d.id))HS.push({id:d.id,lid:d.e.lid,name:d.e.name,img:d.e.img});
  const act=d.id?`data-hs="${esc(d.id)}"`:`data-go="${esc(d.go)}"`,thumb=cls==='wg'?`<span class="wth">${d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:''}</span>`:(d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:'');
- return `<button class="${cls}${d.spark?' wsp':''}" ${act}>${d.id?thumb:''}<span><small>${esc(WID[key].n)}</small>${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(d.sub)}</small>`:''}</span></button>`}
+ return `<button class="${cls}${d.spark?' wsp':''}" ${act}>${d.id?thumb:''}<span><small>${esc(cls==='hs'?WID[key].s:WID[key].n)}</small>${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(cls==='hs'&&d.subS||d.sub)}</small>`:''}</span></button>`}
 function homeStrip(){if(!owned().length)return '';HS=[];return `<div class="hstrip">${wPref('home').map(x=>wCell(x,'hs')).join('')}</div>`}
 function dashWidgets(k){const L=wPref('dash');if(!L.length)return '';HS=[];return `<div class="wgrid">${L.map(x=>wCell(x,'wg',k)).join('')}</div>`}
 
