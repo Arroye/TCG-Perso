@@ -185,6 +185,9 @@ function vSearch(){
 /* scan : photo d'une carte → lecture du numéro (OCR) → cartes correspondantes */
 let OCRW=null;
 async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker('eng');return OCRW}
+// photo dans le bon sens (les téléphones enregistrent souvent la photo couchée avec une consigne de rotation)
+async function loadPhoto(file){try{const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,3000/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);return await createImageBitmap(c)}catch(e){return createImageBitmap(file,{imageOrientation:'from-image'})}}
+function rot(bm,deg){const c=document.createElement('canvas'),q=deg%180!==0;c.width=q?bm.height:bm.width;c.height=q?bm.width:bm.height;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);return c}
 function cropZ(bm,x0,x1,y0,y1,W){const sw=bm.width*(x1-x0),sh=bm.height*(y1-y0),c=document.createElement('canvas');c.width=W;c.height=Math.round(W*sh/sw);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.5)';x.imageSmoothingQuality='high';x.drawImage(bm,bm.width*x0,bm.height*y0,sw,sh,0,0,c.width,c.height);return c}
 function crop2(bm,W){const k=Math.min(2,W/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c}
 function crop(bm,y0,y1){const W=Math.min(1200,bm.width),k=W/bm.width,c=document.createElement('canvas');c.width=W;c.height=Math.round(bm.height*(y1-y0)*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bm,0,bm.height*y0,bm.width,bm.height*(y1-y0),0,0,c.width,c.height);return c}
@@ -194,11 +197,16 @@ const SCANSTOP=new Set('pokemon nintendo creatures game freak illus basic base n
 function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i class="spin"></i><p>${t}</p></div>`}
 async function scanCard(file){
  const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
- try{const bm=await createImageBitmap(file),w=await ocr();scanMsg('Lecture de la carte…');
+ try{let bm=await loadPhoto(file);const w=await ocr();scanMsg('Lecture de la carte…');
   const bot=(await w.recognize(crop(bm,.82,1))).data.text,top=(await w.recognize(crop(bm,0,.16))).data.text;
-  await w.setParameters({tessedit_pageseg_mode:'11'});let full='';try{full=(await w.recognize(crop2(bm,2400))).data.text+'\n'+(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+  await w.setParameters({tessedit_pageseg_mode:'11'});let full='';try{full=(await w.recognize(crop2(bm,2400))).data.text+'\n'+(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+  // presque rien de lisible : la photo est peut-être de travers, on essaie tournée
+  let bot2=bot,top2=top,full2=full;
+  if(((bot+top+full).match(/[A-Za-zÀ-ÿ]{4,}/g)||[]).length<4)for(const deg of [90,270,180]){scanMsg('Lecture de la carte… (photo tournée)');const r=rot(bm,deg);
+   await w.setParameters({tessedit_pageseg_mode:'11'});let t='';try{t=(await w.recognize(crop2(r,2400))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+   if((t.match(/[A-Za-zÀ-ÿ]{4,}/g)||[]).length>=4){bm=r;full2=t;bot2=(await w.recognize(crop(r,.82,1))).data.text;top2=(await w.recognize(crop(r,0,.16))).data.text;break}}
   scanMsg('Recherche de la carte…');
-  const txt=bot+'\n'+full,all=txt+'\n'+top,nall=' '+norm(all)+' ';
+  const txt=bot2+'\n'+full2,all=txt+'\n'+top2,nall=' '+norm(all)+' ';
   const m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(all);
   const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
   const nums=new Set((all.match(/\b\d{1,3}\b/g)||[]).map(Number));
@@ -220,6 +228,7 @@ async function scanCard(file){
   // toujours rien : le nom seul, dans tous les jeux
   if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
    for(const L of hits)for(const x of (L||[]).slice(0,60)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
+  const nameW=words.filter(x=>/^[A-ZÀ-Ý]/.test(x)).slice(0,3),seen=[...codes.slice(0,2),n?.[0],m?.[0],...nameW].filter(Boolean),seenTxt=seen.length?seen.join(' · '):'rien de lisible';
   let res=[...found.values()].sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b)).slice(0,60);
   // plusieurs cartes du même nom : on départage avec les attaques, les PV et les dégâts lus sur la photo
   if(res.length>1&&res[0].sc===res[1].sc){const top=res.filter(c=>c.sc===res[0].sc&&!String(c.id).includes(':')).slice(0,24);
@@ -228,12 +237,16 @@ async function scanCard(file){
     for(const a of d.abilities||[])if(a.name&&nall.includes(norm(a.name)))b+=2;
     if(d.hp&&nums.has(+d.hp))b+=1;c.sc+=b}catch(e){}}));
    res.sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b))}
-  if(!res.length){sr.innerHTML=`<p class="empty">Carte non reconnue. Reprends la photo bien à plat et nette, la carte entière dans le cadre.${n?`<br><small>Lu : ${esc(n[0])}</small>`:''}</p>`;return}
+  if(!res.length){
+   // rien de sûr : on lance la recherche avec le nom lu, pour choisir soi-même
+   const guess=nameW[0]||words[0];
+   if(guess){const q=$('#q');if(q)q.value=guess;searchQ=guess;await globalSearch(guess,(searchSeq=(searchSeq||0)+1),sx,sr,{mode:'card',ratio:88/63,extra:18,gap:6});sx.hidden=false;sx.insertAdjacentHTML('afterbegin',`<span class="note" style="display:block">Carte non reconnue avec certitude. Lu : <b>${esc(seenTxt)}</b>. Voici les cartes « ${esc(guess)} ».</span>`);return}
+   sr.innerHTML=`<p class="empty">Carte non reconnue. Reprends la photo bien à plat et nette, sans reflet, la carte remplissant le cadre.<br><small>Lu : ${esc(seenTxt)}</small></p>`;return}
   // si une carte se détache nettement, on l'ouvre directement
   const best=res[0],sure=res.length===1||best.sc>=8&&best.sc>(res[1]?.sc||0)||best.sc>=4&&best.sc>=(res[1]?.sc||0)+2;
   SRES=res;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
-  const lu=m?m[0]:n?n[0]:[codes[0],res[0]?.name].filter(Boolean).join(' · ');
-  sx.hidden=false;sx.innerHTML=`<span class="note" style="white-space:nowrap">Scan : <b>${esc(lu)}</b> · ${res.length} carte${res.length>1?'s':''} possible${res.length>1?'s':''}</span>`;
+  const lu=seenTxt;
+  sx.hidden=false;sx.innerHTML=`<span class="note">Lu : <b>${esc(lu)}</b> · ${res.length} carte${res.length>1?'s':''} possible${res.length>1?'s':''}</span>`;
   pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
   if(sure)openCard(SRES,0);
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
