@@ -537,3 +537,7 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .bgt .tbgw .tbg{position:absolute;opacity:.3;background-size:100% 100%;--w:max(calc(100cqw / .82),calc(100cqh / .335 * .716));width:var(--w);height:calc(var(--w) / .716);left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
 .bgt .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));top:calc(50cqh - var(--w) / .716 * .33)}
 .bgt .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
+/* Réglages : chaque rubrique sur fond beige, comme les blocs de l'accueil */
+.reg>.panel,.reg>details.panel{background:var(--gold-soft);border:0}
+.reg .panel .btn.alt,.reg .panel input,.reg .panel select,.reg .panel textarea{background:var(--card)}
+.reg .panel .seg{background:var(--card)}
