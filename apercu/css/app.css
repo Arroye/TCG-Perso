@@ -527,3 +527,5 @@ body.bgpick .pk.miss .slot img{filter:none;opacity:1}
  left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
 /* cartes « full art » (et autres jeux) : l'illustration couvre la carte, on cadre sur la partie centrale basse */
 .tcg .tbgw.fa .tbg{--w:max(100cqw,calc(100cqh / .42 * .716));top:calc(50cqh - var(--w) / .716 * .56)}
+/* One Piece, Naruto, Riftbound : illustration dans le haut de la carte, texte en bas */
+.tcg .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
