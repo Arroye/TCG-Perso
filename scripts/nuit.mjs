@@ -650,6 +650,15 @@ if (only.startsWith('audit:')) {
   report.push(`Audit ${id} : ${fr?.cards?.length ?? 0} cartes FR, ${en?.cards?.length ?? 0} EN, ${ok} avec image, ${miss.length} sans`);
   for (const m of miss) report.push('  sans image : ' + m);
 }
+// diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'cm-probe') {
+  for (const gid of [6, 19, 20, 21, 22, 23, 24, 25]) {
+    const N = await getJSON(CMS + `productList/products_nonsingles_${gid}.json`).catch(() => null); if (!N) { report.push(`jeu ${gid} : rien`); continue; }
+    const L = N.products || [], B = L.filter(x => /booster/i.test(x.name) && !/box|display|case|bundle|blister|collection|tin/i.test(x.name));
+    report.push(`jeu ${gid} : ${L.length} produits, clés ${Object.keys(L[0] || {}).join(',')}, catégories ${[...new Set(L.map(x => x.categoryName))].slice(0, 12).join(' / ')}`);
+    for (const x of B.sort((a, b) => b.idProduct - a.idProduct).slice(0, 25)) report.push(`  ${x.idProduct} exp${x.idExpansion} ${x.name} [${x.categoryName}]`);
+  }
+}
 // images de l'accueil (S.logos) : export pour retouche, puis renvoi des images retouchées depuis img/logos/
 if (only === 'logos-get' && accounts.length) {
   const out = path.resolve(ROOT, '..', 'img', 'logos-src'); await fs.mkdir(out, { recursive: true });
