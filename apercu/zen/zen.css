@@ -6,7 +6,7 @@ html.zen,html.zen[data-theme],html.zen[data-theme=dark]{
  --line:rgba(60,45,30,.14)!important;--soft:rgba(60,45,30,.05)!important;--gold-soft:rgba(239,230,212,.72)!important;--orange:var(--shu)!important;
  --red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;
  --pinkbg:#f3e2dc!important;--trk:#e8dfcf!important;color-scheme:light!important}
-html.zen body{background:url(art/papier.svg) repeat,url(art/ciel.svg) top center/100% 240px no-repeat,var(--paper);background-color:var(--paper);background-attachment:scroll}
+html.zen body{background:url(art/papier.svg) repeat,url(art/ciel.svg?z=2) top center/100% 240px no-repeat,var(--paper);background-color:var(--paper);background-attachment:scroll}
 html.zen body::after{content:'';position:fixed;right:0;bottom:56px;width:min(420px,100vw);height:150px;background:url(art/vagues.svg) right bottom/contain no-repeat;pointer-events:none;z-index:0}
 html.zen .top{background:transparent;border-bottom:0}
 html.zen #app{position:relative;z-index:1}
