@@ -530,3 +530,10 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 /* One Piece, Naruto, Riftbound : illustration dans le haut de la carte, texte en bas */
 .tcg .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
 .tcg .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .33)}
+/* boutons des Réglages : même fond que la tuile */
+.bgt{position:relative;isolation:isolate;overflow:hidden}
+.bgt>span:last-child{position:relative}
+.bgt .tbgw{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;container-type:size;pointer-events:none}
+.bgt .tbgw .tbg{position:absolute;opacity:.3;background-size:100% 100%;--w:max(calc(100cqw / .82),calc(100cqh / .335 * .716));width:var(--w);height:calc(var(--w) / .716);left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
+.bgt .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));top:calc(50cqh - var(--w) / .716 * .33)}
+.bgt .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
