@@ -116,9 +116,11 @@ function bgSheet(k){const v=bgOf(k);
   <button class="btn" data-act="bgbrowse" data-k="${k}">Choisir dans mes classeurs</button>
   ${v?`<button class="btn alt" data-bg="${k}|">Retirer le fond</button>`:''}
   <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
-function bgBrowse(k){BGPICK=k;document.body.classList.add('pickbg');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
-function bgCancel(){BGPICK=null;document.body.classList.remove('pickbg');friendBar();go('reglages')}
-function pickBg(c){const k=BGPICK;BGPICK=null;document.body.classList.remove('pickbg');if(!c)return;const e=S.cards[c.id],rar=DET[c.id]?.rar||c.rar||e?.rar||'';setBg(k,c.id,e?.img||c.img||'',e?.name||c.name,/illustration|spéciale|special|hyper|secr[eè]te|full|alt|parall|manga|gold|or\b/i.test(rar)?1:0);friendBar();go('accueil')}
+let PAGE_KEEP=null;
+function bgBrowse(k){BGPICK=k;PAGE_KEEP=Object.assign({},PAGE);document.body.classList.add('pickbg');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
+const pageBack=()=>{if(PAGE_KEEP){for(const k of Object.keys(PAGE))if(k.startsWith('set-'))delete PAGE[k];Object.assign(PAGE,PAGE_KEEP);PAGE_KEEP=null}};
+function bgCancel(){BGPICK=null;pageBack();document.body.classList.remove('pickbg');friendBar();go('reglages')}
+function pickBg(c){const k=BGPICK;BGPICK=null;pageBack();document.body.classList.remove('pickbg');if(!c)return;const e=S.cards[c.id],rar=DET[c.id]?.rar||c.rar||e?.rar||'';setBg(k,c.id,e?.img||c.img||'',e?.name||c.name,/illustration|spéciale|special|hyper|secr[eè]te|full|alt|parall|manga|gold|or\b/i.test(rar)?1:0);friendBar();go('accueil')}
 function setBg(k,id,img,name,fa){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||'',fa:fa||0}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
@@ -325,6 +327,7 @@ function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComp
 async function vExt(code){
  const P=PCDX[code],ids=P?P.ids:[code],key=code;
  if(!CUR||CUR.id!==key){F=FDEF();PAGE['set-'+key]=PAGE['set-'+key]||0}
+ if(BGPICK)PAGE['set-'+key]=1e9; // choix du fond : on commence par la dernière page (cartes rares)
  if(!SERIES)loadSeries().catch(()=>{});
  tools(setTools());
  CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
