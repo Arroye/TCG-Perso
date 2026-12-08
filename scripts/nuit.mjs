@@ -534,6 +534,62 @@ function tcgdexPz(d) {
   return { pn: tr, ph: has.n ? (th ?? tr) : tr, pr: th ?? tr };
 }
 const PZ = new Map(), FILES = {}, OPDONE = new Set();
+/* ---------- boosters : guide des prix Cardmarket (Pokémon = jeu 6, Riftbound = jeu 22 ; One Piece plus haut) ----------
+   On garde le booster à l'unité d'une extension (pas sleeved, jumbo, promo, asiatique…), en préférant la version française. */
+const CMB = {};
+async function cmBoosters(gid) {
+  if (CMB[gid]) return CMB[gid];
+  const [N, G] = await Promise.all([`productList/products_nonsingles_${gid}.json`, `priceGuide/price_guide_${gid}.json`].map(f => getJSON(CMS + f)));
+  const pz = {}; for (const x of G.priceGuides || []) pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg);
+  const out = {};
+  for (const x of N.products || []) {
+    const n = x.name.trim(); if (!/booster/i.test(x.categoryName || '') || pz[x.idProduct] == null) continue;
+    const m = /^(.*?)\s+Booster(?:\s*\((French)\))?$/i.exec(n); if (!m) continue;
+    if (/sleeved|jumbo|promo|prize|participation|replacement|commemorative|nexus night|\bset [ab]\b|id\/th|\bjp\b|chinese|japanese|korean|^[a-z]{1,3}\d*[a-z]?:/i.test(n)) continue;
+    const k = norm(m[1]), fr = !!m[2];
+    if (!out[k] || (fr && !out[k].fr) || (fr === out[k].fr && x.idProduct > out[k].id)) out[k] = { pn: pz[x.idProduct], fr, id: x.idProduct, name: n };
+  }
+  return (CMB[gid] = out);
+}
+// extensions Pokémon de l'appli (code → identifiants TCGdex), lues dans js/base.js
+let PCDX_N = null;
+async function pcdx() {
+  if (PCDX_N) return PCDX_N;
+  const src = await fs.readFile(path.resolve(ROOT, '..', 'js', 'base.js'), 'utf8'), m = /const PCD=(\[.*?\]);\n/s.exec(src);
+  PCDX_N = {}; for (const [, , L] of (m ? JSON.parse(m[1]) : [])) for (const [code, name, ids] of L) PCDX_N[code] = { name, ids };
+  return PCDX_N;
+}
+const EN_SET = {};
+async function enSetName(id) { if (!(id in EN_SET)) EN_SET[id] = (await getJSON('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(id)).catch(() => null))?.name || ''; return EN_SET[id]; }
+async function packPrice(s) {
+  if (s.tcg === 'pokemon') {
+    const P = await pcdx(), e = P[s.sid] || Object.values(P).find(p => norm(p.name) === norm(s.ext)); if (!e) return null;
+    const B = await cmBoosters(6);
+    for (const id of e.ids) { const en = await enSetName(id); const hit = en && (B[norm(en)] || B[norm(en.replace(/^[^—–:]+[—–:]\s*/, ''))]); if (hit) return hit; }
+    return null;
+  }
+  if (s.tcg === 'riftbound') {
+    const sets = (await readJSON(path.join(ROOT, 'riftbound', 'sets.json'), { sets: [] })).sets, m = sets.find(x => x.id === s.sid || norm(x.name) === norm(s.ext));
+    const B = await cmBoosters(22); return B[norm(m?.name || s.ext)] || null;
+  }
+  if (s.tcg === 'onepiece') {
+    const sets = (await readJSON(path.join(ROOT, 'onepiece', 'sets.json'), { sets: [] })).sets;
+    const m = sets.find(x => s.sid === x.id || norm(s.ext) === norm(x.name) || norm(s.ext).includes(norm(x.id)));
+    if (!m) return null;
+    const cm = /^(OP|EB|PRB|ST)-?(\d+)/i.exec(m.id || '');
+    let pack = CMPACK[opPrefix(m.id)] || null;
+    if (!pack && PW_KEY && PW_LEFT > 3) {
+      const j = await getJSON(`${PW}/search?q=${encodeURIComponent((cm ? cm[1].toUpperCase() + cm[2].padStart(2, '0') : m.name) + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
+      const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
+      let pn = hit ? pwPrice(hit.cardmarket, false) : null;
+      if (hit && pn == null) { const d = await getJSON(`${PW}/cards/${encodeURIComponent(hit.id)}`, { 'X-API-Key': PW_KEY }); PW_LEFT--; pn = pwPrice((d.data && !Array.isArray(d.data) ? d.data : d).cardmarket, false); }
+      if (pn != null) pack = { name: (hit.card_info || hit).name, pn };
+    }
+    return pack;
+  }
+  return null; // Naruto : pas de produits scellés sur Cardmarket
+}
+
 async function prices(S, label = 'Gist') {
   report.push(`${label} : ${Object.keys(S.cards || {}).length} fiches de cartes, ${(S.sealed || []).filter(s => !s.del).length} lots de boosters`);
   S.hist = Object.assign({ total: [], c: {}, cv: [], sv: [] }, S.hist || {});
@@ -573,21 +629,10 @@ async function prices(S, label = 'Gist') {
   }
   for (const f of Object.keys(dirty)) await writeJSON(f, files[f]);
   if (okI) await writeJSON(path.join(ROOT, 'onepiece', 'images.json'), OPIMG);
-  // boosters : prix Cardmarket d'un booster quand la source en donne un
+  // boosters (en stock et souhaités) : prix Cardmarket d'un booster à l'unité
   let okB = 0;
-  for (const s of (S.sealed || []).filter(s => !s.del && s.tcg === 'onepiece')) {
-    const sets = (await readJSON(path.join(ROOT, 'onepiece', 'sets.json'), { sets: [] })).sets;
-    const m = sets.find(x => s.sid === x.id || norm(s.ext) === norm(x.name) || norm(s.ext).includes(norm(x.id)));
-    const cm = /^(OP|EB|PRB|ST)-?(\d+)/i.exec(m?.id || '');
-    if (!m) continue;
-    let pack = CMPACK[opPrefix(m.id)] || null;
-    if (!pack && PW_KEY && PW_LEFT > 3) try {
-      const j = await getJSON(`${PW}/search?q=${encodeURIComponent((cm ? cm[1].toUpperCase() + cm[2].padStart(2, '0') : m.name) + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
-      const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
-      let pn = hit ? pwPrice(hit.cardmarket, false) : null;
-      if (hit && pn == null) { const d = await getJSON(`${PW}/cards/${encodeURIComponent(hit.id)}`, { 'X-API-Key': PW_KEY }); PW_LEFT--; pn = pwPrice((d.data && !Array.isArray(d.data) ? d.data : d).cardmarket, false); }
-      if (pn != null) pack = { name: (hit.card_info || hit).name, pn };
-    } catch (x) { log('  ! booster One Piece', s.ext, x.message); }
+  for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
+    const pack = await packPrice(s).catch(x => { log('  ! booster', s.tcg, s.ext, x.message); return null; });
     if (!pack) continue;
     s.cur = pack.pn; s.curAt = today; s.ph = addHist(s.ph, pack.pn); s.auto = 'Cardmarket'; s.u = Date.now(); okB++;
   }
@@ -614,7 +659,7 @@ async function prices(S, label = 'Gist') {
 
 function mergeNight(cur, src) {
   for (const [id, e] of Object.entries(src.cards || {})) if (cur.cards?.[id] && e.pt) Object.assign(cur.cards[id], { pn: e.pn, ph: e.ph, pr: e.pr, pt: e.pt });
-  for (const s of src.sealed || []) { const c = (cur.sealed || []).find(x => x.id === s.id); if (c && s.auto) Object.assign(c, { cur: s.cur, curAt: s.curAt, ph: s.ph, auto: s.auto, u: Math.max(c.u || 0, s.u) }); }
+  for (const f of ['sealed', 'wpacks']) for (const s of src[f] || []) { const c = (cur[f] || []).find(x => x.id === s.id); if (c && s.auto) Object.assign(c, { cur: s.cur, curAt: s.curAt, ph: s.ph, auto: s.auto, u: Math.max(c.u || 0, s.u) }); }
   const mh = (p, q) => { const m = {}; for (const [d, v] of [...(p || []), ...(q || [])]) m[d] = v; return Object.entries(m).sort((x, y) => x[0].localeCompare(y[0])); };
   cur.hist = cur.hist || {}; cur.hist.c = cur.hist.c || {};
   for (const k of ['total', 'cv', 'sv']) cur.hist[k] = mh(cur.hist[k], src.hist[k]);
@@ -652,6 +697,10 @@ if (only.startsWith('audit:')) {
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
 if (only === 'cm-probe') {
+  for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
+    const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} « ${s.ext} » (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
+  }
+  if (0)
   for (const gid of [6, 19, 20, 21, 22, 23, 24, 25]) {
     const N = await getJSON(CMS + `productList/products_nonsingles_${gid}.json`).catch(() => null); if (!N) { report.push(`jeu ${gid} : rien`); continue; }
     const L = N.products || [], B = L.filter(x => /booster/i.test(x.name) && !/box|display|case|bundle|blister|collection|tin/i.test(x.name));
