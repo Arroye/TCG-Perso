@@ -42,7 +42,7 @@ async function nameImgs(id,cards){const m=cards.filter(c=>!c.img&&c.name);if(!m.
   /* 2) à défaut, même nom, de préférence dans la même série */
   for(const L of ['fr','en']){const im=pick(await J(`https://api.tcgdex.net/v2/${L}/cards?name=eq:${encodeURIComponent(c.name)}`));if(im){c.img=im;n++;return}}});return n}
 /* images corrigées à la main : Mew R/G/B (absents des bases), Collection Classique 30ᵉ (visuels officiels), Collection Classique Célébrations (carte d'origine) */
-const CARDIMG=Object.assign({'30th-R':'img/cards/30th-R.webp','30th-G':'img/cards/30th-G.webp','30th-B':'img/cards/30th-B.webp'},
+const CARDIMG=Object.assign({'30th-R':'img/cards/30th-R.webp','30th-G':'img/cards/30th-G.webp','30th-B':'img/cards/30th-B.webp','mep-093':'img/cards/mep-093.webp','mep-Museum':'img/cards/mep-museum.webp'},
  /* Collection Classique 30ᵉ : visuels officiels (galerie tcg.pokemon.com), dans l'ordre de la liste */
  Object.fromEntries(Array.from({length:30},(_,i)=>['30th-c-'+String(i+1).padStart(3,'0'),'https://dz3we2x72f7ol.cloudfront.net/expansions/30th-celebration/fr-fr/2M6P_Classic_FR_'+(i+1)+'.png'])),Object.fromEntries(Object.entries({'cel25cc-CC001':'fr/base/base1/2','cel25cc-CC002':'fr/base/base1/4','cel25cc-CC003':'fr/base/base1/15','cel25cc-CC004':'fr/base/base1/73','cel25cc-CC005':'fr/base/base5/8','cel25cc-CC006':'fr/base/base5/15','cel25cc-CC007':'en/gym/gym2/15','cel25cc-CC008':'en/base/basep/24','cel25cc-CC009':'fr/neo/neo1/20','cel25cc-CC010':'fr/neo/neo3/66','cel25cc-CC011':'fr/ex/ex4/9','cel25cc-CC012':'en/ex/ex7/86','cel25cc-CC013':'fr/ex/ex12/88','cel25cc-CC014':'fr/ex/ex15/93','cel25cc-CC015':'en/pop/pop5/17','cel25cc-CC016':'en/dp/dp4/15','cel25cc-CC017':'fr/pl/pl2/109','cel25cc-CC018':'fr/pl/pl3/145','cel25cc-CC019':'fr/hgss/hgss1/107','cel25cc-CC020':'fr/bw/bw1/113','cel25cc-CC021':'fr/bw/bw1/114','cel25cc-CC022':'fr/bw/bw4/54','cel25cc-CC023':'fr/xy/xy1/146','cel25cc-CC024':'fr/xy/xy6/76','cel25cc-CC025':'fr/sm/sm2/60'}).map(([k,v])=>[k,'https://assets.tcgdex.net/'+v])));
 const PROMO=id=>/^(mep|svp|swshp|smp|xyp|bwp|hgssp|dpp|np|basep|miscp|xya)$/.test(id);
@@ -56,7 +56,12 @@ const OFFD={cel25:'CEL',swsh45sv:'SWSH45',swsh11tg:'SWSH11',swsh10tg:'SWSH10',sw
 const offCode=id=>id in OFFX?OFFX[id]:/\.5/.test(id)?id.replace(/0?(\d+)\.5/,'$1pt5'):/^(me|sv|swsh|sm|xy|bw|hgss|pl|dp|g1|dc1|dv1|col1|cel25$|mep|svp|swshp|smp|xyp|xya|sma|bwp|30th)/.test(id)?id:'';
 const offUrl=(id,lid)=>{const c=offCode(id);if(!c||!lid)return '';const d=OFFD[c]||c.toUpperCase(),n=/^\d+$/.test(lid)?String(+lid):lid;return `https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/${d}/${d}_FR_${n}.png`};
 async function offImgs(id,cards){if(!offCode(id))return 0;const m=cards.filter(c=>!CARDIMG[c.id]&&(!c.img||/\/en\/|pokemontcg/.test(c.img)));if(!m.length)return 0;let n=0;
- await pool(m,8,async c=>{const u=offUrl(id,c.lid);if(!u)return;const d=await imgDim(u);if(d&&d!=='err'){c.img=u;n++}});return n}
+ await pool(m,8,async c=>{const u=offUrl(id,c.lid);if(!u)return;let d=await imgDim(u);if(d&&d!=='err'){c.img=u;n++;return}
+  // pas encore sur le site officiel français : Limitless TCG en français, puis galerie officielle anglaise
+  const k=setCode(id),num=/^\d+$/.test(c.lid)?String(+c.lid).padStart(3,'0'):'';
+  if(k&&num){const l=`https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${k}/${k}_${num}_R_FR_LG.png`;d=await imgDim(l);if(d&&d!=='err'){c.img=l;n++;return}}
+  const e=u.replace('/cms2-fr-fr/','/cms2/').replace(/_FR_([^/]+)$/,'_EN_$1');d=await imgDim(e);if(d&&d!=='err'){c.img=e;n++}});return n}
+let SETCODE=null;const setCode=id=>{if(!SETCODE){SETCODE={};for(const[,,L]of PCD)for(const[k,,ids]of L)for(const i of ids)SETCODE[i]??=k}return SETCODE[id]||''};
 /* liste française incomplète : on ajoute les cartes que seule la liste anglaise connaît (promos, Radiant Collection…) */
 async function enMissing(id,c){try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return;const d=await r.json(),have=new Set(c.cards.map(x=>String(x.lid).toLowerCase()));
  const add=(d.cards||[]).filter(x=>!have.has(String(x.localId).toLowerCase())).map(x=>({id:x.id,lid:x.localId,name:x.name,img:x.image||'',en:1}));

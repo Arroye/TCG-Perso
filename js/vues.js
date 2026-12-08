@@ -280,7 +280,7 @@ async function vExt(code){
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
  for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==9)enImgs(id,cc.cards).then(n=>{cc.en=9;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==10)enImgs(id,cc.cards).then(n=>{cc.en=10;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&SETC[id].v===2&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){
