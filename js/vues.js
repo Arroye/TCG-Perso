@@ -213,7 +213,10 @@ async function scanCard(file){
   const codes=[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))];
   const words=[...new Set((all.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]{2,}/g)||[]).map(x=>x.replace(/[.’'-]+$/,'')).filter(x=>x.length>=4&&!SCANSTOP.has(norm(x))))].slice(0,40);
   const found=new Map(),add=(c,sc)=>{const o=found.get(c.id);if(o)o.sc=Math.max(o.sc,sc);else found.set(c.id,{...c,sc})};
-  const nameHit=c=>{const nn=norm(c.name||'');if(!nn)return 0;const p=nn.split(/[\s-]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length&&p.every(x=>nall.includes(' '+x+' ')||nall.includes(x))?1:0};
+  // mots lus (sans les codes d'extension, pour ne pas confondre le code MEW avec Mew-ex)
+  const codeSet=new Set(codes.map(norm)),RW=[...new Set(norm(all).split(/[^a-z0-9]+/).filter(x=>x.length>=3&&!codeSet.has(x)))];
+  const partHit=p=>RW.some(w=>w===p||w.length>=5&&p.startsWith(w)||p.length>=6&&w.includes(p));
+  const nameHit=c=>{const nn=norm(c.name||'');if(!nn)return 0;const p=nn.split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length&&p.every(partHit)?1:0};
   // One Piece : code complet
   if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const L=await xIndex('onepiece').catch(()=>[]);L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10))}
   // Pokémon / Riftbound : « numéro / total »
