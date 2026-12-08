@@ -109,7 +109,7 @@ function imgsToOwned(cards){if(FRIEND)return;let n=0;for(const c of cards||[]){c
 /* fond des tuiles de l'accueil : une carte choisie dans les classeurs, derrière le logo */
 let BGPICK=null;
 const bgOf=k=>{const v=S.ui?.bg?.[k];return !v?null:typeof v==='string'?{id:v}:v};
-function tileBg(k){const v=bgOf(k);if(!v?.id)return '';const e=S.cards[v.id];return cImg(v.id,e?.img||v.img,'high')||''}
+function tileBg(k){const v=bgOf(k);if(!v?.id)return '';const e=S.cards[v.id];return cImg(v.id,e?.img||String(v.img||'').replace(/\/(high|low)\.webp$/,''),'high')||''}
 function bgSheet(k){const v=bgOf(k);
  sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Ouvre les classeurs et touche n’importe quelle carte, possédée ou non : elle s’affichera derrière le logo, en transparence, sans être ajoutée à ta collection.</p>
   ${v?`<p class="note" style="margin:0">Actuellement : <b>${esc(v.name||S.cards[v.id]?.name||'carte choisie')}</b></p>`:''}
@@ -118,7 +118,7 @@ function bgSheet(k){const v=bgOf(k);
   <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
 function bgBrowse(k){BGPICK=k;closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
 function bgCancel(){BGPICK=null;friendBar();go('reglages')}
-function pickBg(c){const k=BGPICK;BGPICK=null;if(!c)return;const e=S.cards[c.id];setBg(k,c.id,cImg(c.id,e?.img||c.img,'high'),e?.name||c.name);friendBar();go('accueil')}
+function pickBg(c){const k=BGPICK;BGPICK=null;if(!c)return;const e=S.cards[c.id];setBg(k,c.id,e?.img||c.img||'',e?.name||c.name);friendBar();go('accueil')}
 function setBg(k,id,img,name){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||''}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
