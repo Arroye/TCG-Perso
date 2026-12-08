@@ -45,7 +45,10 @@ let route='';
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 window.addEventListener('hashchange',()=>render());
 function tools(html){$('#tools').innerHTML=html||''}
-function title(t){$('#ttl').textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
+// Noël : du 1er au 29 décembre 2026, bonnet sur le G du titre de l'accueil et guirlande sur le menu du bas (retiré tout seul le 30)
+const XMAS=(()=>{const d=new Date();return d>=new Date(2026,11,1)&&d<new Date(2026,11,30)})();
+if(XMAS)document.documentElement.classList.add('xmas');
+function title(t){const h=$('#ttl');if(XMAS&&t==='Classeur TCG')h.innerHTML='Classeur TC<span class="xg">G</span>';else h.textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
  {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
