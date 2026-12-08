@@ -50,7 +50,7 @@ function dashWidgets(k){const L=wPref('dash');if(!L.length)return '';HS=[];retur
 function wSheet(){const H=wPref('home'),D=wPref('dash');
  const list=(zone,sel)=>`<div class="wpick">${Object.entries(WID).map(([k,w])=>{const i=sel.indexOf(k);return `<button data-wsel="${zone}:${k}" aria-pressed="${i>=0}"><i>${i>=0?i+1:''}</i><span><b>${esc(w.n)}</b><small>${esc(w.d)}</small></span></button>`}).join('')}</div>`;
  sheet(`<h2>Personnaliser</h2>
-  <div style="display:grid;gap:8px"><span class="lab">Accueil · 3 widgets (${H.length}/3)</span>${list('home',H)}</div>
+  <div style="display:grid;gap:8px"><span class="lab">Accueil · 3 widgets (${H.length}/3)</span><p class="note" style="margin:0">Touche pour ajouter ou retirer ; le numéro donne l’ordre.</p>${list('home',H)}</div>
   <div style="display:grid;gap:8px"><span class="lab">Tableau de bord · jusqu’à 4 widgets (${D.length}/4)</span>${list('dash',D)}</div>
   <div class="row"><button class="btn alt" data-act="wreset">Par défaut</button><button class="btn" data-act="sclose">Terminé</button></div>`)}
 function wToggle(zone,key){const L=wPref(zone),i=L.indexOf(key);
