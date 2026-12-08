@@ -586,7 +586,7 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .cfx .cnf i{position:absolute;top:-20px;left:var(--x);width:8px;height:14px;opacity:.95;animation:cnf var(--t) cubic-bezier(.25,.6,.4,1) var(--d) forwards}
 @keyframes cnf{to{transform:translate(var(--s),105vh) rotate(var(--r))}}
 .cmpl{display:inline-flex;align-items:center;margin-left:8px;padding:1px 8px;border-radius:99px;background:linear-gradient(90deg,#0b0f0f,#0f6b54);color:#22e0a8;font-size:11px;font-weight:800;vertical-align:middle;white-space:nowrap}
-.band>.cmpl{position:absolute;top:6px;right:8px;z-index:3;margin:0}
+.band>.cmpl{position:absolute;top:6px;right:8px;z-index:3;margin:0}.band small .cmpl{margin:0 6px 0 0;padding:0 7px;font-size:10.5px}
 .band.done{border-color:#22e0a8;box-shadow:0 0 0 1px rgba(34,224,168,.35)}
 .btn.scnx{width:100%;justify-content:center;gap:8px;background:linear-gradient(90deg,#0b0f0f,#0f6b54);color:#fff;border:0}.btn.scnx svg{width:20px;height:20px}
 .trd em{font-style:normal;color:#0f8a6a;font-weight:800;font-size:12px}
