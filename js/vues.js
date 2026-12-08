@@ -91,7 +91,8 @@ function vHome(){cutOldLogos();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
-  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  const bg=tileBg(k);
+  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${bg?`<span class="tbg" style="background-image:url('${esc(bg)}')"></span>`:''}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
@@ -105,6 +106,14 @@ function vHome(){cutOldLogos();
 }
 // images trouvées après coup : recopiées sur les cartes possédées ou souhaitées qui n'en avaient pas
 function imgsToOwned(cards){if(FRIEND)return;let n=0;for(const c of cards||[]){const e=S.cards[c.id];if(e&&c.img&&!e.img){e.img=c.img;n++}}if(n)save(true)}
+/* fond des tuiles de l'accueil : une carte choisie dans la collection, derrière le logo */
+function tileBg(k){const id=S.ui?.bg?.[k];if(!id)return '';const e=S.cards[id];return cImg(id,e?.img,'high')||''}
+function bgSheet(k){const L=owned().filter(([id,e])=>tcgOf(id,e)===k).sort((a,b)=>val(b[1])-val(a[1])).slice(0,400),cur=S.ui?.bg?.[k];
+ sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Choisis une carte de ta collection : elle s’affichera derrière le logo, en transparence.</p>
+  <button class="btn alt" data-bg="${k}|">${cur?'Retirer le fond':'✓ Aucun fond'}</button>
+  ${L.length?`<div class="bgpick">${L.map(([id,e])=>{const im=cImg(id,e.img,'low');return `<button data-bg="${k}|${esc(id)}" aria-pressed="${id===cur}" aria-label="${esc(e.name||'')}">${im?`<img alt="" loading="lazy" src="${esc(im)}" onerror="altImg(this)||this.remove()">`:`<span>${esc(e.name||'')}</span>`}</button>`}).join('')}</div>`:'<p class="empty">Aucune carte de ce jeu dans ta collection pour le moment.</p>'}
+  <div class="row"><button class="btn" data-act="sclose">Fermer</button></div>`)}
+function setBg(k,id){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id||null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
