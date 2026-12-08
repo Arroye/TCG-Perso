@@ -75,7 +75,7 @@ async function loadFriends(){if(!ME)return FRIENDS=null;try{await sbInit();const
 function friendPill(){const b=$('#dka');if(!b)return;b.querySelector('.pill')?.remove();const n=(FRIENDS||[]).filter(f=>f.status==='pending'&&f.incoming).length;if(n)b.insertAdjacentHTML('beforeend',`<i class="pill">${n}</i>`)}
 const avatar=p=>`<span class="av" style="background:${PCOL[hue(p)%PCOL.length]}">${esc(String(p||'?').slice(0,1).toUpperCase())}</span>`;
 async function vFriends(){
- title('Amis');
+ title('Amis');tools(TB.discord);
  if(!SB_URL){app.innerHTML='<div class="view"><p class="empty">Les amis arrivent bientôt.</p></div>';return}
  if(!ME){app.innerHTML=`<div class="view scroll" style="gap:12px"><div class="panel" style="display:grid;gap:10px"><h2 style="font-size:18px">Tes amis</h2><p style="margin:0">Connecte-toi à ton compte pour ajouter des amis, consulter leur collection et voir les échanges possibles.</p><button class="btn full" data-go="reglages">Me connecter</button></div></div>`;return}
  app.innerHTML='<div class="view"><p class="empty">Chargement…</p></div>';
