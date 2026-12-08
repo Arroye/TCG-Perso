@@ -691,7 +691,9 @@ async function shareCard(){if(!M)return;const c=M.list[M.i],t=DET[c.id],e=S.card
  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b0f0f');g.addColorStop(1,'#0f6b54');x.fillStyle=g;x.fillRect(0,0,W,H);
  let ok=false;const src=cImg(c.id,e.img||c.img,'high');
- if(src)try{const b=await (await fetch(src,{mode:'cors'})).blob(),im=await createImageBitmap(b);const ch=900,cw=ch*im.width/im.height,X=(W-cw)/2,Y=110;
+ // image directe, sinon via un relais d'images public quand le site d'origine refuse (One Piece, pokemon.com…)
+ const getIm=async u=>{const r=await fetch(u,{mode:'cors'});if(!r.ok)throw 0;return createImageBitmap(await r.blob())};
+ if(src)try{const im=await getIm(src).catch(()=>getIm('https://images.weserv.nl/?url='+encodeURIComponent(src.replace(/^https?:\/\//,''))+'&output=png'));const ch=900,cw=ch*im.width/im.height,X=(W-cw)/2,Y=110;
   x.save();x.shadowColor='rgba(40,220,170,.45)';x.shadowBlur=60;x.beginPath();x.roundRect(X,Y,cw,ch,28);x.fillStyle='#000';x.fill();x.restore();
   x.save();x.beginPath();x.roundRect(X,Y,cw,ch,28);x.clip();x.drawImage(im,X,Y,cw,ch);x.restore();ok=true}catch(err){}
  if(!ok){x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(250,110,580,900,28);x.fill();x.fillStyle='#cde3dc';x.font='600 40px Manrope,system-ui';x.textAlign='center';x.fillText('Image indisponible',W/2,560)}
