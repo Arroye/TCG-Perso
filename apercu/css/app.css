@@ -541,3 +541,11 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .reg>.panel,.reg>details.panel{background:var(--gold-soft);border:0}
 .reg .panel .btn.alt,.reg .panel input,.reg .panel select,.reg .panel textarea{background:var(--card)}
 .reg .panel .seg{background:var(--card)}
+/* titre du haut : les lettres qui descendent (g, j, p) ne sont plus coupées */
+.top h1{line-height:1.35;padding-bottom:2px}
+/* Apparence : chaque bouton montre sa couleur */
+.reg [data-theme-set="light"]{background:#fff;color:#1d2626}
+.reg [data-theme-set="dark"]{background:#1a2120;color:#e6ebe9}
+.reg [data-theme-set="auto"]{background:linear-gradient(90deg,#fff 50%,#1a2120 50%);color:#1d2626;text-shadow:0 0 3px #fff,0 0 6px #fff}
+.reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px var(--green) inset}
+:root[data-theme=dark] .reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px #22e0a8 inset}
