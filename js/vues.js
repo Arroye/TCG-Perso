@@ -668,14 +668,14 @@ function openDone(s,picks){
 function vNews(){
  title('Prochaines sorties');tools(`<button class="ib" data-act="addrel" aria-label="Ajouter une sortie">${I.plus}</button>`);
  const today=ymd();
- // une seule liste, par date de sortie, avec un repère par mois
+ // une seule liste, par date de sortie
  const L=allRel().sort((a,b)=>a.date.localeCompare(b.date)||a.tcg.localeCompare(b.tcg));
- const items=[];let mo='';for(const r of L){const m=r.date.slice(0,7);if(m!==mo){const t=parseYmd(r.date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});items.push({hdr:t.charAt(0).toUpperCase()+t.slice(1)});mo=m}items.push(r)}
+ const items=L;
  RELV=L;
  app.innerHTML=`<div class="view narrow relv"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +. Le bouton calendrier ajoute la sortie à ton agenda.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
   return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
-  {mode:'row',minW:9999,rowH:50,gap:4,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
+  {mode:'row',minW:9999,rowH:48,gap:6,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
 let RELV=[];
 /* ajout au calendrier : fichier .ics (journée entière, rappel la veille à 9 h) que le téléphone propose d'ajouter */
