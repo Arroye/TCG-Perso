@@ -15,7 +15,8 @@ function extOptions(k,sel){
  if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
  return xSorted(k).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}
 /* boosters proposés : une vignette par visuel ; pour Pokémon, seulement les séries vendues en boosters */
-const NOPACK=/^(PR|MEE$|MEP$|SVE$|SVP$)/;
+// promos et énergies : pas de booster (attention : PRE = Évolutions Prismatiques et PRC = Primo-Choc en ont bien)
+const NOPACK=/^(PR(?!E$|C$)|MEE$|MEP$|SVE$|SVP$)/;
 function packItems(k){
  if(k==='pokemon')return PCD.slice(0,12).flatMap(([g,,L])=>L.filter(([c,,ids])=>!NOPACK.test(c)).flatMap(([c,n])=>packImgs(k,c).map((u,i)=>({code:c,name:n,group:g,pick:i,img:u}))));
  const G=x=>{const t=String(x||'').toUpperCase();return t==='BOOSTER'?'Boosters':t==='EXTRA BOOSTER'?'Extra boosters':t==='PREMIUM BOOSTER'?'Premium boosters':/DECK/.test(t)?'Decks':t?'Autres':''},O=['Boosters','Extra boosters','Premium boosters','Decks','Autres'];
