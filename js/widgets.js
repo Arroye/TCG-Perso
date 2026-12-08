@@ -20,7 +20,7 @@ function wMoves(k){const today=ymd(),d0=ymd(new Date(Date.now()-30*864e5)),out=[
   if(!ref||ref[0]>=today||now==null)continue;const dv=now-ref[1];if(Math.abs(dv)<.01)continue;
   out.push({id,e,dv,pc:ref[1]?dv/ref[1]*100:0,days:Math.round((Date.now()-Date.parse(ref[0]))/864e5)})}
  return out}
-const wSigned=(v,pc)=>`${v>0?'+':'−'}${eur(Math.abs(v))}${pc?` (${v>0?'+':'−'}${Math.abs(Math.round(pc))} %)`:''}`;
+const wSigned=(v,pc)=>`${v>0?'+':'−'}${eur(Math.abs(v))}${pc?` (${v>0?'+':'−'}${Math.abs(Math.round(pc))}\u00a0%)`:''}`;
 function wSpark(H,W=64,Hh=22){if(H.length<2)return null;const ys=H.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),X=i=>i/(H.length-1)*W,Y=v=>Hh-2-(v-lo)/((hi-lo)||1)*(Hh-4);
  const up=ys[ys.length-1]>=ys[0],c=up?'#0f8a6a':'var(--red)',pc=ys[0]?Math.round((ys[ys.length-1]-ys[0])/ys[0]*100):0;
  return{svg:`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="${ys.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,c,pc}}
