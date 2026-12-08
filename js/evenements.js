@@ -36,7 +36,7 @@ document.addEventListener('click',ev=>{
  else if(a==='filters'){if(CUR)filterSheet()}
  else if(a==='eye'){EYE=!EYE;LS.set('ctcg-eye',EYE);document.body.classList.toggle('eye',EYE);const b=$('#ebtn');if(b){b.classList.toggle('on',EYE);b.setAttribute('aria-pressed',EYE);b.innerHTML=EYE?I.eye:I.eyeOff}toast(EYE?'Cartes manquantes affichées en couleur.':'Cartes manquantes grisées.')}
  else if(a==='quick'){QUICK=!QUICK;LS.set('ctcg-quick',QUICK);const b=$('#qbtn');if(b){b.classList.toggle('on',QUICK);b.setAttribute('aria-pressed',QUICK)}quickBar();toast(QUICK?'Saisie rapide activée : touche = +1':'Saisie rapide désactivée')}
- else if(a==='freset'){F={show:'all',rar:'',cat:'',sort:'num'};if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
+ else if(a==='freset'){F=FDEF();if(CUR){PAGE['set-'+CUR.id]=0;drawSet();filterSheet()}}
  else if(a==='addseal')packNew('seal');
  else if(a==='editseal')sealForm(S.sealed.find(x=>x.id===id));
  else if(a==='seal'){const s=S.sealed.find(x=>x.id===id);if(s)sealSheet(s)}

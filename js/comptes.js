@@ -124,10 +124,10 @@ async function sendTrade(uid){
   if(data==='ok'){TRADE={give:{},get:{}};toast('Proposition publiée sur Discord !');render()}else toast({webhook:'Le salon Discord n’est pas encore relié à l’appli.',trop:'Trop de propositions cette heure-ci.',vide:'Coche au moins une carte.'}[data]||'Envoi impossible.')}catch(e){toast(AERR(e))}}
 /* consultation de la collection d'un ami : on remplace l'affichage, jamais les données enregistrées */
 function enterFriend(uid){const v=FCOL[uid]?.v,f=(FRIENDS||[]).find(x=>x.user_id===uid);if(!v||!f)return;
- const mine=S;FRIEND={uid,pseudo:f.pseudo,hide:!!v.hide,mine};
+ const mine=S;FRIEND={uid,pseudo:f.pseudo,hide:!!v.hide,mine};F=FDEF();CUR=null;
  S=Object.assign(blank(),{cards:JSON.parse(JSON.stringify(v.cards||{})),releases:mine.releases,logos:mine.logos});S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},{});
  QUICK_SAVED=QUICK;QUICK=false;document.body.classList.add('ro');if(v.hide)document.body.classList.add('noval');go('accueil')}
 let QUICK_SAVED=false;
-function exitFriend(silent){if(!FRIEND)return;const uid=FRIEND.uid;S=FRIEND.mine;FRIEND=null;QUICK=QUICK_SAVED;document.body.classList.remove('ro','noval');if(!silent)go('ami-'+uid)}
+function exitFriend(silent){if(!FRIEND)return;const uid=FRIEND.uid;S=FRIEND.mine;FRIEND=null;F=FDEF();CUR=null;QUICK=QUICK_SAVED;document.body.classList.remove('ro','noval');if(!silent)go('ami-'+uid)}
 function friendBar(){const b=$('#fbar');if(!b)return;b.hidden=!FRIEND;if(FRIEND)b.innerHTML=`<span>👀 Collection de ${esc(FRIEND.pseudo)} · consultation</span><button data-act="fquit">Revenir à la mienne</button>`}
 const RO_ACTS=new Set(['back','close','sclose','prev','next','eye','filters','freset','retry','refreshset','fquit']);

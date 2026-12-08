@@ -251,7 +251,9 @@ async function runSearch(){
 }
 
 /* ---------- classeur d'une extension ---------- */
-let F={show:'all',rar:'',cat:'',sort:'num'},CUR=null,VIEW=[];
+// filtres par défaut : chez un ami, ses cartes possédées et ses souhaits
+const FDEF=()=>({show:FRIEND?'ownw':'all',rar:'',cat:'',sort:'num'});
+let F=FDEF(),CUR=null,VIEW=[];
 /* saisie rapide : un toucher sur une carte = +1, un appui long = sa fiche */
 let QUICK=LS.get('ctcg-quick',false);
 let EYE=!!LS.get('ctcg-eye',false);document.body.classList.toggle('eye',EYE);
@@ -270,7 +272,7 @@ function pocket(c,i,ctx){
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
  const P=PCDX[code],ids=P?P.ids:[code],key=code;
- if(!CUR||CUR.id!==key){F={show:'all',rar:'',cat:'',sort:'num'};PAGE['set-'+key]=PAGE['set-'+key]||0}
+ if(!CUR||CUR.id!==key){F=FDEF();PAGE['set-'+key]=PAGE['set-'+key]||0}
  if(!SERIES)loadSeries().catch(()=>{});
  tools(setTools());
  CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
@@ -308,6 +310,7 @@ function filtered(){
  let L=CUR.cards.map(c=>{const d=DET[c.id];return d?Object.assign({},c,{rar:d.rar,cat:d.cat,p:d.pz.pn}):c});
  if(F.show==='own')L=L.filter(c=>qty(S.cards[c.id]));
  if(F.show==='miss')L=L.filter(c=>!qty(S.cards[c.id]));
+ if(F.show==='ownw')L=L.filter(c=>qty(S.cards[c.id])||S.cards[c.id]?.w);
  if(F.rar)L=L.filter(c=>c.rar===F.rar);
  if(F.cat)L=L.filter(c=>c.cat===F.cat);
  if(F.sort==='price')L.sort((a,b)=>(b.p??-1)-(a.p??-1));else if(F.sort==='rar')L.sort((a,b)=>rarIdx(b.rar)-rarIdx(a.rar));
@@ -318,7 +321,7 @@ function setHead(){
  const own=CUR.cards.filter(c=>qty(S.cards[c.id])).length,tot=CUR.cards.length||CUR.set?.total||0,pct=tot?Math.round(own/tot*100):0;
  const value=CUR.cards.reduce((s,c)=>s+val(S.cards[c.id]),0);
  $('#svals').textContent=`${own} / ${tot}`;$('#sbar').style.width=pct+'%';
- const nf=(F.show!=='all')+!!F.rar+!!F.cat+(F.sort!=='num');
+ const nf=(F.show!==FDEF().show)+!!F.rar+!!F.cat+(F.sort!=='num');
  $('#sflt').textContent=eur(value)+(nf?` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`:'');
  $('#fbtn')?.classList.toggle('on',nf>0);
  const ld=$('#ld');ld.hidden=!CUR.loading;ld.firstChild.style.width=(CUR.cards.length?Math.round(CUR.done/CUR.cards.length*100):8)+'%';
@@ -334,7 +337,7 @@ function filterSheet(){
  const cats=[...new Set(CUR.cards.map(c=>DET[c.id]?.cat).filter(Boolean))];
  const seg=(f,opts)=>`<div class="seg">${opts.map(([k,l])=>`<button data-f="${f}" data-v="${k}" aria-pressed="${F[f]===k}">${l}</button>`).join('')}</div>`;
  sheet(`<h2>Filtres</h2>
-  <div style="display:grid;gap:8px"><span class="lab">Afficher</span>${seg('show',[['all','Toutes'],['own','Possédées'],['miss','Manquantes']])}
+  <div style="display:grid;gap:8px"><span class="lab">Afficher</span>${seg('show',[['all','Toutes'],['own','Possédées'],['miss','Manquantes']])}${seg('show',[['ownw','Possédées et souhaits']])}
 </div>
   <div style="display:grid;gap:8px"><span class="lab">Trier par</span>${seg('sort',[['num','Numéro'],['price','Prix'],['rar','Rareté']])}</div>
   <div class="form"><label>Rareté<select data-fs="rar"><option value="">Toutes</option>${rars.map(r=>`<option ${F.rar===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
