@@ -619,3 +619,7 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 @keyframes xtw{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){.xmas .gdock::before{animation:none}}
 .xmas #ttl:has(.xg){overflow:visible}
+.obar{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.ost{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px 6px 12px;border-radius:12px;background:var(--gold-soft)}
+.ost small{font-size:12px;font-weight:700;color:var(--hd);line-height:1.15}.ost .step{display:flex;align-items:center;gap:6px}.ost output{min-width:18px;text-align:center;font-weight:800}
+.ost button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-weight:800}.ost button:disabled{opacity:.35}

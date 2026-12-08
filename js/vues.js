@@ -645,13 +645,24 @@ function sealForm(s,pre){
 
 /* ---------- ouverture : choisir les cartes obtenues, en images ---------- */
 let PICK={},OPEN=null;
+/* cartes par booster (par défaut ; modifiable à l'ouverture et retenu par extension) : Pokémon 10, One Piece 12, Riftbound 14, Naruto 10 */
+const PPK0={pokemon:10,onepiece:12,riftbound:14,naruto:10};
+const ppkOf=(k,set)=>S.ui?.ppk?.[k+':'+set]||PPK0[k]||10;
+const pickN=()=>Object.values(PICK).reduce((a,b)=>a+pq(b),0),pickMax=()=>OPEN?OPEN.packs*OPEN.per:1e9;
+function pickRoom(){if(pickN()<pickMax())return true;toast(`${pickMax()} cartes au maximum pour ${OPEN.packs} booster${OPEN.packs>1?'s':''} : ajoute un booster ou retire une carte.`);navigator.vibrate?.(30);return false}
+function openSet(k,d){const s=S.sealed.find(x=>x.id===OPEN?.sid);if(!s)return;
+ if(k==='packs')OPEN.packs=Math.max(1,Math.min(s.qty,OPEN.packs+d));
+ else{OPEN.per=Math.max(1,Math.min(30,OPEN.per+d));const p=Object.assign({},S.ui?.ppk,{[OPEN.tcg+':'+OPEN.set]:OPEN.per});S.ui=Object.assign({},S.ui,{ppk:p,u:Date.now()});save()}
+ if(pickN()>pickMax())toast('Tu as déjà choisi plus de cartes : retires-en quelques-unes.');openBar()}
+function openBar(){const b=$('#obar');if(!b||!OPEN)return;const s=S.sealed.find(x=>x.id===OPEN.sid),st=(k,v,lbl,min,max)=>`<span class="ost"><small>${lbl}</small><span class="step"><button data-act="oset" data-k="${k}" data-d="-1" ${v<=min?'disabled':''} aria-label="Moins">−</button><output>${v}</output><button data-act="oset" data-k="${k}" data-d="1" ${v>=max?'disabled':''} aria-label="Plus">+</button></span></span>`;
+ b.innerHTML=st('packs',OPEN.packs,'Boosters ouverts',1,s?.qty||1)+st('per',OPEN.per,'Cartes par booster',1,30);pickCount()}
 async function vOpen(sid){
  const s=S.sealed.find(x=>x.id===sid&&!x.del);if(!s){go('boosters');return}
  if(s.tcg==='pokemon'){if(!SERIES)try{await loadSeries()}catch(e){}}else try{await xSets(s.tcg)}catch(e){}
  const x=sealSet(s);if(!x){go('boosters');return}
- if(OPEN?.sid!==sid){PICK={};OPEN={sid,tcg:s.tcg,set:x.id,setName:x.name,cards:[],q:''}}
+ if(OPEN?.sid!==sid){PICK={};OPEN={sid,tcg:s.tcg,set:x.id,setName:x.name,cards:[],q:'',packs:1,per:ppkOf(s.tcg,x.id)}}
  title('Ouverture · '+s.ext);
- app.innerHTML=`<div class="view" style="gap:10px"><input class="sel" id="oq" type="search" placeholder="Nom ou numéro de la carte" autocomplete="off" value="${esc(OPEN.q)}" style="flex:none"><div class="grow" id="ov"><p class="empty">Chargement des cartes…</p></div>
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="obar" id="obar"></div><input class="sel" id="oq" type="search" placeholder="Nom ou numéro de la carte" autocomplete="off" value="${esc(OPEN.q)}" style="flex:none"><div class="grow" id="ov"><p class="empty">Chargement des cartes…</p></div>
   <div class="pickbar"><span class="note" id="pcount"></span><button class="btn alt" data-act="openskip">Sans saisie</button><button class="btn warm" data-act="openok">Valider</button></div></div>`;
  if(!OPEN.cards.length){const c=s.tcg==='pokemon'?SETC[x.id]||LS.get('ctcg-c-'+x.id,null):null;
   if(c?.cards?.length)OPEN.cards=c.cards;
@@ -659,7 +670,7 @@ async function vOpen(sid){
   else try{const d=await api('/sets/'+encodeURIComponent(x.id));OPEN.cards=(d.cards||[]).map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||''}));await enImgs(x.id,OPEN.cards)}
   catch(e){if($('#ov'))$('#ov').innerHTML='<p class="empty">Cartes injoignables. Vérifie ta connexion, ou valide sans saisie.</p>';return}}
  if(decodeURIComponent(route)!=='ouvrir-'+sid)return;
- drawOpen();
+ openBar();drawOpen();
 }
 function drawOpen(){
  if(!$('#ov')||!OPEN)return;
@@ -671,7 +682,7 @@ function drawOpen(){
  pickCount();
 }
 const pq=P=>P?(P.n||0)+(P.h||0)+(P.r||0):0;
-function pickCount(){const n=Object.values(PICK).reduce((a,b)=>a+pq(b),0),el=$('#pcount');if(el)el.textContent=n?`${n} carte${n>1?'s':''} · appui long : ${OPEN?.tcg==='pokemon'?'holo / reverse':OPEN?.tcg==='riftbound'?'foil':'quantité'}`:`Touche les cartes obtenues${OPEN?.tcg==='pokemon'?' · appui long : holo / reverse':''}`}
+function pickCount(){const n=pickN(),el=$('#pcount');if(el)el.textContent=n?`${n} / ${pickMax()} carte${n>1?'s':''} · appui long : ${OPEN?.tcg==='pokemon'?'holo / reverse':OPEN?.tcg==='riftbound'?'foil':'quantité'}`:`Touche les cartes obtenues${OPEN?.tcg==='pokemon'?' · appui long : holo / reverse':''}`}
 /* appui long sur une carte : choisir normale, holo ou reverse */
 function pickSheet(id){
  const c=OPEN?.cards.find(x=>x.id===id);if(!c)return;const P=PICK[id]||(PICK[id]={n:0,h:0,r:0});
@@ -715,11 +726,11 @@ function openDone(s,picks){
  for(const id of ids){const c=OPEN?.cards.find(x=>x.id===id)||{id},P=picks[id];
   const e=S.cards[id]||(S.cards[id]={n:0,h:0,r:0,w:false,tcg:OPEN?.tcg||tcgOf(id),name:c.name,lid:c.lid,img:c.img||'',set:OPEN?.set||'',setName:OPEN?.setName||''});
   for(const q of['n','h','r'])e[q]=(e[q]||0)+(P[q]||0);e.u=Date.now();n+=pq(P);if(DET[id])snap(DET[id])}
- s.qty--;if(s.qty<=0)s.del=true;s.u=Date.now();save();
+ s.qty-=Math.max(1,Math.min(s.qty,OPEN?.packs||1));if(s.qty<=0)s.del=true;s.u=Date.now();save();
  // cartes ajoutées : on ouvre le classeur de l'extension pour les voir à leur place
  const back=n&&OPEN?(OPEN.tcg==='pokemon'?(setCode(OPEN.set)?'ext-'+encodeURIComponent(setCode(OPEN.set)):''):'x-'+OPEN.tcg+'-'+OPEN.set):'';
+ const np=OPEN?.packs||1;toast(n?`${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} au classeur.`:np>1?`${np} boosters retirés du stock.`:'Booster retiré du stock.');
  PICK={};OPEN=null;
- toast(n?`${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} au classeur.`:'Booster retiré du stock.');
  go(back||'boosters');
  if(ids.length)pool(ids,4,async id=>{await detail(id)}).then(()=>save(true));
 }

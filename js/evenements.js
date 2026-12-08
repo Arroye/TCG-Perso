@@ -7,8 +7,8 @@ document.addEventListener('click',ev=>{
  if(el.dataset.bg!==undefined){const[k,id]=el.dataset.bg.split('|');setBg(k,id);return}
  if(el.dataset.wsel){const[z,k]=el.dataset.wsel.split(':');wToggle(z,k);return}
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
- if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
- if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
+ if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;if(!pickRoom())return;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
+ if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;if(+el.dataset.d>0&&!pickRoom())return;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.sft&&SF){const k=el.dataset.sft;if(k===SF.tcg)return;SF.tcg=k;SF.grp='';SF.q='';SF.code='';SF.pick=0;SF.vals.qty=SF.vals.qty||1;(k==='pokemon'?Promise.resolve():xSets(k).catch(()=>{})).then(drawPackNew);return}
  if(el.dataset.pki&&SF){SF.goTo?.(+el.dataset.pki,true);return}
  if(el.dataset.pkg&&SF){if(el.dataset.pkg!==SF.grp||SF.q){SF.grp=el.dataset.pkg;SF.q='';SF.code='';SF.pick=0;drawPackNew()}return}
@@ -32,6 +32,7 @@ document.addEventListener('click',ev=>{
    if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
+ else if(a==='oset')openSet(el.dataset.k,+el.dataset.d);
  else if(a==='tcgtog')tcgToggle(el.dataset.k);
  else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
  else if(a==='wcust')wSheet();
