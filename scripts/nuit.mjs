@@ -362,6 +362,9 @@ async function opDon() {
     await writeJSON(sf, j);
   }
   const all = Object.values(D.cards);
+  // tout est là (listes à jour et images) : le rattrapage horaire peut s'arrêter
+  const left = Object.keys(map).filter(c => !D.sets[c]).length + all.filter(c => !c.img).length;
+  if (PW_KEY) await fs.writeFile(path.join(dir, 'don-left.txt'), String(left));
   report.push(`One Piece · DON!! : ${all.length} cartes (${all.filter(c => c.img).length} avec image ; +${nI} images, ${nS} listes relues cette nuit)`);
 }
 

@@ -1,0 +1,40 @@
+name: Rattrapage DON!!
+# Ajouté le 8 décembre 2026 avec l'accord d'Adrien : récupère les cartes DON!! et leurs images (PokéWallet, 100 requêtes
+# par heure au plus) toutes les heures, puis se désactive tout seul quand tout est là. Le relevé de nuit prend ensuite le relais.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: releve
+  cancel-in-progress: false
+jobs:
+  don:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock sharp@0.33.5
+      - name: Cartes DON!! et empreintes
+        env:
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+        run: node scripts/nuit.mjs vis
+      - name: Enregistrer
+        run: |
+          git config user.name "Relevé de nuit"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data img
+          git diff --cached --quiet || (git commit -m "DON!! $(date +%F-%H)" && git pull --rebase -q && git push)
+      - name: S'arrêter quand tout est récupéré
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(cat data/onepiece/don-left.txt 2>/dev/null || echo 1)
+          echo "Restant : $left"
+          if [ "$left" = "0" ]; then gh workflow disable don.yml -R "$GITHUB_REPOSITORY"; fi
