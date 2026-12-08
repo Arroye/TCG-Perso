@@ -514,3 +514,4 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 /* zoom léger : seulement l'illustration, sans les bords de la carte */
 .tcg .tbg{transform:scale(1.28);transform-origin:50% 30%}
 .home .tcg{overflow:hidden}
+.tcg .tbg{transform:scale(1.42);transform-origin:50% 26%;background-position:center 26%}
