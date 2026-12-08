@@ -789,6 +789,13 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'cm-time') {
+  for (const f of ['priceGuide/price_guide_18.json', 'priceGuide/price_guide_6.json', 'priceGuide/price_guide_22.json', 'productList/products_singles_18.json']) {
+    const r = await fetch(CMS + f, { method: 'HEAD' }).catch(() => null);
+    report.push(`${f} : Last-Modified ${r?.headers.get('last-modified')} · ETag ${r?.headers.get('etag')}`);
+  }
+  const G = await getJSON(CMS + 'priceGuide/price_guide_18.json'); report.push('createdAt du guide One Piece : ' + G.createdAt);
+}
 if (only === 'don-probe') {
   const P = await getJSON(CMS + 'productList/products_singles_18.json'), G = await getJSON(CMS + 'priceGuide/price_guide_18.json');
   const pz = {}; for (const x of G.priceGuides || []) pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg);
