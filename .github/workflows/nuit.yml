@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Outil d'images (empreintes des cartes pour le scan)
+        run: npm i --no-save --no-package-lock sharp@0.33.5
       - name: Cartes et prix
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}

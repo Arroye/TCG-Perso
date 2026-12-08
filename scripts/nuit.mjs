@@ -307,6 +307,94 @@ function pwPrice(cm, foil) {
 }
 let PW_LEFT = 90; // PokéWallet gratuit : 100 requêtes par heure, on en garde une marge
 
+/* ---------- One Piece : cartes DON!! (absentes du site officiel) via PokéWallet ----------
+   La liste de chaque extension est relue toutes les deux semaines, les images arrivent par lots (100 requêtes par heure
+   au plus) ; tout est gardé dans data/onepiece/don.json puis remis en fin de classeur après chaque relevé du site officiel. */
+let USD_EUR = null;
+async function usdEur() { if (USD_EUR) return USD_EUR; try { USD_EUR = (await getJSON('https://api.frankfurter.app/latest?from=USD&to=EUR')).rates.EUR; } catch { USD_EUR = 0.92; } return USD_EUR; }
+const donName = n => { const p = [...String(n).matchAll(/\(([^)]+)\)/g)].map(m => m[1].replace(/^Gold$/i, 'dorée').replace(/^Textured$/i, 'texturée').replace(/^Alternate Art$/i, 'illustration alternative')); return 'DON!!' + (p.length ? ' (' + p.join(', ') + ')' : ''); };
+async function opDon() {
+  const dir = path.join(ROOT, 'onepiece'), f = path.join(dir, 'don.json'), D = await readJSON(f, { sets: {}, cards: {} });
+  const ours = (await readJSON(path.join(dir, 'sets.json'), { sets: [] })).sets, map = {};
+  for (const s of ours) for (const part of s.id === 'PROMO' ? ['OP-PR'] : s.id.split(/(?<=\d)-(?=[A-Z])/)) map[part.replace(/^OP-?(\d+)$/, 'OP$1').replace(/^(EB|PRB|ST)-?(\d+)$/, '$1-$2')] = s.id;
+  const rate = await usdEur(), H = { 'X-API-Key': PW_KEY }, old = Date.now() - 14 * 864e5;
+  let nS = 0, nI = 0;
+  if (PW_KEY) {
+    // listes : les extensions jamais lues d'abord, puis les plus anciennes
+    for (const code of Object.keys(map).sort((a, b) => (D.sets[a]?.at || 0) - (D.sets[b]?.at || 0))) {
+      if ((D.sets[code]?.at || 0) > old || PW_LEFT < 40) continue;
+      const got = []; let page = 1, total = 0, ok = true;
+      do {
+        try { const j = await getJSON(`${PW}/sets/${encodeURIComponent(code)}?page=${page}&limit=100`, H); PW_LEFT--; total = j.total || 0; got.push(...listOf(j)); }
+        catch (e) { log('  ! DON', code, e.message); ok = false; break; }
+      } while (page++ * 100 < total && PW_LEFT > 30);
+      if (!ok || got.length < total) continue;
+      for (const c of got.filter(c => /don/i.test(c.card_type || c.rarity || ''))) {
+        const id = 'onepiece:DON-' + String(c.id).slice(-10), o = D.cards[id] || {};
+        const usd = c.tcgplayer?.prices?.market_price ?? c.tcgplayer?.prices?.mid_price ?? null;
+        D.cards[id] = { ...o, id, pw: c.id, set: map[code], name: donName(c.name), en: c.name, pn: usd != null ? Math.round(usd * rate * 100) / 100 : o.pn ?? null };
+      }
+      D.sets[code] = { at: Date.now(), n: got.length }; nS++;
+    }
+    // images : quelques-unes par nuit
+    for (const c of Object.values(D.cards).filter(c => !c.img)) {
+      if (PW_LEFT < 25) break;
+      for (const u of [`${PW}/images/${encodeURIComponent(c.pw)}`, `https://api.pokewallet.io/images/${encodeURIComponent(c.pw)}`]) {
+        const r = await fetch(u, { headers: { ...H, 'User-Agent': UA } }).catch(() => null); PW_LEFT--;
+        const ct = r?.headers.get('content-type') || '';
+        if (!r?.ok || !ct.startsWith('image/')) continue;
+        const file = c.id.slice(9) + (ct.includes('png') ? '.png' : ct.includes('jpeg') ? '.jpg' : '.webp');
+        await fs.mkdir(IMGDIR, { recursive: true }); await fs.writeFile(path.join(IMGDIR, file), Buffer.from(await r.arrayBuffer()));
+        c.img = 'img/onepiece/' + file; nI++; break;
+      }
+      await sleep(200);
+    }
+    await writeJSON(f, D);
+  }
+  // en fin de classeur de chaque extension
+  const by = {}; for (const c of Object.values(D.cards)) if (c.set) (by[c.set] ||= []).push(c);
+  for (const s of ours) {
+    const sf = path.join(dir, s.id + '.json'), j = await readJSON(sf, null); if (!j?.cards) continue;
+    const keep = j.cards.filter(c => !String(c.id).startsWith('onepiece:DON-')), add = (by[s.id] || []).sort((a, b) => a.name.localeCompare(b.name, 'fr') || a.id.localeCompare(b.id));
+    j.cards = [...keep, ...add.map(c => ({ id: c.id, lid: 'DON!!', name: c.name, img: c.img || '', rar: 'DON!!', cat: 'DON!!', pn: c.pn ?? null, pf: null }))];
+    await writeJSON(sf, j);
+  }
+  const all = Object.values(D.cards);
+  report.push(`One Piece · DON!! : ${all.length} cartes (${all.filter(c => c.img).length} avec image ; +${nI} images, ${nS} listes relues cette nuit)`);
+}
+
+/* ---------- One Piece : empreinte visuelle de chaque carte pour le scan ----------
+   Carte réduite à 64×88 puis moyennée en 8×11 cases, en couleur (264 valeurs) ; l'appli fait le même calcul sur la photo
+   recadrée et cherche l'empreinte la plus proche. Calcul identique côté appli (js/vues.js, visBox). */
+function visBox(px, ch) {
+  const v = new Uint8Array(264);
+  for (let gy = 0; gy < 11; gy++) for (let gx = 0; gx < 8; gx++) {
+    const s = [0, 0, 0];
+    for (let y = 0; y < 8; y++) for (let i = 0; i < 8; i++) { const p = ((gy * 8 + y) * 64 + gx * 8 + i) * ch; s[0] += px[p]; s[1] += px[p + 1]; s[2] += px[p + 2]; }
+    for (let c = 0; c < 3; c++) v[c * 88 + gy * 8 + gx] = Math.round(s[c] / 64);
+  }
+  return v;
+}
+async function opVis(max = 1500) {
+  const sharp = (await import('sharp').catch(() => null))?.default; if (!sharp) { report.push('Empreintes One Piece : sharp absent'); return; }
+  const dir = path.join(ROOT, 'onepiece'), vf = path.join(dir, 'vis.json'), sf = path.join(dir, 'vis-src.json');
+  const V = await readJSON(vf, { w: 8, h: 11, d: {} }), SRC = await readJSON(sf, {});
+  const ours = (await readJSON(path.join(dir, 'sets.json'), { sets: [] })).sets, todo = [], live = new Set();
+  for (const s of ours) { const j = await readJSON(path.join(dir, s.id + '.json'), null); for (const c of j?.cards || []) { live.add(c.id); if (c.img && SRC[c.id] !== c.img) todo.push(c); } }
+  for (const id of Object.keys(V.d)) if (!live.has(id)) { delete V.d[id]; delete SRC[id]; }
+  let n = 0, ko = 0;
+  await pool(todo.slice(0, max), 6, async c => {
+    try {
+      const buf = /^img\//.test(c.img) ? await fs.readFile(path.resolve(ROOT, '..', c.img))
+        : Buffer.from(await (await fetch(c.img, { headers: { 'User-Agent': UA } }).then(r => { if (!r.ok) throw new Error(r.status); return r; })).arrayBuffer());
+      const px = await sharp(buf).removeAlpha().resize(64, 88, { fit: 'fill' }).raw().toBuffer();
+      V.d[c.id] = Buffer.from(visBox(px, 3)).toString('base64'); SRC[c.id] = c.img; n++;
+    } catch (e) { ko++; }
+  });
+  await writeJSON(vf, V); await writeJSON(sf, SRC);
+  report.push(`Empreintes One Piece : ${Object.keys(V.d).length} cartes (+${n} cette nuit${ko ? `, ${ko} images injoignables` : ''}${todo.length > max ? `, ${todo.length - max} restantes` : ''})`);
+}
+
 /* ---------- One Piece : guide des prix public de Cardmarket (gratuit, sans clé, mis à jour chaque nuit) ----------
    Fichiers du jeu 18 : liste des produits (le nom contient le numéro, ex. « Roronoa Zoro (OP01-001) »), prix et produits scellés.
    Cardmarket range à part les éditions asiatiques (« Non-English ») : on les écarte. Dans l'extension de la carte,
@@ -332,7 +420,7 @@ async function cmOnePiece() {
   for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null)
     for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: pz[x.idProduct] };
   const dir = path.join(ROOT, 'onepiece'); let ok = 0, tot = 0;
-  for (const f of (await fs.readdir(dir)).filter(f => f.endsWith('.json') && !/^(sets|images)\.json$/.test(f))) {
+  for (const f of (await fs.readdir(dir)).filter(f => f.endsWith('.json') && !/^(sets|images|don|vis|vis-src)\.json$/.test(f))) {
     const j = await readJSON(path.join(dir, f), null); if (!j?.cards) continue;
     const fp = opPrefix(f.replace(/\.json$/, '') === 'PROMO' ? 'P' : f.replace(/\.json$/, ''));
     const rank = {}; // ordre des versions d'un même numéro dans ce fichier : normale puis parallèles
@@ -419,7 +507,7 @@ async function onepiece() {
     if (left.length) { j.cards = left; o.total = left.length; await writeJSON(f, j); } else out.splice(out.indexOf(o), 1);
   }
   // les anciennes listes PokéWallet (identifiants op_…) sont remplacées
-  for (const f of await fs.readdir(dir).catch(() => [])) if (f.endsWith('.json') && f !== 'sets.json' && !out.some(s => s.id + '.json' === f)) await fs.unlink(path.join(dir, f));
+  for (const f of await fs.readdir(dir).catch(() => [])) if (f.endsWith('.json') && !/^(sets|images|don|vis|vis-src)\.json$/.test(f) && !out.some(s => s.id + '.json' === f)) await fs.unlink(path.join(dir, f));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'site officiel One Piece Card Game', sets: out });
   report.push(`One Piece : ${out.length} séries, ${out.reduce((a, s) => a + s.total, 0)} cartes (site officiel)`);
 }
@@ -745,11 +833,14 @@ if (g && only === 'logos-set') {
   }
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
 }
+if (only === 'vis') { await opDon().catch(e => report.push('DON!! : erreur ' + e.message)); await opVis(5000).catch(e => report.push('Empreintes : erreur ' + e.message)); }
 if (only === 'all' || only === 'data') {
   await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
   await riftOfficial().catch(e => report.push('Riftbound (galerie) : erreur ' + e.message));
   await onepiece().catch(e => report.push('One Piece : erreur ' + e.message));
+  await opDon().catch(e => report.push('One Piece · DON!! : erreur ' + e.message));
+  await opVis().catch(e => report.push('Empreintes One Piece : erreur ' + e.message));
   await naruto(new Set([...Object.keys(g?.S?.cards || {}), ...accounts.flatMap(a => Object.keys(a.data?.cards || {}))])).catch(e => report.push('Naruto : erreur ' + e.message));
 }
 if (only === 'all' || only === 'data' || only === 'prices') {
