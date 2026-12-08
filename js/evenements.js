@@ -105,6 +105,8 @@ document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='hidev'&&ME){const v=el.checked;SBC.from('profiles').update({hide_value:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_value=v;toast(v?'Valeur masquée à tes amis.':'Tes amis voient la valeur de ta collection.')}});return}
  if(el.id==='scanf'&&el.files[0]){scanCard(el.files[0]);el.value='';return}
+ // bouton « Scanner » du bas : photo, puis résultat dans Recherche
+ if(el.id==='dockscan'&&el.files[0]){const f=el.files[0];el.value='';if(FRIEND)exitFriend(true);go('recherche');let k=0;const t=setInterval(()=>{if($('#sr')||++k>40){clearInterval(t);if($('#sr'))scanCard(f)}},50);return}
  if(el.dataset.trade){const s=TRADE[el.dataset.trade];if(el.checked)s[el.value]=1;else delete s[el.value];return}
  if(FRIEND){toast('Consultation seulement.');return}
  if(el.id==='sfext'&&SF){SF.code=el.value;SF.pick=0;drawPackNew();return}

@@ -48,8 +48,8 @@ function tools(html){$('#tools').innerHTML=html||''}
 function title(t){$('#ttl').textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
- {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['search','Recherche'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('button').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'})}
-  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('button').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+ {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
+  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
  friendBar();
  $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
@@ -85,7 +85,7 @@ function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){cutOldLogos();
- title('Classeur TCG');const T=totals();recordTotals(T);
+ title('Classeur TCG');tools(TB.search);const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;

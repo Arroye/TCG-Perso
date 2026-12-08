@@ -102,12 +102,12 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 img.tic{object-fit:contain;flex:none}.rc img.tic{width:20px;height:20px}.rw .ti img.tic{width:28px;height:28px}.seg.tc img.tic{width:20px;height:20px}@media(max-width:520px){.seg.tc img.tic{width:24px;height:24px}}
 .hsp{flex:1}
 .dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.dock button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;color:var(--hd);font-size:12px;font-weight:700}
+.dock .dks{cursor:pointer}.dock button,.dock .dks{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;color:var(--hd);font-size:12px;font-weight:700}
 @media (hover:hover){.dock button:hover{background:var(--soft)}}
 .dock svg{width:24px;height:24px}
 .gdock{flex:none;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);position:relative;z-index:30}
-.gdock button{padding:6px 2px;gap:2px;font-size:11px;color:var(--muted);border-radius:12px;transition:background .15s,color .15s,transform .15s}
-.gdock button[aria-current=page]{color:var(--hd)}
+.gdock .dks,.gdock button{padding:6px 2px;gap:2px;font-size:11px;color:var(--muted);border-radius:12px;transition:background .15s,color .15s,transform .15s}
+.gdock .dks[aria-current=page],.gdock button[aria-current=page]{color:var(--hd)}
 .gdock svg{width:23px;height:23px}
 .gdock button.drop{background:var(--soft);color:var(--orange);transform:scale(1.12)}
 .gdock button.drop.hot{background:var(--orange);color:#fff}
