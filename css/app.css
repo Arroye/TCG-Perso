@@ -460,9 +460,10 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 /* widgets à l'échelle de la place disponible (tableau de bord sans courbe) */
 .dash .wgrid.fill{flex:1 1 0;min-height:0;grid-auto-rows:minmax(62px,1fr)}
 .wgrid.fill .wg{container-type:size;min-height:0;height:100%;gap:clamp(8px,6cqw,14px);padding:clamp(8px,8cqh,16px) clamp(10px,6cqw,16px)}
-.wgrid.fill .wg .wth{height:clamp(47px,76cqh,150px);width:auto;aspect-ratio:63/88;border-radius:clamp(5px,4cqh,9px)}
-.wgrid.fill .wg small{font-size:clamp(10.5px,9cqh,13.5px)}
+.wgrid.fill .wg .wth{width:min(30cqw,calc(72cqh * .716),110px);min-width:34px;height:auto;aspect-ratio:63/88;border-radius:clamp(5px,4cqh,9px)}
+.wgrid.fill .wg small{font-size:clamp(10.5px,9cqh,13.5px);white-space:normal;overflow-wrap:anywhere}
 .wgrid.fill .wg b{font-size:clamp(13px,13cqh,19px);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .wgrid.fill .wg .wv{font-size:clamp(12px,11cqh,16px)}
 .wgrid.fill .wg svg{max-width:none;width:100%;height:clamp(24px,34cqh,70px)}
 .wgrid.fill .wg>span{gap:clamp(1px,3cqh,6px);width:100%}
+.wgrid.fill .wg .wv{white-space:normal}
