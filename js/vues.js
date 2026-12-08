@@ -206,7 +206,23 @@ function cardCrop(bm){try{const W=240,H=Math.round(240*bm.height/bm.width),c=doc
   const r=R.map((v,i)=>v>.25?i:-1).filter(i=>i>=0),k=C.map((v,i)=>v>.25?i:-1).filter(i=>i>=0);if(!r.length||!k.length)return null;return{x0:k[0]/W,x1:(k[k.length-1]+1)/W,y0:r[0]/H,y1:(r[r.length-1]+1)/H}};
  const ok=b=>b&&(b.x1-b.x0)>.2&&(b.y1-b.y0)>.2&&(b.x1-b.x0)*(b.y1-b.y0)<.85&&(()=>{const a=((b.x1-b.x0)*bm.width)/((b.y1-b.y0)*bm.height);return a>.5&&a<2}).call();
  let b=box(true);if(!ok(b))b=box(false);if(!ok(b))return bm;
+ {const bw=(b.x1-b.x0)*bm.width,bh=(b.y1-b.y0)*bm.height,a=bw/bh,want=a<1?.716:1.397;
+  if(a>want*1.06){const nh=bw/want/bm.height,g=(nh-(b.y1-b.y0))/2;b.y0=Math.max(0,b.y0-g);b.y1=Math.min(1,b.y1+g)}
+  else if(a<want/1.06){const nw=bh*want/bm.width,g=(nw-(b.x1-b.x0))/2;b.x0=Math.max(0,b.x0-g);b.x1=Math.min(1,b.x1+g)}}
  const m=.015,X0=Math.max(0,b.x0-m)*bm.width,Y0=Math.max(0,b.y0-m)*bm.height,X1=Math.min(1,b.x1+m)*bm.width,Y1=Math.min(1,b.y1+m)*bm.height,o=document.createElement('canvas');o.width=Math.round(X1-X0);o.height=Math.round(Y1-Y0);o.getContext('2d').drawImage(bm,X0,Y0,X1-X0,Y1-Y0,0,0,o.width,o.height);return o}catch(e){return bm}}
+/* reconnaissance visuelle One Piece : empreinte 8×11 en couleur de la carte, comparée à celles calculées chaque nuit */
+let VIS=null;
+function visNorm(v){for(let c=0;c<3;c++){const o=c*88;let m=0,q=0;for(let k=0;k<88;k++)m+=v[o+k];m/=88;for(let k=0;k<88;k++){v[o+k]-=m;q+=v[o+k]*v[o+k]}q=Math.sqrt(q/88)||1;for(let k=0;k<88;k++)v[o+k]/=q}return v}
+function visBox(px,ch){const v=new Float32Array(264);for(let gy=0;gy<11;gy++)for(let gx=0;gx<8;gx++){const s=[0,0,0];for(let y=0;y<8;y++)for(let i=0;i<8;i++){const p=((gy*8+y)*64+gx*8+i)*ch;s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2]}for(let c=0;c<3;c++)v[c*88+gy*8+gx]=s[c]/64}return v}
+async function visLoad(){if(VIS)return VIS;const j=await fetch('data/onepiece/vis.json').then(r=>r.json()),ids=Object.keys(j.d||{}),M=new Float32Array(ids.length*264);
+ ids.forEach((id,i)=>{const b=atob(j.d[id]),v=new Float32Array(264);for(let k=0;k<264;k++)v[k]=b.charCodeAt(k);M.set(visNorm(v),i*264)});return VIS={ids,M}}
+function visDesc(src,inset){const c=document.createElement('canvas');c.width=64;c.height=88;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+ const ix=src.width*inset,iy=src.height*inset;x.drawImage(src,ix,iy,src.width-2*ix,src.height-2*iy,0,0,64,88);return visNorm(visBox(x.getImageData(0,0,64,88).data,4))}
+// meilleures ressemblances (corrélation de 0 à 1), en essayant les 4 sens et deux recadrages
+async function visMatch(bm,top=6){const V=await visLoad(),n=V.ids.length,best=new Float32Array(n).fill(-1);
+ for(const deg of [0,180,90,270]){const r=deg?rot(bm,deg):bm;if(r.width>r.height*1.1)continue;
+  for(const ins of [.03,.06]){const d=visDesc(r,ins);for(let i=0;i<n;i++){let s=0;const o=i*264;for(let k=0;k<264;k++)s+=d[k]*V.M[o+k];s/=264;if(s>best[i])best[i]=s}}}
+ return [...best].map((s,i)=>[V.ids[i],s]).sort((a,b)=>b[1]-a[1]).slice(0,top)}
 function rot(bm,deg){const c=document.createElement('canvas'),q=deg%180!==0;c.width=q?bm.height:bm.width;c.height=q?bm.width:bm.height;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);return c}
 function cropZ(bm,x0,x1,y0,y1,W){const sw=bm.width*(x1-x0),sh=bm.height*(y1-y0),c=document.createElement('canvas');c.width=W;c.height=Math.round(W*sh/sw);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.5)';x.imageSmoothingQuality='high';x.drawImage(bm,bm.width*x0,bm.height*y0,sw,sh,0,0,c.width,c.height);return c}
 function crop2(bm,W){const k=Math.min(2,W/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c}
@@ -251,10 +267,15 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
    for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nh=nameHit(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nh||nm&&n)add(c,(nh?5:0)+(nm?3:0))}}catch(e){}}
   // One Piece sans code lisible : on cherche par le nom (et le numéro s'il est lu)
   if(!m&&/ (bandai|personnage|evenement|equipage|leader|lieu) /.test(nall)){const L=await xIndex('onepiece').catch(()=>[]);
-   for(const c of L){if(!nameHit(c))continue;const nn=+String(c.lid||'').replace(/^.*-/,'');add(c,4+(nums.has(nn)?3:0)+(norm(c.name).length>=8?1:0))}}
+   for(const c of L){if(!nameHit(c))continue;const nn=+String(c.lid||'').replace(/^.*-/,'');add(c,4+(nums.has(nn)?3:0)+Math.min(3,norm(c.name).split(' ').filter(x=>x.length>=3).length*.5))}}
   // toujours rien : le nom seul, dans tous les jeux
   if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
    for(const L of hits)for(const x of (L||[]).slice(0,60)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
+  // ressemblance visuelle : surtout pour les DON!! (pas de numéro imprimé), en appoint quand rien d'autre n'est lu
+  const isDon=!m&&/ don /.test(nall)&&!/ (personnage|evenement|leader|lieu|character|event|stage) /.test(nall);
+  if(isDon||!found.size){try{scanMsg('Comparaison avec les images des cartes…');const L=await xIndex('onepiece'),byId=new Map(L.map(c=>[c.id,c]));
+   const R=(await visMatch(bm,isDon?40:8)).filter(([id])=>!isDon||id.startsWith('onepiece:DON-')).slice(0,8);
+   R.forEach(([id,r],i)=>{const c=byId.get(id);if(c&&r>.35)add(c,(isDon?6:3)+Math.max(0,r-.35)*4-i*.3)})}catch(e){}}
   const nameW=words.filter(x=>/^[A-ZÀ-Ý]/.test(x)).slice(0,3),seen=[...codes.slice(0,2),n?.[0],m?.[0],...nameW].filter(Boolean),seenTxt=seen.length?seen.join(' · '):'rien de lisible';
   let res=[...found.values()].sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b)).slice(0,60);
   // plusieurs cartes du même nom : on départage avec les attaques, les PV et les dégâts lus sur la photo
@@ -511,7 +532,7 @@ function lineChartM(svg,series,label){
  draw();new ResizeObserver(draw).observe(svg);
 }
 function entry(c){const t=DET[c.id];return S.cards[c.id]||(S.cards[c.id]={n:0,h:0,r:0,w:false,tcg:t?.tcg||tcgOf(c.id),name:c.name,lid:c.lid,img:c.img||t?.img||'',set:t?.set||(tcgOf(c.id)==='pokemon'?String(c.id).slice(0,String(c.id).lastIndexOf('-')):CUR?.id)||'',setName:t?.setName||SETC[String(c.id).slice(0,String(c.id).lastIndexOf('-'))]?.set?.name||CUR?.set?.name||''})}
-const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')||route.startsWith('x-'))&&CUR.cards.every(c=>qty(S.cards[c.id])));
+const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')||route.startsWith('x-'))&&CUR.cards.every(c=>c.cat==='DON!!'||qty(S.cards[c.id])));
 function bump(k,d){
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
  e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);
