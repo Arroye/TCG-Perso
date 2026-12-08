@@ -702,9 +702,12 @@ if (only === 'don-probe') {
   const D = (P.products || []).filter(x => /don!!/i.test(x.name));
   report.push(`Cardmarket : ${D.length} produits DON!!, catégories ${[...new Set(D.map(x => x.categoryName))].join(' / ')}`);
   for (const x of D.slice(-30)) report.push(`  ${x.idProduct} exp${x.idExpansion} cat${x.idCategory} ${x.name} → ${pz[x.idProduct] ?? '-'} €`);
-  if (PW_KEY) for (const q of ['DON!!', 'DON card']) try { const j = await getJSON(`${PW}/search?q=${encodeURIComponent(q)}&limit=10`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
-    const L = listOf(j); report.push(`PokéWallet « ${q} » : ${L.length} résultats, clés ${Object.keys(L[0] || {}).join(',')}`);
-    for (const c of L.slice(0, 10)) report.push('  ' + JSON.stringify(c).slice(0, 300)); } catch (e) { report.push('PokéWallet : ' + e.message); }
+  if (PW_KEY) try {
+    const j = await getJSON(`${PW}/search?q=${encodeURIComponent('DON!! Card')}&limit=100&page=1`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
+    const L = listOf(j); report.push(`PokéWallet : ${L.length} résultats ; méta ${JSON.stringify(Object.fromEntries(Object.entries(j).filter(([k]) => k !== 'data' && k !== 'results'))).slice(0, 300)}`);
+    report.push('  exemple : ' + JSON.stringify(L.find(c => /DON!! Card/.test(c.name))).slice(0, 1500));
+    report.push('  sets : ' + [...new Set(L.map(c => c.set_code))].join(' '));
+  } catch (e) { report.push('PokéWallet : ' + e.message); }
 }
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
