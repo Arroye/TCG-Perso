@@ -198,13 +198,13 @@ function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i
 async function scanCard(file){
  const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
  try{let bm=await loadPhoto(file);const w=await ocr();scanMsg('Lecture de la carte…');
-  const bot=(await w.recognize(crop(bm,.82,1))).data.text,top=(await w.recognize(crop(bm,0,.16))).data.text;
-  await w.setParameters({tessedit_pageseg_mode:'11'});let full='';try{full=(await w.recognize(crop2(bm,2400))).data.text+'\n'+(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
-  // presque rien de lisible : la photo est peut-être de travers, on essaie tournée
-  let bot2=bot,top2=top,full2=full;
-  if(((bot+top+full).match(/[A-Za-zÀ-ÿ]{4,}/g)||[]).length<4)for(const deg of [90,270,180]){scanMsg('Lecture de la carte… (photo tournée)');const r=rot(bm,deg);
-   await w.setParameters({tessedit_pageseg_mode:'11'});let t='';try{t=(await w.recognize(crop2(r,2400))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
-   if((t.match(/[A-Za-zÀ-ÿ]{4,}/g)||[]).length>=4){bm=r;full2=t;bot2=(await w.recognize(crop(r,.82,1))).data.text;top2=(await w.recognize(crop(r,0,.16))).data.text;break}}
+  // sens de la photo : on garde celui où la lecture est la plus sûre (mots lus avec une bonne confiance)
+  const readFull=async r=>{await w.setParameters({tessedit_pageseg_mode:'11'});try{const d=(await w.recognize(crop2(r,2400))).data;return{t:d.text,good:(d.words||[]).filter(x=>x.confidence>75&&/[A-Za-zÀ-ÿ]{3,}/.test(x.text)).length}}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}};
+  const order=bm.width>bm.height*1.05?[90,270,0,180]:[0,90,270,180];let ori=null;
+  for(const deg of order){if(ori&&ori.good>=8)break;if(deg!==order[0])scanMsg('Lecture de la carte… (photo tournée)');const r=deg?rot(bm,deg):bm,f=await readFull(r);if(!ori||f.good>ori.good)ori={...f,r}}
+  bm=ori.r;
+  await w.setParameters({tessedit_pageseg_mode:'11'});let zone='';try{zone=(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+  const bot2=(await w.recognize(crop(bm,.82,1))).data.text,top2=(await w.recognize(crop(bm,0,.16))).data.text,full2=ori.t+'\n'+zone;
   scanMsg('Recherche de la carte…');
   const txt=bot2+'\n'+full2,all=txt+'\n'+top2,nall=' '+norm(all)+' ';
   const m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(all);
