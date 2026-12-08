@@ -103,19 +103,7 @@ function vHome(){cutOldLogos();
 
  </div>`;
 }
-/* bandeau de l'accueil : carte la plus chère, dernière ajoutée, valeur sur 30 jours */
-function homeStrip(){
- const o=owned();if(!o.length)return '';
- const top=o.reduce((a,b)=>(b[1].pn||0)>(a[1].pn||0)?b:a),last=o.reduce((a,b)=>(b[1].u||0)>(a[1].u||0)?b:a);
- const d0=ymd(new Date(Date.now()-30*864e5)),H=(S.hist.cv||[]).filter(p=>p[0]>=d0);
- let spark='',delta='';
- if(H.length>=2){const ys=H.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),W=64,Hh=22,X=i=>i/(H.length-1)*W,Y=v=>Hh-2-(v-lo)/((hi-lo)||1)*(Hh-4);
-  const up=ys[ys.length-1]>=ys[0],c=up?'#0f8a6a':'var(--red)',pc=ys[0]?Math.round((ys[ys.length-1]-ys[0])/ys[0]*100):0;
-  spark=`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="${ys.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  delta=`<small style="color:${c}">${pc>0?'+':''}${pc} %</small>`}
- const cell=(lab,[id,e],extra)=>{const im=cImg(id,e.img,'low');return `<button class="hs" data-hs="${esc(id)}">${im?`<img alt="" loading="lazy" src="${esc(im)}" onerror="this.remove()">`:''}<span><small>${lab}</small><b>${esc(e.name||'')}</b>${extra}</span></button>`};
- HS=[top,last].map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
- return `<div class="hstrip">${cell('La plus chère',top,top[1].pn?`<small class="hv">${eur(top[1].pn)}</small>`:'')}${cell('Dernière ajoutée',last,'')}<button class="hs hsc" data-go="tableau"><span><small>30 jours</small>${spark||'<small>—</small>'}${delta}</span></button></div>`}
+/* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 

@@ -80,7 +80,7 @@ function wpForm(p){
 /* ---------- tableau de bord ---------- */
 let DT='';
 function vDash(){
- title('Tableau de bord');tools(`<button class="ib" data-act="refreshall" aria-label="Mettre à jour les prix">${I.rev}</button>`);
+ title('Tableau de bord');tools(`<button class="ib" data-act="wcust" aria-label="Personnaliser les widgets" title="Personnaliser">${I.tune}</button><button class="ib" data-act="refreshall" aria-label="Mettre à jour les prix">${I.rev}</button>`);
  recordTotals(totals());
  const has=k=>owned().some(([id,e])=>tcgOf(id,e)===k)||S.sealed.some(x=>!x.del&&x.tcg===k),tcgs=Object.keys(TCG).filter(has);if(DT&&!has(DT))DT='';
  const T=totals(DT),H=DT?(S.hist.t?.[DT]||{cv:[],sv:[]}):S.hist;
@@ -92,9 +92,8 @@ function vDash(){
   ${tcgs.length>1?`<div class="seg tc dsg"><button data-dt="" aria-pressed="${!DT}"><span class="dn">Tous</span><small>${short(totals().cv+totals().sc)}</small></button>${tcgs.map(k=>{const x=totals(k);return `<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<small>${short(x.cv+x.sc)}</small></button>`}).join('')}</div>`:''}
   <div class="big2"><div class="dv dvc"><span>Cartes</span><b>${eur(T.cv)}</b><small>${T.n} ex. · ${T.u} diff.</small></div>
    <button class="dv dvb" data-go="boosters"><span>Boosters</span><b>${eur(T.sc)}</b><small>${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>
-  <button class="rw drow" data-go="doubles"><span class="tx"><b>Mes doubles</b><small>${d.length?`${d.length} carte${d.length>1?'s':''} · ${dx} en trop`:'Aucun double pour le moment'}</small></span><span class="pr"><b>${dv?eur(dv):''}</b></span><span class="chev">${I.chev}</span></button>
   <div class="panel dchart"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart"><svg></svg></div></div>
-  ${top?`<button class="rw dtop" data-open="0" data-ctx="t"><span class="dth">${timg?`<img alt="" loading="lazy" src="${esc(timg)}" onerror="altImg(this)||this.remove()">`:''}</span><span class="tx"><small class="lab">Carte la plus chère</small><b>${esc(top.e.name)}</b><small>${esc(top.e.setName||'')} ${esc(top.e.lid||'')}${qty(top.e)>1?' · ×'+qty(top.e):''}</small></span><span class="pr"><b>${top.e.pn==null&&top.e.ph==null?'—':eur(top.v)}</b></span></button>`:'<p class="note" style="margin:0">Ajoute des cartes à tes classeurs.</p>'}
+  ${dashWidgets(DT)}
  </div>`;
  lineChartM($('.dchart svg'),[{pts:H.cv||[],c:'#416B66'},{pts:H.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
 }

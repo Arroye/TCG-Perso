@@ -1,9 +1,10 @@
 /* Classeur TCG — evenements */
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-hs],[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-wsel],[data-theme-set],[data-hs],[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(FRIEND){if(el.closest('#dock')){exitFriend(true);go(el.dataset.go);return}
   if(el.dataset.q||el.dataset.pq||el.dataset.pick||el.dataset.unpick||el.dataset.sft||el.dataset.pki||el.dataset.pkg||(el.dataset.act&&!RO_ACTS.has(el.dataset.act))||el.dataset.go==='boosters'||el.dataset.go==='tableau'||el.dataset.go==='reglages'||el.dataset.go==='journal'){ev.preventDefault();toast('Consultation seulement : c’est la collection de '+FRIEND.pseudo+'.');return}}
+ if(el.dataset.wsel){const[z,k]=el.dataset.wsel.split(':');wToggle(z,k);return}
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pq){const id=el.closest('[data-pid]').dataset.pid,P=PICK[id]||(PICK[id]={n:0,h:0,r:0}),q=el.dataset.pq;P[q]=Math.max(0,(P[q]||0)+ +el.dataset.d);if(!pq(P))delete PICK[id];el.parentNode.querySelector('output').textContent=P[q];if(PAGER)PAGER.draw();pickCount();return}
@@ -28,6 +29,8 @@ document.addEventListener('click',ev=>{
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
+ else if(a==='wcust')wSheet();
+ else if(a==='wreset'){S.ui={home:WDEF.home.slice(),dash:WDEF.dash.slice(),u:Date.now()};save();wSheet();render()}
  else if(a==='close')closeModal();else if(a==='sclose')closeSheet();
  else if(a==='prev')moveModal(-1);else if(a==='next')moveModal(1);
  else if(a==='wish')toggleWish();
