@@ -74,7 +74,7 @@ function render(){
  else vHome();
 }
 const DISCORD_URL='https://discord.gg/vhRTmKnsK';
-const TB={search:`<button class="ib" data-go="recherche" aria-label="Rechercher">${I.search}</button>`,discord:`<a class="ib dsci" href="${DISCORD_URL}" target="_blank" rel="noopener" aria-label="Serveur Discord de l’appli" title="Serveur Discord">${I.discord}</a>`};
+const TB={search:`<button class="ib" data-go="recherche" aria-label="Rechercher">${I.search}</button>`,dash:`<button class="ib" data-go="tableau" aria-label="Tableau de bord" title="Tableau de bord">${I.dash}</button>`,discord:`<a class="ib dsci" href="${DISCORD_URL}" target="_blank" rel="noopener" aria-label="Serveur Discord de l’appli" title="Serveur Discord">${I.discord}</a>`};
 
 /* ---------- accueil ---------- */
 /* sorties : celles saisies par Adrien + celles relevées chaque nuit (data/releases.json) */
@@ -86,7 +86,7 @@ function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){cutOldLogos();
- title('Classeur TCG');tools(TB.discord+TB.search);const T=totals();recordTotals(T);
+ title('Classeur TCG');tools(TB.discord+TB.dash);const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
