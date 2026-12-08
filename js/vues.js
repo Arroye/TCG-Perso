@@ -47,7 +47,7 @@ window.addEventListener('hashchange',()=>render());
 function tools(html){$('#tools').innerHTML=html||''}
 // Noël : du 1er au 29 décembre 2026, bonnet sur le G du titre de l'accueil et guirlande sur le menu du bas (retiré tout seul le 30)
 const XMAS=(()=>{const d=new Date();return d>=new Date(2026,11,1)&&d<new Date(2026,11,30)})();
-if(XMAS)document.documentElement.classList.add('xmas');
+if(XMAS){document.documentElement.classList.add('xmas');const g=()=>{const d=document.getElementById('dock');if(d&&!d.querySelector('.garl'))d.insertAdjacentHTML('afterbegin','<span class="garl" aria-hidden="true"><i></i><i></i><i></i></span>')};if(document.readyState==='loading')addEventListener('DOMContentLoaded',g);else g()}
 function title(t){const h=$('#ttl');if(XMAS&&t==='Classeur TCG')h.innerHTML='Classeur TC<span class="xg">G</span>';else h.textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
