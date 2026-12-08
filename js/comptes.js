@@ -129,5 +129,5 @@ function enterFriend(uid){const v=FCOL[uid]?.v,f=(FRIENDS||[]).find(x=>x.user_id
  QUICK_SAVED=QUICK;QUICK=false;document.body.classList.add('ro');if(v.hide)document.body.classList.add('noval');go('accueil')}
 let QUICK_SAVED=false;
 function exitFriend(silent){if(!FRIEND)return;const uid=FRIEND.uid;S=FRIEND.mine;FRIEND=null;F=FDEF();CUR=null;QUICK=QUICK_SAVED;document.body.classList.remove('ro','noval');if(!silent)go('ami-'+uid)}
-function friendBar(){const b=$('#fbar');if(!b)return;b.hidden=!FRIEND;if(FRIEND)b.innerHTML=`<span>👀 Collection de ${esc(FRIEND.pseudo)} · consultation</span><button data-act="fquit">Revenir à la mienne</button>`}
+function friendBar(){const b=$('#fbar');if(!b)return;if(typeof BGPICK!=='undefined'&&BGPICK){b.hidden=false;b.innerHTML=`<span>🖼️ Touche la carte à mettre en fond de la tuile ${esc(TCG[BGPICK].n)}</span><button data-act="bgcancel">Annuler</button>`;return}b.hidden=!FRIEND;if(FRIEND)b.innerHTML=`<span>👀 Collection de ${esc(FRIEND.pseudo)} · consultation</span><button data-act="fquit">Revenir à la mienne</button>`}
 const RO_ACTS=new Set(['back','close','sclose','prev','next','eye','filters','freset','retry','refreshset','fquit']);

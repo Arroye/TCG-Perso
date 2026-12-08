@@ -503,3 +503,57 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wcard .wth img,.wgrid.fill .wg .wth img{object-fit:contain}
 .wgrid.fill .wg.wcard .wb{container-type:size;flex:1 1 0;min-height:0;overflow:hidden}
 .wgrid.fill .wg.wcard .wth{height:calc(100cqh - 42px);width:auto;max-width:100%;min-width:0;aspect-ratio:63/88;align-self:center;flex:none}
+
+/* fond des tuiles de l'accueil : carte choisie, en transparence derrière le logo */
+.tcg{position:relative;isolation:isolate}
+.tcg .tbg{position:absolute;inset:0;z-index:-1;border-radius:inherit;background-size:cover;background-position:center 28%;opacity:.3;pointer-events:none}
+.bgpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.bgpick button{aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--soft);border:2px solid transparent;padding:0;display:grid;place-items:center}
+.bgpick button[aria-pressed=true]{border-color:var(--green)}
+.bgpick img{width:100%;height:100%;object-fit:cover;display:block}.bgpick span{font-size:11px;padding:4px;text-align:center;color:var(--muted)}
+/* zoom léger : seulement l'illustration, sans les bords de la carte */
+.tcg .tbg{transform:scale(1.28);transform-origin:50% 30%}
+.home .tcg{overflow:hidden}
+.tcg .tbg{transform:scale(1.42);transform-origin:50% 26%;background-position:center 26%}
+/* choix du fond : toutes les cartes en couleur */
+body.pickbg .pk.miss .slot img{filter:none;opacity:1}
+/* cadrage sur l'illustration seule : zone d'environ 8–92 % en largeur et 11–48 % en hauteur de la carte,
+   agrandie pour remplir la tuile (centrée) */
+.tcg .tbg{--w:max(calc(100cqw / .84),calc(100cqh / .37 * .716));inset:auto;transform:none;width:var(--w);height:calc(var(--w) / .716);
+ left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .295);background-size:100% 100%;background-position:0 0;border-radius:0}
+/* calque de mesure : même taille que la tuile, sans toucher à sa mise en page */
+.tcg .tbgw{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;container-type:size;pointer-events:none}
+.tcg .tbgw .tbg{position:absolute;z-index:auto;opacity:.3;--w:max(calc(100cqw / .82),calc(100cqh / .335 * .716));
+ left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
+/* cartes « full art » (et autres jeux) : l'illustration couvre la carte, on cadre sur la partie centrale basse */
+.tcg .tbgw.fa .tbg{--w:max(100cqw,calc(100cqh / .42 * .716));top:calc(50cqh - var(--w) / .716 * .56)}
+/* One Piece, Naruto, Riftbound : illustration dans le haut de la carte, texte en bas */
+.tcg .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
+.tcg .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .33)}
+/* boutons des Réglages : même fond que la tuile */
+.bgt{position:relative;isolation:isolate;overflow:hidden}
+.bgt>span:last-child{position:relative}
+.bgt .tbgw{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;container-type:size;pointer-events:none}
+.bgt .tbgw .tbg{position:absolute;opacity:.3;background-size:100% 100%;--w:max(calc(100cqw / .82),calc(100cqh / .335 * .716));width:var(--w);height:calc(var(--w) / .716);left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
+.bgt .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));top:calc(50cqh - var(--w) / .716 * .33)}
+.bgt .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
+/* Réglages : chaque rubrique sur fond beige, comme les blocs de l'accueil */
+.reg>.panel,.reg>details.panel{background:var(--gold-soft);border:0}
+.reg .panel .btn.alt,.reg .panel input,.reg .panel select,.reg .panel textarea{background:var(--card)}
+.reg .panel .seg{background:var(--card)}
+/* titre du haut : les lettres qui descendent (g, j, p) ne sont plus coupées */
+.top h1{line-height:1.35;padding-bottom:2px}
+/* Apparence : chaque bouton montre sa couleur */
+.reg [data-theme-set="light"]{background:#fff;color:#1d2626}
+.reg [data-theme-set="dark"]{background:#1a2120;color:#e6ebe9}
+.reg [data-theme-set="auto"]{background:linear-gradient(90deg,#fff 50%,#1a2120 50%);color:#1d2626;text-shadow:0 0 3px #fff,0 0 6px #fff}
+.reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px var(--green) inset}
+:root[data-theme=dark] .reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px #22e0a8 inset}
+/* barre du bas : onglet actif sur fond dégradé noir et vert (comme le néon) */
+.gdock button[aria-current=page],.gdock .dks[aria-current=page]{background:linear-gradient(135deg,#0b0f0f,#0f8a6a);color:#fff}
+.gdock [aria-current=page] svg{color:#fff}
+:root[data-theme=dark] .gdock button[aria-current=page],:root[data-theme=dark] .gdock .dks[aria-current=page]{background:linear-gradient(135deg,#000,#16b386)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .gdock button[aria-current=page],:root:not([data-theme=light]) .gdock .dks[aria-current=page]{background:linear-gradient(135deg,#000,#16b386)}}
+.reg .seg button[data-theme-set="light"]{background:#fff;color:#1d2626}
+.reg .seg button[data-theme-set="dark"]{background:#1a2120;color:#e6ebe9}
+.reg .seg button[data-theme-set="auto"]{background:linear-gradient(90deg,#fff 50%,#1a2120 50%);color:#1d2626;text-shadow:0 0 3px #fff,0 0 6px #fff}

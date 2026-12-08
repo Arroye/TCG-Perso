@@ -1,9 +1,10 @@
 /* Classeur TCG — evenements */
 /* ---------- événements ---------- */
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-wsel],[data-theme-set],[data-hs],[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
+ const el=ev.target.closest('[data-bg],[data-wsel],[data-theme-set],[data-hs],[data-dbt],[data-dt],[data-st],[data-sft],[data-pki],[data-pkg],[data-bt],[data-go],[data-act],[data-open],[data-f],[data-q],[data-pq],[data-unpick],[data-pick],[data-wt],[data-wk]');if(!el)return;
  if(FRIEND){if(el.closest('#dock')){exitFriend(true);go(el.dataset.go);return}
   if(el.dataset.q||el.dataset.pq||el.dataset.pick||el.dataset.unpick||el.dataset.sft||el.dataset.pki||el.dataset.pkg||(el.dataset.act&&!RO_ACTS.has(el.dataset.act))||el.dataset.go==='boosters'||el.dataset.go==='tableau'||el.dataset.go==='reglages'||el.dataset.go==='journal'){ev.preventDefault();toast('Consultation seulement : c’est la collection de '+FRIEND.pseudo+'.');return}}
+ if(el.dataset.bg!==undefined){const[k,id]=el.dataset.bg.split('|');setBg(k,id);return}
  if(el.dataset.wsel){const[z,k]=el.dataset.wsel.split(':');wToggle(z,k);return}
  if(el.dataset.unpick){const k=el.dataset.unpick,P=PICK[k];if(P){if(P.n)P.n--;else if(P.h)P.h--;else if(P.r)P.r--;if(!pq(P))delete PICK[k]}if(PAGER)PAGER.draw();pickCount();return}
  if(el.dataset.pick){if(LPdone){LPdone=false;return}const k=el.dataset.pick;(PICK[k]||(PICK[k]={n:0,h:0,r:0})).n++;if(PAGER)PAGER.draw();pickCount();return}
@@ -20,7 +21,7 @@ document.addEventListener('click',ev=>{
  if(el.dataset.hs){const i=HS.findIndex(x=>x.id===el.dataset.hs);if(i>=0)openCard(HS,i);return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
- if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
+ if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&!BGPICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
  if(el.dataset.f){const f=el.dataset.f;F[f]=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));PAGE['set-'+CUR.id]=0;drawSet();return}
  if(el.dataset.q){bump(el.dataset.q,+el.dataset.d);return}
  const a=el.dataset.act,id=el.dataset.id;
@@ -30,6 +31,9 @@ document.addEventListener('click',ev=>{
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
  else if(a==='wcust')wSheet();
+ else if(a==='bgpick')bgSheet(el.dataset.k);
+ else if(a==='bgbrowse')bgBrowse(el.dataset.k);
+ else if(a==='bgcancel')bgCancel();
  else if(a==='dtog')dToggle(el.dataset.k);
  else if(a==='wreset'){S.ui={home:WDEF.home.slice(),dash:WDEF.dash.slice(),dvals:true,dchart:true,u:Date.now()};save();wSheet();render()}
  else if(a==='close')closeModal();else if(a==='sclose')closeSheet();

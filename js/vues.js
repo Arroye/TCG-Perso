@@ -91,7 +91,8 @@ function vHome(){cutOldLogos();
  const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
-  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}"><span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  const bg=tileBg(k);
+  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${tileBgHTML(k)}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
@@ -105,6 +106,23 @@ function vHome(){cutOldLogos();
 }
 // images trouvées après coup : recopiées sur les cartes possédées ou souhaitées qui n'en avaient pas
 function imgsToOwned(cards){if(FRIEND)return;let n=0;for(const c of cards||[]){const e=S.cards[c.id];if(e&&c.img&&!e.img){e.img=c.img;n++}}if(n)save(true)}
+/* fond des tuiles de l'accueil : une carte choisie dans les classeurs, derrière le logo */
+let BGPICK=null;
+const bgOf=k=>{const v=S.ui?.bg?.[k];return !v?null:typeof v==='string'?{id:v}:v};
+function tileBg(k){const v=bgOf(k);if(!v?.id)return '';const e=S.cards[v.id];return cImg(v.id,e?.img||String(v.img||'').replace(/\/(high|low)\.webp$/,''),'high')||''}
+function tileBgHTML(k){const bg=tileBg(k);return bg?`<span class="tbgw${k!=='pokemon'?' ot':bgOf(k)?.fa?' fa':''}"><span class="tbg" style="background-image:url('${esc(bg)}')"></span></span>`:''}
+function bgSheet(k){const v=bgOf(k);
+ sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Ouvre les classeurs et touche n’importe quelle carte, possédée ou non : elle s’affichera derrière le logo, en transparence, sans être ajoutée à ta collection.</p>
+  ${v?`<p class="note" style="margin:0">Actuellement : <b>${esc(v.name||S.cards[v.id]?.name||'carte choisie')}</b></p>`:''}
+  <button class="btn" data-act="bgbrowse" data-k="${k}">Choisir dans mes classeurs</button>
+  ${v?`<button class="btn alt" data-bg="${k}|">Retirer le fond</button>`:''}
+  <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
+let PAGE_KEEP=null;
+function bgBrowse(k){BGPICK=k;PAGE_KEEP=Object.assign({},PAGE);document.body.classList.add('pickbg');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
+const pageBack=()=>{if(PAGE_KEEP){for(const k of Object.keys(PAGE))if(k.startsWith('set-'))delete PAGE[k];Object.assign(PAGE,PAGE_KEEP);PAGE_KEEP=null}};
+function bgCancel(){BGPICK=null;pageBack();document.body.classList.remove('pickbg');friendBar();go('reglages')}
+function pickBg(c){const k=BGPICK;BGPICK=null;pageBack();document.body.classList.remove('pickbg');if(!c)return;const e=S.cards[c.id],rar=DET[c.id]?.rar||c.rar||e?.rar||'';setBg(k,c.id,e?.img||c.img||'',e?.name||c.name,/illustration|spéciale|special|hyper|secr[eè]te|full|alt|parall|manga|gold|or\b/i.test(rar)?1:0);friendBar();go('accueil')}
+function setBg(k,id,img,name,fa){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||'',fa:fa||0}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -310,6 +328,7 @@ function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComp
 async function vExt(code){
  const P=PCDX[code],ids=P?P.ids:[code],key=code;
  if(!CUR||CUR.id!==key){F=FDEF();PAGE['set-'+key]=PAGE['set-'+key]||0}
+ if(BGPICK)PAGE['set-'+key]=1e9; // choix du fond : on commence par la dernière page (cartes rares)
  if(!SERIES)loadSeries().catch(()=>{});
  tools(setTools());
  CUR={id:key,ids,cards:[],loading:true,done:0,set:{name:P?.name||setInfo(code)?.name||'Classeur'}};
@@ -401,7 +420,7 @@ function gyroInit(){if(GYRO||!tiltOn())return;GYRO=true;
 function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
  document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
  document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
-function openCard(list,i){tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
+function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
