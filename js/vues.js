@@ -378,7 +378,10 @@ function setHead(){
  const value=CUR.cards.reduce((s,c)=>s+val(S.cards[c.id]),0);
  $('#svals').textContent=`${own} / ${tot}`;$('#sbar').style.width=pct+'%';
  const nf=(F.show!==FDEF().show)+!!F.rar+!!F.cat+(F.sort!=='num');
- $('#sflt').textContent=eur(value)+(nf?` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`:'');
+ // filtre « Manquantes » : ce que coûterait de compléter l'extension (prix connus des cartes manquantes)
+ if(F.show==='miss'){const miss=CUR.cards.filter(c=>!qty(S.cards[c.id])),pr=miss.map(c=>DET[c.id]?.pz?.pn??c.pn??DET[c.id]?.cm?.trend).filter(v=>v!=null),sum=pr.reduce((a,b)=>a+b,0),np=miss.length-pr.length;
+  $('#sflt').textContent=`Compléter : ${eur(sum)}${np?` (+${np} sans prix)`:''}`}
+ else $('#sflt').textContent=eur(value)+(nf?` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`:'');
  $('#fbtn')?.classList.toggle('on',nf>0);
  const ld=$('#ld');ld.hidden=!CUR.loading;ld.firstChild.style.width=(CUR.cards.length?Math.round(CUR.done/CUR.cards.length*100):8)+'%';
 }
@@ -443,14 +446,15 @@ function modalHTML(c,t){
   ${has.n?rowC('n','Normale',pz.pn):''}
   ${has.h?rowC('h',pk?'Holo':'Foil',pz.ph,`<i class="b-h">${I.star}</i>`):''}
   ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
-  ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:`<p class="note" style="margin:0">${k==='naruto'?'Pas de base de prix en ligne pour Naruto Mythos.':t?'Pas de prix Cardmarket pour cette carte.':'Chargement des prix…'}</p>`}
-  ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
+  ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`<p class="note" style="margin:0">${t?(k==='naruto'?'Pas encore de prix relevé pour cette carte (ValoTCG).':'Pas encore assez de prix relevés pour une courbe : ils s’ajoutent chaque nuit.'):'Chargement des prix…'}</p>`}
+  ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button><button class="btn alt" data-act="cshare" aria-label="Partager la carte">${I.share}Partager</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}">Fiche officielle</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
   ${e.w&&!FRIEND?`<form class="curf" id="tgf" data-id="${esc(c.id)}"><input class="sel" name="tg" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Me prévenir sous … €" value="${e.tg??''}" aria-label="Prix cible"><button class="btn alt" type="submit">${I.bell}Alerte</button></form>${alertHit(e)?`<p class="alrt-t">Prix atteint : ${eur(e.pn)} pour une cible de ${eur(e.tg)}</p>`:''}`:''}
   <p class="pos">${M.list.length>1?`${M.i+1} / ${M.list.length} · glisse pour changer de carte`:''}</p>
  </div>`;
 }
 function drawCardChart(id,t){
- const box=$('#cchart');if(!box||!t?.cm)return;
+ const box=$('#cchart');if(!box)return;
+ if(!t?.cm){const H=(S.hist.c?.[id]||[]).slice(-60);if(H.length>=2)lineChart(box.querySelector('svg'),H,'Prix relevés chaque nuit');return}
  const cm=t.cm,dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
  const pts=[[dAgo(30),cm.avg30],[dAgo(7),cm.avg7],[dAgo(1),cm.avg1],...(S.hist.c[id]||[]),[ymd(),cm.trend]].filter(p=>p[1]!=null).sort((a,b)=>a[0].localeCompare(b[0]));
  const dd=[];for(const p of pts){const l=dd[dd.length-1];if(l&&l[0]===p[0])l[1]=p[1];else dd.push(p.slice())}
@@ -608,7 +612,8 @@ function drawOpen(){
  if(!$('#ov')||!OPEN)return;
  const q=OPEN.q.trim(),nq=norm(q);OPEN.view=q?OPEN.cards.filter(c=>norm(c.name).includes(nq)||String(c.lid)===q):OPEN.cards;
  pager($('#ov'),'open',OPEN.view,c=>{const P=PICK[c.id],k=pq(P);
-  return `<button class="pk${k?' pick':''}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,c.img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${esc(c.lid||'')}</span></span></button>`},
+  const own=qty(S.cards[c.id])>0;
+  return `<button class="pk${k?' pick':own?' own':' miss'}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${k&&!own?'<span class="nw">Nouvelle !</span>':''}${cImg(c.id,c.img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${esc(c.lid||'')}</span></span></button>`},
   {mode:'card',ratio:88/63,extra:18,gap:8,empty:'Aucune carte trouvée.'});
  pickCount();
 }
@@ -658,9 +663,11 @@ function openDone(s,picks){
   const e=S.cards[id]||(S.cards[id]={n:0,h:0,r:0,w:false,tcg:OPEN?.tcg||tcgOf(id),name:c.name,lid:c.lid,img:c.img||'',set:OPEN?.set||'',setName:OPEN?.setName||''});
   for(const q of['n','h','r'])e[q]=(e[q]||0)+(P[q]||0);e.u=Date.now();n+=pq(P);if(DET[id])snap(DET[id])}
  s.qty--;if(s.qty<=0)s.del=true;s.u=Date.now();save();
+ // cartes ajoutées : on ouvre le classeur de l'extension pour les voir à leur place
+ const back=n&&OPEN?(OPEN.tcg==='pokemon'?(setCode(OPEN.set)?'ext-'+encodeURIComponent(setCode(OPEN.set)):''):'x-'+OPEN.tcg+'-'+OPEN.set):'';
  PICK={};OPEN=null;
  toast(n?`${n} carte${n>1?'s':''} ajoutée${n>1?'s':''} au classeur.`:'Booster retiré du stock.');
- go('boosters');
+ go(back||'boosters');
  if(ids.length)pool(ids,4,async id=>{await detail(id)}).then(()=>save(true));
 }
 
@@ -678,6 +685,24 @@ function vNews(){
   {mode:'row',minW:9999,rowH:48,gap:6,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
 let RELV=[];
+/* partager une carte : image propre (visuel, nom, extension, rareté, prix) via le menu de partage du téléphone */
+async function shareCard(){if(!M)return;const c=M.list[M.i],t=DET[c.id],e=S.cards[c.id]||{},k=tcgOf(c.id,e);
+ toast('Préparation de l’image…');
+ const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b0f0f');g.addColorStop(1,'#0f6b54');x.fillStyle=g;x.fillRect(0,0,W,H);
+ let ok=false;const src=cImg(c.id,e.img||c.img,'high');
+ if(src)try{const b=await (await fetch(src,{mode:'cors'})).blob(),im=await createImageBitmap(b);const ch=900,cw=ch*im.width/im.height,X=(W-cw)/2,Y=110;
+  x.save();x.shadowColor='rgba(40,220,170,.45)';x.shadowBlur=60;x.beginPath();x.roundRect(X,Y,cw,ch,28);x.fillStyle='#000';x.fill();x.restore();
+  x.save();x.beginPath();x.roundRect(X,Y,cw,ch,28);x.clip();x.drawImage(im,X,Y,cw,ch);x.restore();ok=true}catch(err){}
+ if(!ok){x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(250,110,580,900,28);x.fill();x.fillStyle='#cde3dc';x.font='600 40px Manrope,system-ui';x.textAlign='center';x.fillText('Image indisponible',W/2,560)}
+ x.textAlign='center';x.fillStyle='#fff';x.font='800 64px Manrope,system-ui';const nm=t?.name||c.name||'';x.fillText(nm.length>28?nm.slice(0,27)+'…':nm,W/2,1100);
+ x.fillStyle='#cde3dc';x.font='600 36px Manrope,system-ui';x.fillText([t?.setName||e.setName,(t?.lid||c.lid)?'n° '+(t?.lid||c.lid):'',t?.rar||e.rar].filter(Boolean).join(' · ').slice(0,60),W/2,1160);
+ const p=e.pn??t?.pz?.pn??t?.cm?.trend;if(p!=null&&!FRIEND?.hide){x.fillStyle='#22e0a8';x.font='800 54px Manrope,system-ui';x.fillText(eur(p),W/2,1240)}
+ x.fillStyle='rgba(255,255,255,.55)';x.font='700 30px Manrope,system-ui';x.fillText('Classeur TCG · '+(TCG[k]?.n||''),W/2,1310);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],`${(nm||'carte').replace(/[^a-z0-9]+/gi,'-').toLowerCase().slice(0,40)}.png`,{type:'image/png'});
+ const text=`${nm}${t?.setName?' · '+t.setName:''}${p!=null?' · '+eur(p):''}`;
+ if(navigator.canShare?.({files:[f]})){navigator.share({files:[f],text}).catch(()=>{});return}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('Image enregistrée : tu peux l’envoyer sur Discord.')}
 /* ajout au calendrier : fichier .ics (journée entière, rappel la veille à 9 h) que le téléphone propose d'ajouter */
 function relCal(id){const r=RELV.find(x=>x.id===id)||allRel().find(x=>x.id===id);if(!r)return;
  const d=r.date.replace(/-/g,''),n=new Date(parseYmd(r.date).getTime()+DAY),e=ymd(n).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');

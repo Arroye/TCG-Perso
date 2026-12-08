@@ -52,6 +52,7 @@ document.addEventListener('click',ev=>{
  else if(a==='sphotodel'){const s=S.sealed.find(x=>x.id===id);if(s){delete s.img;s.u=Date.now();save();sealSheet(s);render()}}
  else if(a==='addrel')relForm();
  else if(a==='relcal')relCal(id);
+ else if(a==='cshare')shareCard();
  else if(a==='reldel'){const r=S.releases.find(x=>x.id===id);if(r){r.del=true;r.u=Date.now()}else S.releases.push({id,del:true,u:Date.now(),tcg:'',name:'',date:''});save();render()}
  else if(a==='open'){const s=S.sealed.find(x=>x.id===id);if(!s)return;closeSheet();PICK={};OPEN=null;
   (s.tcg==='pokemon'?Promise.resolve():xSets(s.tcg).catch(()=>{})).then(()=>{const x=sealSet(s);
