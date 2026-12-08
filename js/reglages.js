@@ -35,7 +35,8 @@ ${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-
    <li>Nom <code>GIST_TOKEN</code>, valeur : ton jeton GitHub (le même que ci-dessus).</li>
    <li>Pour One Piece : crée une clé gratuite sur <a href="https://pokewallet.io" target="_blank" rel="noopener">pokewallet.io</a>, puis un second secret nommé <code>POKEWALLET_KEY</code>.</li>
    <li>Onglet <b>Actions</b> du dépôt › <b>Relevé de nuit</b> › <b>Run workflow</b> pour le lancer une première fois.</li></ol></details></div>
- <div class="panel row"><button class="btn alt" data-act="export">Exporter</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
+ <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
+ <div class="panel row"><button class="btn alt" data-act="export">Sauvegarde (.json)</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
  <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p></div>`;
  cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});
 }
@@ -124,3 +125,37 @@ function merge(a,b){
  o.lastSync=a.lastSync;return o;
 }
 
+
+/* ---------- ma collection en tableau : Excel ou PDF (les bibliothèques ne se chargent qu'à la demande) ---------- */
+const LIBS={};
+function libLoad(u){return LIBS[u]||(LIBS[u]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete LIBS[u];ko(new Error('lib'))};document.head.appendChild(s)}))}
+function colRows(){
+ const R=Object.entries(S.cards).filter(([,e])=>e&&(qty(e)||e.w)).map(([id,e])=>{const k=tcgOf(id,e),q=qty(e),pu=e.pn??null;
+  return{jeu:TCG[k]?.n||k,k,ext:e.setName||e.set||'',lid:String(e.lid||''),nom:e.name||id,rar:e.rar||'',n:e.n||0,r:e.r||0,h:e.h||0,q,pu,v:q?Math.round(val(e)*100)/100:0,w:e.w?'oui':''}});
+ const ord=Object.keys(TCG),num=s=>{const m=/(\d+)/.exec(s);return m?+m[1]:0};
+ return R.sort((a,b)=>ord.indexOf(a.k)-ord.indexOf(b.k)||a.ext.localeCompare(b.ext,'fr')||num(a.lid)-num(b.lid)||a.lid.localeCompare(b.lid)||a.nom.localeCompare(b.nom,'fr'))}
+function fileOut(blob,name){const f=new File([blob],name,{type:blob.type});
+ if(navigator.canShare?.({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}
+ const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const colName=()=>`Collection ${PROF?.pseudo||''} ${ymd()}`.replace(/\s+/g,' ').trim();
+async function exportXlsx(){toast('Préparation du tableau…');
+ try{await libLoad('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')}catch(e){toast('Export impossible (connexion ?).');return}
+ const R=colRows(),wb=XLSX.utils.book_new();
+ const sh=XLSX.utils.aoa_to_sheet([['Jeu','Extension','N°','Nom','Rareté','Normale','Reverse','Holo','Quantité','Prix unitaire (€)','Valeur (€)','Souhait'],...R.map(r=>[r.jeu,r.ext,r.lid,r.nom,r.rar,r.n,r.r,r.h,r.q,r.pu,r.v,r.w])]);
+ sh['!cols']=[12,26,10,28,14,8,8,8,9,14,11,8].map(w=>({wch:w}));sh['!autofilter']={ref:`A1:L${R.length+1}`};
+ XLSX.utils.book_append_sheet(wb,sh,'Cartes');
+ const P=S.sealed.filter(s=>!s.del).map(s=>[TCG[s.tcg]?.n||s.tcg,s.ext,s.qty,s.cur??null,s.cur!=null?Math.round(s.cur*s.qty*100)/100:null]),W=S.wpacks.filter(p=>!p.del).map(p=>[TCG[p.tcg]?.n||p.tcg,p.ext,p.cur??null,p.tg??null]);
+ const sb=XLSX.utils.aoa_to_sheet([['Jeu','Extension','Quantité','Prix / booster (€)','Valeur (€)'],...P,[],['Boosters souhaités'],['Jeu','Extension','Prix actuel (€)','Alerte sous (€)'],...W]);sb['!cols']=[12,30,10,16,12].map(w=>({wch:w}));
+ XLSX.utils.book_append_sheet(wb,sb,'Boosters');
+ const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});fileOut(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),colName()+'.xlsx')}
+async function exportPdf(){toast('Préparation du PDF…');
+ try{await libLoad('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');await libLoad('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js')}catch(e){toast('Export impossible (connexion ?).');return}
+ const R=colRows().filter(r=>r.q),T=totals(),doc=new jspdf.jsPDF({unit:'pt',format:'a4'}),e2=v=>v==null?'':eur(v).replace(/ | /g,' ');
+ doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(15,107,84);doc.text(`Collection${PROF?.pseudo?' de '+PROF.pseudo:''}`,40,50);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text(`${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})} · ${T.n} cartes · valeur des cartes ${e2(T.cv)}${T.sq?` · ${T.sq} boosters ${e2(T.sc)}`:''} · prix de référence Cardmarket`,40,68);
+ const body=[];let cur='';for(const r of R){const g=r.jeu+' · '+r.ext;if(g!==cur){cur=g;body.push([{content:g,colSpan:5,styles:{fillColor:[232,246,240],textColor:[15,107,84],fontStyle:'bold'}}])}body.push([r.lid,r.nom+(r.rar?'  ('+r.rar+')':''),String(r.q),e2(r.pu),e2(r.v)])}
+ doc.autoTable({startY:82,head:[['N°','Carte','Qté','Prix','Valeur']],body,styles:{fontSize:9,cellPadding:4},headStyles:{fillColor:[11,15,15],textColor:[34,224,168]},columnStyles:{0:{cellWidth:62},2:{halign:'center',cellWidth:34},3:{halign:'right',cellWidth:70},4:{halign:'right',cellWidth:74}},
+  didDrawPage:d=>{doc.setFontSize(8);doc.setTextColor(150);doc.text('Classeur TCG · page '+doc.internal.getNumberOfPages(),40,doc.internal.pageSize.getHeight()-20)}});
+ const P=S.sealed.filter(s=>!s.del);
+ if(P.length)doc.autoTable({head:[['Boosters','Qté','Prix / booster','Valeur']],body:P.map(s=>[(TCG[s.tcg]?.n||'')+' · '+s.ext,String(s.qty),e2(s.cur),s.cur!=null?e2(s.cur*s.qty):'']),styles:{fontSize:9,cellPadding:4},headStyles:{fillColor:[11,15,15],textColor:[34,224,168]},columnStyles:{1:{halign:'center',cellWidth:34},2:{halign:'right',cellWidth:84},3:{halign:'right',cellWidth:74}}});
+ fileOut(doc.output('blob'),colName()+'.pdf')}

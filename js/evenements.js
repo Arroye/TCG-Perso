@@ -69,6 +69,8 @@ document.addEventListener('click',ev=>{
  else if(a==='refreshset'){closeSheet();if(CUR){try{localStorage.removeItem('ctcg-c-'+CUR.id)}catch(e){}CUR.cards.forEach(c=>delete DET[c.id]);const i=CUR.id;CUR=null;vSet(i)}}
  else if(a==='refreshall')refreshPrices(owned().map(([i])=>i));
  else if(a==='refreshwish')refreshPrices(Object.keys(S.cards).filter(i=>S.cards[i].w));
+ else if(a==='xlsx')exportXlsx();
+ else if(a==='pdf')exportPdf();
  else if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='classeur-tcg-'+ymd()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
  else if(a==='clearcache'){ARTS={};try{Object.keys(localStorage).filter(x=>x.startsWith('ctcg-c-')||x==='ctcg-series'||x==='ctcg-art').forEach(x=>localStorage.removeItem(x))}catch(e){}SERIES=null;for(const k in DET)delete DET[k];toast('Cache vidé.')}
  else if(a==='amode'){AUTHMODE=id;render()}
