@@ -525,3 +525,5 @@ body.bgpick .pk.miss .slot img{filter:none;opacity:1}
 .tcg .tbgw{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;container-type:size;pointer-events:none}
 .tcg .tbgw .tbg{position:absolute;z-index:auto;opacity:.3;--w:max(calc(100cqw / .82),calc(100cqh / .335 * .716));
  left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .2875)}
+/* cartes « full art » (et autres jeux) : l'illustration couvre la carte, on cadre sur la partie centrale basse */
+.tcg .tbgw.fa .tbg{--w:max(100cqw,calc(100cqh / .42 * .716));top:calc(50cqh - var(--w) / .716 * .56)}

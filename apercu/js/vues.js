@@ -92,7 +92,7 @@ function vHome(){cutOldLogos();
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
  const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
   const bg=tileBg(k);
-  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${bg?`<span class="tbgw"><span class="tbg" style="background-image:url('${esc(bg)}')"></span></span>`:''}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
+  return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${bg?`<span class="tbgw${bgOf(k)?.fa||k!=='pokemon'?' fa':''}"><span class="tbg" style="background-image:url('${esc(bg)}')"></span></span>`:''}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
@@ -118,8 +118,8 @@ function bgSheet(k){const v=bgOf(k);
   <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
 function bgBrowse(k){BGPICK=k;document.body.classList.add('bgpick');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
 function bgCancel(){BGPICK=null;document.body.classList.remove('bgpick');friendBar();go('reglages')}
-function pickBg(c){const k=BGPICK;BGPICK=null;document.body.classList.remove('bgpick');if(!c)return;const e=S.cards[c.id];setBg(k,c.id,e?.img||c.img||'',e?.name||c.name);friendBar();go('accueil')}
-function setBg(k,id,img,name){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||''}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
+function pickBg(c){const k=BGPICK;BGPICK=null;document.body.classList.remove('bgpick');if(!c)return;const e=S.cards[c.id],rar=DET[c.id]?.rar||c.rar||e?.rar||'';setBg(k,c.id,e?.img||c.img||'',e?.name||c.name,/illustration|spéciale|special|hyper|secr[eè]te|full|alt|parall|manga|gold|or\b/i.test(rar)?1:0);friendBar();go('accueil')}
+function setBg(k,id,img,name,fa){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||'',fa:fa||0}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
