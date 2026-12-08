@@ -103,6 +103,8 @@ function vHome(){cutOldLogos();
 
  </div>`;
 }
+// images trouvées après coup : recopiées sur les cartes possédées ou souhaitées qui n'en avaient pas
+function imgsToOwned(cards){if(FRIEND)return;let n=0;for(const c of cards||[]){const e=S.cards[c.id];if(e&&c.img&&!e.img){e.img=c.img;n++}}if(n)save(true)}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -315,9 +317,9 @@ async function vExt(code){
  app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div><div class="ld" id="ld"><i></i></div><p class="qbar" id="qbar" ${QUICK?'':'hidden'}>${I.bolt}<span><b>Saisie rapide</b> : touche une carte pour l’ajouter (+1), appui long pour ouvrir sa fiche.</span></p><div class="grow" id="bd"></div></div>`;
  if(!ids.length){CUR.loading=false;$('#bd').innerHTML='<p class="empty">La base de cartes TCGdex n’a pas encore la liste de cette extension.<br>Elle apparaîtra ici dès qu’elle sera ajoutée.</p>';setHead();return}
  const join=()=>{CUR.cards=ids.flatMap(id=>SETC[id]?.cards||[])};
- for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det)}}
+ for(const id of ids){const c=LS.get('ctcg-c-'+id,null);if(c){SETC[id]=c;Object.assign(DET,c.det);imgsToOwned(c.cards)}}
  join();drawSet();
- for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==10)enImgs(id,cc.cards).then(n=>{cc.en=10;cacheSet('ctcg-c-'+id,cc);if(CUR?.id===key)drawSet()})}
+ for(const id of ids){const cc=SETC[id];if(cc&&cc.en!==10)enImgs(id,cc.cards).then(n=>{cc.en=10;cacheSet('ctcg-c-'+id,cc);imgsToOwned(cc.cards);if(CUR?.id===key)drawSet()})}
  if(ids.every(id=>SETC[id]&&SETC[id].v===2&&Date.now()-SETC[id].t<DAY)){CUR.loading=false;setHead();return}
  try{
   for(const id of ids){

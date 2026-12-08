@@ -157,7 +157,11 @@ const WSH='<span class="wsh"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-1
 let FRIEND=null,ME=null;// ami consulté (lecture seule) · compte connecté
 S.hist=Object.assign({total:[],c:{},cv:[],sv:[]},S.hist||{});S.logos=S.logos||{};S.wpacks=S.wpacks||[];S.photos=S.photos||{};
 /* photo prise par Adrien : prioritaire sur l'image de la base */
-const cImg=(id,img,q)=>S.photos?.[id]?.d||imgU(img,q);
+// image d'une carte : celle enregistrée avec la carte, sinon celle trouvée depuis (images fixes de l'appli, cache de l'extension)
+const cacheImg=id=>{id=String(id);if(id.includes(':'))return '';const set=id.slice(0,id.lastIndexOf('-')),c=SETC[set]||LS.get('ctcg-c-'+set,null);const f=c?.cards?.find(x=>x.id===id)?.img;if(f)return f;
+ // extension jamais ouverte sur ce téléphone : scan Limitless en français (cartes récentes)
+ const k=setCode(set),n=id.slice(id.lastIndexOf('-')+1);return k&&/^\d+$/.test(n)?`https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${k}/${k}_${n.padStart(3,'0')}_R_FR_LG.png`:''};
+const cImg=(id,img,q)=>S.photos?.[id]?.d||imgU(img||CARDIMG[id]||cacheImg(id),q);
 function save(silent){if(FRIEND)return;S.updated=Date.now();if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
 const qty=e=>e?(e.n||0)+(e.h||0)+(e.r||0):0;
 const val=e=>e?(e.n||0)*(e.pn||0)+(e.h||0)*(e.ph||e.pn||0)+(e.r||0)*(e.pr||e.pn||0):0;
