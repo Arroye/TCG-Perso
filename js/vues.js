@@ -228,7 +228,7 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   const bot2=(await w.recognize(crop(bm,.82,1))).data.text,top2=(await w.recognize(crop(bm,0,.16))).data.text,full2=ori.t+'\n'+zone;
   scanMsg('Recherche de la carte…');
   const txt=bot2+'\n'+full2,all=txt+'\n'+top2,nall=' '+norm(all)+' ';
-  const m0=/\b([O0]P|[S5][T7]|E[B8]|PR[B8])\s?-?(\d{2})\s?[-–—_.]\s?([0-9OoIl]{3})\b/i.exec(all),m=m0&&[m0[0],m0[1].toUpperCase().replace('0P','OP').replace(/^5/,'S').replace('S7','ST').replace('E8','EB').replace('PR8','PRB'),m0[2],m0[3].replace(/[Oo]/g,'0').replace(/[Il]/g,'1')];
+  const m0=/(?:^|[^A-Za-z0-9])([O0o][PpRr]|[S5s][T7t]|[Ee][B8]|[Pp][Rr][B8])\s?-?(\d{2})\s?[-–—_.]\s?([0-9OoIl]{3})/.exec(all),opk=x=>{x=x.toUpperCase().replace(/^0/,'O');return /^O[PR]$/.test(x)?'OP':/^[S5][T7]$/.test(x)?'ST':/^E[B8]$/.test(x)?'EB':'PRB'},m=m0&&[m0[0],opk(m0[1]),m0[2],m0[3].replace(/[Oo]/g,'0').replace(/[Il]/g,'1')];
   const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
   const nums=new Set((all.match(/\b\d{1,3}\b/g)||[]).map(Number));
   const codes=[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))];
@@ -239,7 +239,7 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   const partHit=p=>RW.some(w=>w===p||w.length>=5&&p.startsWith(w)||p.length>=6&&w.includes(p));
   const nameHit=c=>{const nn=norm(c.name||'');if(!nn)return 0;const p=nn.split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length&&p.every(partHit)?1:0};
   // One Piece : code complet
-  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const L=await xIndex('onepiece').catch(()=>[]);L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10))}
+  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const L=await xIndex('onepiece').catch(()=>[]);L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10+(/_[pr]\d+$/.test(c.id)?0:.5)))}
   // Pokémon / Riftbound : « numéro / total »
   if(n){const N=+n[1],T=+n[2];
    if(!SERIES)try{await loadSeries()}catch(e){}
