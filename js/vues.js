@@ -83,7 +83,7 @@ async function loadRel(){if(AUTOREL&&Date.now()-AUTOREL.t<6*36e5)return;try{cons
 function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map(r=>r.id)),mine=S.releases.filter(r=>!r.del),key=r=>{const c=/^((?:op|eb|prb|st|peb)-?\d+)/i.exec(r.name||'');return r.tcg+'|'+(c?c[1].toLowerCase().replace('-',''):norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18))};
  const seen=new Set(mine.map(key)),auto=(AUTOREL?.list||[]).filter(r=>!gone.has(r.id)&&!seen.has(key(r)));
  return mine.concat(auto).filter(r=>r.date>=today)}
-function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean)}
+function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))}
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 function vHome(){cutOldLogos();
  title('Classeur TCG');tools(TB.discord+TB.dash);const T=totals();recordTotals(T);
@@ -667,14 +667,28 @@ function openDone(s,picks){
 /* ---------- prochaines sorties ---------- */
 function vNews(){
  title('Prochaines sorties');tools(`<button class="ib" data-act="addrel" aria-label="Ajouter une sortie">${I.plus}</button>`);
- const today=ymd(),ord=Object.keys(TCG);
- const L=allRel().sort((a,b)=>ord.indexOf(a.tcg)-ord.indexOf(b.tcg)||a.date.localeCompare(b.date));
- const items=[];let g='';for(const r of L){if(r.tcg!==g){items.push({hdr:TCG[r.tcg]?.n||r.tcg});g=r.tcg}items.push(r)}
- app.innerHTML=`<div class="view narrow"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +.</p></div>`;
+ const today=ymd();
+ // une seule liste, par date de sortie, avec un repère par mois
+ const L=allRel().sort((a,b)=>a.date.localeCompare(b.date)||a.tcg.localeCompare(b.tcg));
+ const items=[];let mo='';for(const r of L){const m=r.date.slice(0,7);if(m!==mo){const t=parseYmd(r.date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});items.push({hdr:t.charAt(0).toUpperCase()+t.slice(1)});mo=m}items.push(r)}
+ RELV=L;
+ app.innerHTML=`<div class="view narrow relv"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +. Le bouton calendrier ajoute la sortie à ton agenda.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
-  return `<div class="rw"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
-  {mode:'row',minW:9999,rowH:58,gap:8,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
+  return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
+  {mode:'row',minW:9999,rowH:50,gap:4,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
+let RELV=[];
+/* ajout au calendrier : fichier .ics (journée entière, rappel la veille à 9 h) que le téléphone propose d'ajouter */
+function relCal(id){const r=RELV.find(x=>x.id===id)||allRel().find(x=>x.id===id);if(!r)return;
+ const d=r.date.replace(/-/g,''),n=new Date(parseYmd(r.date).getTime()+DAY),e=ymd(n).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const x=t=>String(t).replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Classeur TCG//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+  `UID:${x(r.id)}@classeur-tcg`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${e}`,
+  `SUMMARY:${x('Sortie '+(TCG[r.tcg]?.n||'TCG')+' : '+r.name)}`,`DESCRIPTION:${x('Ajouté depuis Classeur TCG')}`,'TRANSP:TRANSPARENT',
+  'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${x('Demain : '+r.name)}`,'TRIGGER:-PT15H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const f=new File([ics],`sortie-${(r.name||'tcg').replace(/[^a-z0-9]+/gi,'-').toLowerCase().slice(0,40)}.ics`,{type:'text/calendar'});
+ if(navigator.canShare?.({files:[f]})){navigator.share({files:[f],title:r.name}).catch(()=>{});return}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('Ouvre le fichier pour l’ajouter à ton calendrier.')}
 function relForm(){
  sheet(`<h2>Nouvelle sortie</h2><form class="form" id="relf">
   <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></label>

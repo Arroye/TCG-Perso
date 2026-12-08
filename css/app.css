@@ -557,3 +557,11 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .reg .seg button[data-theme-set="light"]{background:#fff;color:#1d2626}
 .reg .seg button[data-theme-set="dark"]{background:#1a2120;color:#e6ebe9}
 .reg .seg button[data-theme-set="auto"]{background:linear-gradient(90deg,#fff 50%,#1a2120 50%);color:#1d2626;text-shadow:0 0 3px #fff,0 0 6px #fff}
+
+/* prochaines sorties : liste serrée par date, repères par mois, bouton calendrier */
+.relv .hdr{font-size:11.5px;padding:0 4px 3px;color:var(--hd);border-bottom:0}
+.relv .rlr{min-height:0;height:100%;padding:6px 8px 6px 10px;gap:8px}
+.relv .rlr .ti img.tic{width:24px;height:24px}.relv .rlr .tx b{font-size:14px}.relv .rlr .tx small{font-size:11.5px}
+.relv .rlr .d small{font-weight:800;color:var(--hd)}
+.mini.cal{color:var(--green);display:grid;place-items:center}.mini.cal svg{width:20px;height:20px}
+:root[data-theme=dark] .mini.cal{color:#22e0a8}
