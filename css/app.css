@@ -618,3 +618,4 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .xmas .gdock::after{content:'';position:absolute;left:0;right:0;top:-3px;height:6px;pointer-events:none;background:radial-gradient(ellipse 18px 3px at 18px 3px,rgba(150,150,150,.35) 98%,transparent) 0 0/36px 6px repeat-x;opacity:.5}
 @keyframes xtw{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){.xmas .gdock::before{animation:none}}
+.xmas #ttl:has(.xg){overflow:visible}
