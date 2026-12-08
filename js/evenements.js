@@ -127,5 +127,15 @@ loadRel();
 if(!SERIES)loadSeries().catch(()=>{});
 if(Object.keys(S.cards).some(id=>id.startsWith('onepiece:')))xImgs('onepiece').then(()=>{if(route==='souhaits'||route==='tableau')render()});
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!M&&$('#sheetw').hidden)location.reload()})}
+/* mises à jour : vérifiées au lancement, au retour dans l'appli et toutes les 30 min ;
+   une version prête affiche le bandeau « Mettre à jour » en haut, un toucher l'installe et recharge */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ const SW=navigator.serviceWorker,hadCtl=!!SW.controller;let REG=null,rl=false;
+ const showUpd=()=>{if(REG?.waiting&&SW.controller)$('#upd').hidden=false};
+ const watch=r=>{REG=r;showUpd();r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed')showUpd()})})};
+ SW.register('sw.js',{updateViaCache:'none'}).then(r=>{watch(r);return r.update()}).catch(()=>{});
+ const check=()=>REG?.update().catch(()=>{});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(check,30*60*1000);
+ $('#updb').addEventListener('click',()=>{const w=REG?.waiting;$('#updb').disabled=true;$('#updb').textContent='Mise à jour…';if(w)w.postMessage('maj');else location.reload();setTimeout(()=>location.reload(),4000)});
+ SW.addEventListener('controllerchange',()=>{if(rl||!hadCtl)return;rl=true;location.reload()})}
 addEventListener('offline',()=>toast('Hors ligne : tu consultes les données enregistrées.'));

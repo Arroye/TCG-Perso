@@ -343,6 +343,8 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .gdock .pill{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;line-height:17px;text-align:center}
 #fbar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--gold-soft);border-bottom:1px solid #f0e2bd;font-size:13.5px;font-weight:700;color:var(--hd)}
 #fbar[hidden]{display:none}
+#upd{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--gold-soft);border-bottom:1px solid #f0e2bd;font-size:13.5px;font-weight:700;color:var(--hd)}#upd[hidden]{display:none}#upd span{flex:1;min-width:0}#upd button{flex:none;padding:6px 12px;border-radius:10px;background:var(--green);color:#fff;font-weight:800;font-size:13px}
+:root[data-theme=dark] #upd{border-color:transparent}
 #fbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fbar button{flex:none;padding:6px 12px;border-radius:10px;background:var(--green);color:#fff;font-weight:800;font-size:13px}
 .htot{cursor:pointer}
