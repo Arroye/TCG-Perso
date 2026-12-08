@@ -549,3 +549,8 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .reg [data-theme-set="auto"]{background:linear-gradient(90deg,#fff 50%,#1a2120 50%);color:#1d2626;text-shadow:0 0 3px #fff,0 0 6px #fff}
 .reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px var(--green) inset}
 :root[data-theme=dark] .reg [data-theme-set][aria-pressed=true]{box-shadow:0 0 0 2.5px #22e0a8 inset}
+/* barre du bas : onglet actif sur fond dégradé noir et vert (comme le néon) */
+.gdock button[aria-current=page],.gdock .dks[aria-current=page]{background:linear-gradient(135deg,#0b0f0f,#0f8a6a);color:#fff}
+.gdock [aria-current=page] svg{color:#fff}
+:root[data-theme=dark] .gdock button[aria-current=page],:root[data-theme=dark] .gdock .dks[aria-current=page]{background:linear-gradient(135deg,#000,#16b386)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .gdock button[aria-current=page],:root:not([data-theme=light]) .gdock .dks[aria-current=page]{background:linear-gradient(135deg,#000,#16b386)}}
