@@ -184,27 +184,49 @@ function vSearch(){
 /* scan : photo d'une carte → lecture du numéro (OCR) → cartes correspondantes */
 let OCRW=null;
 async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker('eng');return OCRW}
+function crop2(bm,W){const k=Math.min(2,W/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c}
 function crop(bm,y0,y1){const W=Math.min(1200,bm.width),k=W/bm.width,c=document.createElement('canvas');c.width=W;c.height=Math.round(bm.height*(y1-y0)*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bm,0,bm.height*y0,bm.width,bm.height*(y1-y0),0,0,c.width,c.height);return c}
+/* scan : la carte est reconnue en croisant ce qu'on arrive à lire —
+   numéro « 025/165 », code One Piece « OP09-118 », code d'extension Pokémon (MEP, PFL…) et nom de la carte */
+const SCANSTOP=new Set('pokemon nintendo creatures game freak illus basic base niveau faiblesse resistance retraite weakness retreat resistance stage evolution evolue trainer dresseur objet supporter stade energie energy regle rule'.split(' '));
+function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i class="spin"></i><p>${t}</p></div>`}
 async function scanCard(file){
- const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;sr.innerHTML='<p class="empty">Lecture de la carte… (la première fois, l’outil de lecture se télécharge)</p>';
- try{const bm=await createImageBitmap(file),w=await ocr();
+ const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
+ try{const bm=await createImageBitmap(file),w=await ocr();scanMsg('Lecture de la carte…');
   const bot=(await w.recognize(crop(bm,.82,1))).data.text,top=(await w.recognize(crop(bm,0,.16))).data.text;
-  let txt=bot;let m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(txt)||(/\d{1,3}\s*\/\s*\d{2,3}/.test(txt)?null:(txt=(await w.recognize(crop(bm,0,1))).data.text,/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(txt)));
-  const found=[],nt=norm(top);
-  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const all=await xIndex('onepiece').catch(()=>[]);found.push(...all.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)))}
+  await w.setParameters({tessedit_pageseg_mode:'11'});let full='';try{full=(await w.recognize(crop2(bm,2400))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+  scanMsg('Recherche de la carte…');
+  const txt=bot+'\n'+full,all=txt+'\n'+top,nall=' '+norm(all)+' ';
+  const m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(all);
   const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
-  if(!found.length&&n){const N=+n[1],T=+n[2];
+  const nums=new Set((all.match(/\b\d{1,3}\b/g)||[]).map(Number));
+  const codes=[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))];
+  const words=[...new Set((all.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]{2,}/g)||[]).map(x=>x.replace(/[.’'-]+$/,'')).filter(x=>x.length>=4&&!SCANSTOP.has(norm(x))))].slice(0,40);
+  const found=new Map(),add=(c,sc)=>{const o=found.get(c.id);if(o)o.sc=Math.max(o.sc,sc);else found.set(c.id,{...c,sc})};
+  const nameHit=c=>{const nn=norm(c.name||'');if(!nn)return 0;const p=nn.split(/[\s-]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length&&p.every(x=>nall.includes(' '+x+' ')||nall.includes(x))?1:0};
+  // One Piece : code complet
+  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const L=await xIndex('onepiece').catch(()=>[]);L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10))}
+  // Pokémon / Riftbound : « numéro / total »
+  if(n){const N=+n[1],T=+n[2];
    if(!SERIES)try{await loadSeries()}catch(e){}
    const sets=allSets().filter(x=>x.off===T||x.total===T).slice(0,8);
-   await Promise.all(sets.map(async x=>{for(const lid of [String(N).padStart(3,'0'),String(N)]){try{const d=await api('/cards/'+encodeURIComponent(x.id+'-'+lid));found.push({id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x.id,d.localId)});return}catch(e){}}}));
-   const rb=await xIndex('riftbound').catch(()=>[]);found.push(...rb.filter(c=>+String(c.lid).replace(/\D.*$/,'')===N&&(XS.riftbound?.sets||[]).some(s=>s.id===c.id.split(':')[1]?.split('-')[0]&&s.total===T)))}
-  /* le nom lu en haut de la carte départage les extensions qui ont le même nombre de cartes */
-  const sc=c=>{const nn=norm(c.name);return nn&&nt.includes(nn.split(' ')[0])?0:1};found.sort((a,b)=>sc(a)-sc(b)||rankC(a)-rankC(b));
-  if(!found.length){sr.innerHTML=`<p class="empty">Numéro illisible. Reprends la photo bien à plat, en gros plan sur le bas de la carte.${n?`<br><small>Lu : ${esc(n[0])}</small>`:''}</p>`;return}
-  SRES=found;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
-  sx.hidden=false;sx.innerHTML=`<span class="note" style="white-space:nowrap">Scan : <b>${esc(m?m[0]:n[0])}</b> · ${found.length} carte${found.length>1?'s':''} possible${found.length>1?'s':''}</span>`;
+   await Promise.all(sets.map(async x=>{for(const lid of [String(N).padStart(3,'0'),String(N)]){try{const d=await api('/cards/'+encodeURIComponent(x.id+'-'+lid));const c={id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x.id,d.localId)};add(c,6+2*nameHit(c));return}catch(e){}}}));
+   const rb=await xIndex('riftbound').catch(()=>[]);rb.filter(c=>+String(c.lid).replace(/\D.*$/,'')===N&&(XS.riftbound?.sets||[]).some(s=>s.id===c.id.split(':')[1]?.split('-')[0]&&s.total===T)).forEach(c=>add(c,6))}
+  // Pokémon : code d'extension imprimé (ex. MEP) + nom et/ou numéro
+  for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
+   for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nh=nameHit(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nh||nm&&n)add(c,(nh?5:0)+(nm?3:0))}}catch(e){}}
+  // toujours rien : le nom seul, dans tous les jeux
+  if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
+   for(const L of hits)for(const x of (L||[]).slice(0,60)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
+  const res=[...found.values()].sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b)).slice(0,60);
+  if(!res.length){sr.innerHTML=`<p class="empty">Carte non reconnue. Reprends la photo bien à plat et nette, la carte entière dans le cadre.${n?`<br><small>Lu : ${esc(n[0])}</small>`:''}</p>`;return}
+  // si une carte se détache nettement, on l'ouvre directement
+  const best=res[0],sure=res.length===1||best.sc>=8&&best.sc>(res[1]?.sc||0);
+  SRES=res;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
+  const lu=m?m[0]:n?n[0]:[codes[0],res[0]?.name].filter(Boolean).join(' · ');
+  sx.hidden=false;sx.innerHTML=`<span class="note" style="white-space:nowrap">Scan : <b>${esc(lu)}</b> · ${res.length} carte${res.length>1?'s':''} possible${res.length>1?'s':''}</span>`;
   pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
-  if(found.length===1)openCard(SRES,0);
+  if(sure)openCard(SRES,0);
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};

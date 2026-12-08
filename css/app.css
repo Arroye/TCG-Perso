@@ -426,3 +426,9 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .htot{text-shadow:none;background:linear-gradient(135deg,#0b0f0f 0%,#0f8a6a 55%,#0b0f0f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 :root[data-theme=dark] .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .htot{background-image:linear-gradient(135deg,#0d5c47 0%,#22e0a8 55%,#0d5c47 100%)}}
+
+/* scan en cours */
+.scanld{display:grid;justify-items:center;gap:14px;padding:40px 16px;text-align:center;color:var(--muted);font-weight:700}
+.scanld p{margin:0}
+.scanld .spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--green);animation:spin .8s linear infinite}
+:root[data-theme=dark] .scanld .spin{border-top-color:#22e0a8}
