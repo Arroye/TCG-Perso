@@ -1,0 +1,56 @@
+/* Classeur TCG — aperçu du thème « Zen » : papier texturé, encre et vermillon, épuré.
+   Chargé après css/app.css, uniquement dans apercu/zen/. */
+html.zen,html.zen[data-theme],html.zen[data-theme=dark]{
+ --paper:#f4eee2;--paper2:#fbf8f1;--sumi:#1f1c1a;--sumi2:#4a4440;--shu:#b8322a;--washi:#efe6d4;
+ --bg:var(--paper)!important;--card:var(--paper2)!important;--hd:var(--sumi)!important;--ink:var(--sumi)!important;--muted:#8a8178!important;
+ --line:rgba(60,45,30,.14)!important;--soft:rgba(60,45,30,.05)!important;--gold-soft:rgba(239,230,212,.72)!important;--orange:var(--shu)!important;
+ --red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;
+ --pinkbg:#f3e2dc!important;--trk:#e8dfcf!important;color-scheme:light!important}
+html.zen body{background:url(art/papier.svg) repeat,url(art/ciel.svg) top center/100% 240px no-repeat,var(--paper);background-color:var(--paper);background-attachment:scroll}
+html.zen body::after{content:'';position:fixed;right:0;bottom:56px;width:min(420px,100vw);height:150px;background:url(art/vagues.svg) right bottom/contain no-repeat;pointer-events:none;z-index:0}
+html.zen .top{background:transparent;border-bottom:0}
+html.zen #app{position:relative;z-index:1}
+html.zen h1,html.zen h2,html.zen h3{font-family:'Shippori Mincho B1','Shippori Mincho',serif;font-weight:800;letter-spacing:0}
+html.zen .top h1{font-size:21px}
+html.zen .ib{color:var(--sumi)}
+
+/* total : encre, sans néon */
+html.zen .htot{background:none!important;-webkit-text-fill-color:var(--sumi)!important;color:var(--sumi)!important;text-shadow:none!important;font-family:'Shippori Mincho B1',serif;font-size:19px}
+html.zen .hgreet h2{font-size:23px}
+
+/* widgets du haut : papier washi */
+html.zen .hs{background:rgba(251,248,241,.75);border:1px solid var(--line);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+html.zen .hs .hv,html.zen .hs .wv{color:var(--up)}
+
+/* tuiles des jeux : papier, ombre douce, tache d'encre vermillon */
+html.zen .tcg,html.zen .tcg.neon{background:var(--paper2)!important;border:1px solid rgba(60,45,30,.16)!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 3px 12px rgba(80,60,30,.12)!important;border-radius:20px}
+html.zen .tcg::after{content:'';position:absolute;left:-6%;bottom:6%;width:78%;height:42%;background:url(art/tache.svg) left bottom/contain no-repeat;opacity:.55;pointer-events:none;z-index:-1}
+html.zen .tcg b,html.zen .tcg .nm{font-family:'Shippori Mincho B1',serif;color:var(--sumi)}
+html.zen .tcg .tbgw .tbg{filter:grayscale(.85) sepia(.25) contrast(.9);mix-blend-mode:multiply;opacity:.22}
+
+/* prochaines sorties, boosters, panneaux */
+html.zen .rel,html.zen .reg .panel,html.zen .panel{background:rgba(239,230,212,.7)!important;border:1px solid var(--line)}
+html.zen .rel .lab,html.zen .rel .l span{color:var(--sumi2)}
+html.zen .bcase,html.zen .bcase.big{background:rgba(251,248,241,.82)!important;border:1px solid var(--line)}
+html.zen .band{background:rgba(251,248,241,.85);border-color:var(--line)}
+html.zen .band.done{border-color:var(--shu);box-shadow:none}
+html.zen .cmpl{background:var(--shu);color:#fff}
+
+/* boutons : encre pleine, vermillon pour l'accent */
+html.zen .btn{background:var(--sumi);color:var(--paper2)}
+html.zen .btn.alt{background:transparent;color:var(--sumi);border:1px solid rgba(31,28,26,.35)}
+html.zen .scanbig,html.zen .btn.scnx{background:var(--sumi)!important;box-shadow:0 6px 18px rgba(31,28,26,.25)}
+html.zen .scanbig svg{color:#e8705f}
+
+/* menu du bas : papier translucide, onglet actif à l'encre */
+html.zen .gdock{background:rgba(244,238,226,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+html.zen .gdock button,html.zen .gdock .dks{color:var(--sumi2)}
+html.zen .gdock button[aria-current=page],html.zen .gdock .dks[aria-current=page]{background:var(--sumi)!important;color:var(--paper2)!important;border-radius:16px}
+html.zen .gdock [aria-current=page] svg{color:var(--paper2)}
+
+/* fiches et feuilles */
+html.zen .mbox,html.zen .sheet{background:var(--paper2) url(art/papier.svg) repeat}
+html.zen .mbody{background:transparent}
+
+/* bannière « aperçu » */
+.zenmark{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);z-index:60;padding:2px 10px;border-radius:99px;background:var(--shu);color:#fff;font:700 11px Manrope,sans-serif;pointer-events:none;opacity:.9}
