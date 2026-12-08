@@ -54,3 +54,14 @@ html.zen .mbody{background:transparent}
 
 /* bannière « aperçu » */
 .zenmark{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);z-index:60;padding:2px 10px;border-radius:99px;background:var(--shu);color:#fff;font:700 11px Manrope,sans-serif;pointer-events:none;opacity:.9}
+
+/* disposition inspirée de la maquette d'Adrien : grande illustration en haut, boosters en éventail qui dépassent en bas */
+html.zen body{background-size:auto,100% 330px,auto}
+html.zen .home .hgreet{margin-top:118px}
+html.zen .home .hgreet h2{font-size:21px}
+html.zen .bcase.big{position:relative;overflow:hidden;flex:0 0 150px;min-height:150px;padding:10px 14px 0;gap:0;background:rgba(251,248,241,.8) url(art/vagues.svg) left bottom/120% auto no-repeat!important}
+html.zen .bcase.big .bhead .t b{font-size:15px}html.zen .bcase.big .bhead .t small{font-size:12px}
+html.zen .bcase.big .bfan{margin:0 -14px}
+html.zen .bstk>span{height:118cqh;bottom:-34%;left:calc(50% - (60cqh + (var(--n) - 1) * 46cqh) / 2 + var(--i) * 46cqh);transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg));filter:drop-shadow(0 4px 8px rgba(31,28,26,.25))}
+html.zen .bcase.big:hover .bstk>span{transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 9deg)) translateY(-6px)}
+html.zen .home .tcg .ic{transform:scale(.92)}
