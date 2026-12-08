@@ -592,3 +592,6 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .trd em{font-style:normal;color:#0f8a6a;font-weight:800;font-size:12px}
 .tbal{margin:0;padding:10px 12px;border-radius:12px;background:var(--gold-soft);font-size:13.5px;line-height:1.5}.tbal .ok{color:#0f8a6a;font-weight:800}.tbal .gap{color:var(--orange);font-weight:800}
 .txc{color:var(--hd)!important;font-weight:700}.txc span{color:var(--muted);font-weight:600}
+.shero{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px 0;text-align:center}
+.scanbig{display:grid;justify-items:center;gap:8px;width:min(300px,82vw);padding:30px 20px;border-radius:22px;background:linear-gradient(135deg,#0b0f0f,#0f6b54);color:#fff;cursor:pointer;box-shadow:0 10px 30px rgba(15,107,84,.35);transition:transform .15s}
+.scanbig:active{transform:scale(.97)}.scanbig svg{width:56px;height:56px;color:#22e0a8}.scanbig b{font-size:20px}.scanbig small{opacity:.8;font-size:13px;font-weight:600}

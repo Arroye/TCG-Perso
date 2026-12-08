@@ -187,7 +187,7 @@ async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const 
  await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name})});
  return XIDX[k]=all}
 function vSearch(){
- title(FRIEND?'Chez '+FRIEND.pseudo:'Recherche');tools(FRIEND?'':`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf" hidden></label>`);
+ title(FRIEND?'Chez '+FRIEND.pseudo:'Recherche');tools(FRIEND?'':`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf0" hidden></label>`);
  app.innerHTML=`<div class="view" style="gap:10px"><div class="seg tc"><button data-st="all" aria-pressed="${ST==='all'}" style="font-weight:800">Tout</button>${Object.keys(TCG).map(k=>`<button data-st="${k}" aria-pressed="${k===ST}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <input class="sel" id="q" type="search" placeholder="${FRIEND?'Une carte de '+esc(FRIEND.pseudo)+' (nom ou numéro)':ST==='all'?'Une carte, tous jeux confondus (ex. Luffy)':ST==='pokemon'?'Extension ou carte (ex. Pikachu)':'Nom ou numéro de carte'}" value="${esc(searchQ)}" autocomplete="off" style="flex:none">
   <div id="sx" class="bar1" style="overflow-x:auto;flex-wrap:nowrap"></div><div id="sr" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div>`;
@@ -299,11 +299,13 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   if(sure)openCard(SRES,0);
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
+/* recherche vide : grand bouton pour scanner une carte */
+const scanHero=()=>`<div class="shero"><label class="scanbig">${I.cam}<b>Scanner votre carte</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
 async function globalSearch(q,my,sx,sr,opt){
  const nq=norm(q);sx.hidden=true;sx.innerHTML='';SCANRES=false;
- if(q.length<2){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 2 lettres : le nom d’une carte, d’un personnage ou un numéro.</p>';return}
+ if(q.length<2){SRES=[];sr.innerHTML=scanHero();return}
  /* tout de suite : ce que tu possèdes ou souhaites */
  const mine=Object.entries(S.cards).filter(([id,e])=>norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq)).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
  const show=L=>{SRES=L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400);PAGE.search=0;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)};
@@ -328,7 +330,7 @@ async function runSearch(){
  if(ST!=='pokemon'){
   const sets=q.length>=2?(XS[ST]?.sets||[]).filter(x=>norm(x.name).includes(norm(q))||norm(x.id).includes(norm(q))).slice(0,12):[];
   sx.innerHTML=sets.map(x=>`<button class="chip" data-go="x-${ST}-${esc(encodeURIComponent(x.id))}">${esc(x.name)}</button>`).join('');sx.hidden=!sets.length;
-  if(q.length<2){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 2 lettres ou un numéro.</p>';return}
+  if(q.length<2){SRES=[];sr.innerHTML=scanHero();return}
   sr.innerHTML='<p class="empty">Recherche…</p>';
   try{const all=await xIndex(ST);if(my!==searchSeq||!$('#sr'))return;const nq=norm(q);
    SRES=all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,300);PAGE.search=0;
@@ -339,7 +341,7 @@ async function runSearch(){
  const sets=q.length>=2?Object.values(PCDX).filter(p=>norm(p.name).includes(norm(q))).slice(0,12):[];
  sx.innerHTML=sets.map(p=>`<button class="chip" data-go="ext-${esc(encodeURIComponent(p.code))}">${esc(p.name)}</button>`).join('');
  sx.hidden=!sets.length;
- if(q.length<3){SRES=[];sr.innerHTML='<p class="empty">Tape au moins 3 lettres.</p>';return}
+ if(q.length<3){SRES=[];sr.innerHTML=q.length?'<p class="empty">Tape au moins 3 lettres.</p>':scanHero();return}
  sr.innerHTML='<p class="empty">Recherche…</p>';
  try{const r=await api('/cards?name='+encodeURIComponent(q));if(my!==searchSeq||!$('#sr'))return;
   SRES=r.map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''}));PAGE.search=0;

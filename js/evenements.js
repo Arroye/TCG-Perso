@@ -20,6 +20,7 @@ document.addEventListener('click',ev=>{
  if(el.dataset.themeSet){setTheme(el.dataset.themeSet);render();return}
  if(el.dataset.hs){const i=HS.findIndex(x=>x.id===el.dataset.hs);if(i>=0)openCard(HS,i);return}
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
+ if(el.dataset.go==='recherche'&&el.closest('#dock')){closeSheet();searchQ='';SRES=[];SCANRES=false;if(route==='recherche')render();else go('recherche');return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
  if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&!BGPICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
  if(el.dataset.f){const f=el.dataset.f;// « Possédées et souhaits » se décoche d'un second appui (retour à « Toutes »)
@@ -118,7 +119,7 @@ document.addEventListener('submit',ev=>{
 document.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='hidev'&&ME){const v=el.checked;SBC.from('profiles').update({hide_value:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_value=v;toast(v?'Valeur masquée à tes amis.':'Tes amis voient la valeur de ta collection.')}});return}
- if(el.id==='scanf'&&el.files[0]){scanCard(el.files[0]);el.value='';return}
+ if((el.id==='scanf'||el.id==='scanf0')&&el.files[0]){scanCard(el.files[0]);el.value='';return}
  if(el.id==='scanf2'&&el.files[0]){const f=el.files[0];el.value='';closeModal();if(route!=='recherche'){go('recherche');let k=0;const t=setInterval(()=>{if($('#sr')||++k>40){clearInterval(t);if($('#sr'))scanCard(f,true)}},50)}else scanCard(f,true);return}
  // bouton « Scanner » du bas : photo, puis résultat dans Recherche
  if(el.id==='dockscan'&&el.files[0]){const f=el.files[0];el.value='';if(FRIEND)exitFriend(true);go('recherche');let k=0;const t=setInterval(()=>{if($('#sr')||++k>40){clearInterval(t);if($('#sr'))scanCard(f)}},50);return}
