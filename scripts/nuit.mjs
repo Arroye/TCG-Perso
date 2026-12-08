@@ -703,10 +703,15 @@ if (only === 'don-probe') {
   report.push(`Cardmarket : ${D.length} produits DON!!, catégories ${[...new Set(D.map(x => x.categoryName))].join(' / ')}`);
   for (const x of D.slice(-30)) report.push(`  ${x.idProduct} exp${x.idExpansion} cat${x.idCategory} ${x.name} → ${pz[x.idProduct] ?? '-'} €`);
   if (PW_KEY) try {
-    const j = await getJSON(`${PW}/search?q=${encodeURIComponent('DON!! Card')}&limit=100&page=1`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
-    const L = listOf(j); report.push(`PokéWallet : ${L.length} résultats ; méta ${JSON.stringify(Object.fromEntries(Object.entries(j).filter(([k]) => k !== 'data' && k !== 'results'))).slice(0, 300)}`);
-    report.push('  exemple : ' + JSON.stringify(L.find(c => /DON!! Card/.test(c.name))).slice(0, 1500));
-    report.push('  sets : ' + [...new Set(L.map(c => c.set_code))].join(' '));
+    const S0 = await getJSON(`${PW}/sets`, { 'X-API-Key': PW_KEY }); PW_LEFT--; const L = listOf(S0);
+    report.push(`PokéWallet sets : ${L.length} ; clés ${Object.keys(L[0] || {}).join(',')} ; méta ${JSON.stringify(Object.fromEntries(Object.entries(S0).filter(([k]) => !Array.isArray(S0[k])))).slice(0, 200)}`);
+    report.push('  ' + L.map(x => `${x.set_code || x.code}|${x.set_id || x.id}|${(x.name || x.set_name || '').slice(0, 30)}|${x.card_count ?? x.total ?? ''}`).join(' ; ').slice(0, 3000));
+    const one = await getJSON(`${PW}/sets/OP17`, { 'X-API-Key': PW_KEY }).catch(e => ({ err: e.message })); PW_LEFT--;
+    report.push(`sets/OP17 : clés ${Object.keys(one).join(',')} ; ${JSON.stringify(Object.fromEntries(Object.entries(one).filter(([k]) => !Array.isArray(one[k]) && typeof one[k] !== 'object'))).slice(0, 300)}`);
+    const C = listOf(one).length ? listOf(one) : (one.data?.cards || one.cards || []);
+    report.push(`  ${C.length} cartes ; DON : ${C.filter(c => /don/i.test(c.card_type || c.rarity || '')).map(c => c.name + ' [' + c.id.slice(-6) + '] ' + (c.tcgplayer?.prices?.market_price ?? '')).join(' ; ').slice(0, 1500)}`);
+    const im = await fetch(`https://api.pokewallet.io/images/${C.find(c => /don/i.test(c.card_type || ''))?.id}`, { headers: { 'X-API-Key': PW_KEY } }); PW_LEFT--;
+    report.push(`image : ${im.status} ${im.headers.get('content-type')} ${(await im.arrayBuffer()).byteLength}`);
   } catch (e) { report.push('PokéWallet : ' + e.message); }
 }
 if (only === 'cm-probe') {
