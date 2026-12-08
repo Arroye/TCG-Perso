@@ -205,7 +205,13 @@ const tcgOf=(id,e)=>e?.tcg||(String(id).includes(':')?String(id).split(':')[0]:'
 /* One Piece : le site officiel interdit l'affichage de ses images ailleurs → visuels publics de Limitless TCG (anglais, puis japonais) */
 const LTC='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/one-piece/';
 const opLtc=u=>{const m=/\/card\/(([A-Z0-9]+)-[A-Z0-9]+(?:_[a-z]\d+)?)\.(?:webp|png)/i.exec(u);return m?`${LTC}${m[2]}/${m[1]}_EN.webp`:''};
-const altSrc=u=>{if(!u.startsWith(LTC))return '';if(u.endsWith('_EN.webp'))return u.replace('_EN.webp','_JP.webp');const b=u.replace(/_[a-z]\d+_JP\.webp$/,'_EN.webp');return b!==u?b:''};
+const LLT='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/';
+const altSrc=u=>{
+ // Pokémon : site officiel français absent → Limitless en français → Limitless en anglais → site officiel anglais
+ let m=/\/cms2-fr-fr\/img\/cards\/web\/([A-Z0-9]+)\/\1_FR_(\d+)\.png$/.exec(u);if(m)return `${LLT}${m[1]}/${m[1]}_${m[2].padStart(3,'0')}_R_FR_LG.png`;
+ m=/\/tpci\/([A-Z0-9]+)\/\1_(\d+)_R_FR_LG\.png$/.exec(u);if(m)return u.replace('_R_FR_LG','_R_EN_LG');
+ m=/\/tpci\/([A-Z0-9]+)\/\1_(\d+)_R_EN_LG\.png$/.exec(u);if(m)return `https://assets.pokemon.com/static-assets/content-assets/cms2/img/cards/web/${m[1]}/${m[1]}_EN_${+m[2]}.png`;
+ if(!u.startsWith(LTC))return '';if(u.endsWith('_EN.webp'))return u.replace('_EN.webp','_JP.webp');const b=u.replace(/_[a-z]\d+_JP\.webp$/,'_EN.webp');return b!==u?b:''};
 function altImg(el){const n=altSrc(el.src);if(n){el.src=n;return true}return false}
 const imgU=(u,q)=>!u?'':/onepiece-cardgame\.com/.test(u)?opLtc(u):/^https:\/\/assets\.tcgdex\.net\//.test(u)?`${u}/${q}.webp`:u;
 function packArt(s){const x=sealSet(s),h=x?hue(x.id):(TCGH[s.tcg]??hue(s.ext));

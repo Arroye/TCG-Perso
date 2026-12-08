@@ -1,5 +1,5 @@
 // Classeur TCG : fonctionne hors ligne avec les dernières données vues.
-const V = 'ctcg-app-134', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const V = 'ctcg-app-135', IMG = 'ctcg-img', DAT = 'ctcg-data';
 const SHELL = ['./', './index.html', './css/app.css', './js/base.js', './js/vues.js', './js/boosters.js', './js/widgets.js', './js/reglages.js', './js/comptes.js', './js/evenements.js', './img/logos/pokemon.webp?v=2', './img/logos/onepiece.webp?v=2', './img/logos/naruto.webp?v=2', './img/logos/riftbound.webp?v=2', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 // la nouvelle version attend que l'utilisateur touche « Mettre à jour » (bandeau en haut de l'appli) ;
 // exception : un téléphone encore sur une version d'avant ce bandeau (≤ 98) passe tout de suite à la nouvelle

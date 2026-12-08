@@ -198,6 +198,15 @@ let OCRW=null;
 async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker('eng');return OCRW}
 // photo dans le bon sens (les téléphones enregistrent souvent la photo couchée avec une consigne de rotation)
 async function loadPhoto(file){try{const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,3000/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);return await createImageBitmap(c)}catch(e){return createImageBitmap(file,{imageOrientation:'from-image'})}}
+// carte seule : on repère la zone qui se détache du fond (seuil d'Otsu) et on recadre dessus, la lecture est bien plus sûre
+function cardCrop(bm){try{const W=240,H=Math.round(240*bm.height/bm.width),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);
+ const d=x.getImageData(0,0,W,H).data,L=new Float32Array(W*H),hist=new Array(256).fill(0);for(let i=0;i<W*H;i++){const v=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)|0;L[i]=v;hist[v]++}
+ let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let wB=0,sB=0,best=0,th=128;for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=W*H-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=t}}
+ const box=bright=>{const R=[],C=[];for(let y=0;y<H;y++){let n=0;for(let i=0;i<W;i++)if((L[y*W+i]>th)===bright)n++;R.push(n/W)}for(let i=0;i<W;i++){let n=0;for(let y=0;y<H;y++)if((L[y*W+i]>th)===bright)n++;C.push(n/H)}
+  const r=R.map((v,i)=>v>.25?i:-1).filter(i=>i>=0),k=C.map((v,i)=>v>.25?i:-1).filter(i=>i>=0);if(!r.length||!k.length)return null;return{x0:k[0]/W,x1:(k[k.length-1]+1)/W,y0:r[0]/H,y1:(r[r.length-1]+1)/H}};
+ const ok=b=>b&&(b.x1-b.x0)>.2&&(b.y1-b.y0)>.2&&(b.x1-b.x0)*(b.y1-b.y0)<.85&&(()=>{const a=((b.x1-b.x0)*bm.width)/((b.y1-b.y0)*bm.height);return a>.5&&a<2}).call();
+ let b=box(true);if(!ok(b))b=box(false);if(!ok(b))return bm;
+ const m=.015,X0=Math.max(0,b.x0-m)*bm.width,Y0=Math.max(0,b.y0-m)*bm.height,X1=Math.min(1,b.x1+m)*bm.width,Y1=Math.min(1,b.y1+m)*bm.height,o=document.createElement('canvas');o.width=Math.round(X1-X0);o.height=Math.round(Y1-Y0);o.getContext('2d').drawImage(bm,X0,Y0,X1-X0,Y1-Y0,0,0,o.width,o.height);return o}catch(e){return bm}}
 function rot(bm,deg){const c=document.createElement('canvas'),q=deg%180!==0;c.width=q?bm.height:bm.width;c.height=q?bm.width:bm.height;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);return c}
 function cropZ(bm,x0,x1,y0,y1,W){const sw=bm.width*(x1-x0),sh=bm.height*(y1-y0),c=document.createElement('canvas');c.width=W;c.height=Math.round(W*sh/sw);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.5)';x.imageSmoothingQuality='high';x.drawImage(bm,bm.width*x0,bm.height*y0,sw,sh,0,0,c.width,c.height);return c}
 function crop2(bm,W){const k=Math.min(2,W/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c}
@@ -209,17 +218,17 @@ function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i
 let SCANRES=false,SCANN=new Set();
 async function scanCard(file,next){if(!next)SCANN=new Set();
  const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
- try{let bm=await loadPhoto(file);const w=await ocr();scanMsg('Lecture de la carte…');
+ try{let bm=cardCrop(await loadPhoto(file));const w=await ocr();scanMsg('Lecture de la carte…');
   // sens de la photo : on garde celui où la lecture est la plus sûre (mots lus avec une bonne confiance)
   const readFull=async r=>{await w.setParameters({tessedit_pageseg_mode:'11'});try{const d=(await w.recognize(crop2(r,2400))).data;return{t:d.text,good:(d.words||[]).filter(x=>x.confidence>75&&/[A-Za-zÀ-ÿ]{3,}/.test(x.text)).length}}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}};
   const order=bm.width>bm.height*1.05?[90,270,0,180]:[0,90,270,180];let ori=null;
   for(const deg of order){if(ori&&ori.good>=8)break;if(deg!==order[0])scanMsg('Lecture de la carte… (photo tournée)');const r=deg?rot(bm,deg):bm,f=await readFull(r);if(!ori||f.good>ori.good)ori={...f,r}}
   bm=ori.r;
-  await w.setParameters({tessedit_pageseg_mode:'11'});let zone='';try{zone=(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+  await w.setParameters({tessedit_pageseg_mode:'11'});let zone='';try{zone=(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,.5,1,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
   const bot2=(await w.recognize(crop(bm,.82,1))).data.text,top2=(await w.recognize(crop(bm,0,.16))).data.text,full2=ori.t+'\n'+zone;
   scanMsg('Recherche de la carte…');
   const txt=bot2+'\n'+full2,all=txt+'\n'+top2,nall=' '+norm(all)+' ';
-  const m=/\b(OP|ST|EB|PRB)\s?-?(\d{2})\s?-\s?(\d{3})\b/i.exec(all);
+  const m0=/\b([O0]P|[S5][T7]|E[B8]|PR[B8])\s?-?(\d{2})\s?[-–—_.]\s?([0-9OoIl]{3})\b/i.exec(all),m=m0&&[m0[0],m0[1].toUpperCase().replace('0P','OP').replace(/^5/,'S').replace('S7','ST').replace('E8','EB').replace('PR8','PRB'),m0[2],m0[3].replace(/[Oo]/g,'0').replace(/[Il]/g,'1')];
   const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
   const nums=new Set((all.match(/\b\d{1,3}\b/g)||[]).map(Number));
   const codes=[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))];
@@ -240,6 +249,9 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   // Pokémon : code d'extension imprimé (ex. MEP) + nom et/ou numéro
   for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
    for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nh=nameHit(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nh||nm&&n)add(c,(nh?5:0)+(nm?3:0))}}catch(e){}}
+  // One Piece sans code lisible : on cherche par le nom (et le numéro s'il est lu)
+  if(!m&&/ (bandai|personnage|evenement|equipage|leader|lieu) /.test(nall)){const L=await xIndex('onepiece').catch(()=>[]);
+   for(const c of L){if(!nameHit(c))continue;const nn=+String(c.lid||'').replace(/^.*-/,'');add(c,4+(nums.has(nn)?3:0)+(norm(c.name).length>=8?1:0))}}
   // toujours rien : le nom seul, dans tous les jeux
   if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
    for(const L of hits)for(const x of (L||[]).slice(0,60)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
