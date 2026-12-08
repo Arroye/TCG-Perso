@@ -478,3 +478,8 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wg .wb{gap:clamp(8px,6cqw,14px)}
 .wgrid.fill .wg .wth{width:min(30cqw,calc(62cqh * .716),110px)}
 .wgrid.fill .wg .wb>span{gap:clamp(1px,3cqh,6px)}
+/* vignette calée sur la place sous le titre (iPhone : elle débordait sur le titre) */
+.wg .wb{overflow:hidden}
+.wgrid.fill .wg .wb{container-type:size}
+.wgrid.fill .wg .wth{height:min(100cqh,150px);width:auto;max-width:42cqw;min-width:0;aspect-ratio:63/88}
+.wgrid.fill .wg .wth img{object-fit:cover}
