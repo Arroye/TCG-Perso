@@ -696,6 +696,16 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'don-probe') {
+  const P = await getJSON(CMS + 'productList/products_singles_18.json'), G = await getJSON(CMS + 'priceGuide/price_guide_18.json');
+  const pz = {}; for (const x of G.priceGuides || []) pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg);
+  const D = (P.products || []).filter(x => /don!!/i.test(x.name));
+  report.push(`Cardmarket : ${D.length} produits DON!!, catégories ${[...new Set(D.map(x => x.categoryName))].join(' / ')}`);
+  for (const x of D.slice(-30)) report.push(`  ${x.idProduct} exp${x.idExpansion} cat${x.idCategory} ${x.name} → ${pz[x.idProduct] ?? '-'} €`);
+  if (PW_KEY) for (const q of ['DON!!', 'DON card']) try { const j = await getJSON(`${PW}/search?q=${encodeURIComponent(q)}&limit=10`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
+    const L = listOf(j); report.push(`PokéWallet « ${q} » : ${L.length} résultats, clés ${Object.keys(L[0] || {}).join(',')}`);
+    for (const c of L.slice(0, 10)) report.push('  ' + JSON.stringify(c).slice(0, 300)); } catch (e) { report.push('PokéWallet : ' + e.message); }
+}
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
     const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} « ${s.ext} » (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
