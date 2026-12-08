@@ -22,7 +22,9 @@ document.addEventListener('click',ev=>{
  if(el.dataset.wk){WK=el.dataset.wk;render();return}
  if(el.dataset.go){closeSheet();go(el.dataset.go);return}
  if(el.dataset.open!=null){const ctx=el.dataset.ctx;if(LPopen){LPopen=false;return}if(QUICK&&!BGPICK&&ctx==='v'&&VIEW[+el.dataset.open]){quickAdd(VIEW[+el.dataset.open]);return}openCard(ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP,+el.dataset.open);return}
- if(el.dataset.f){const f=el.dataset.f;F[f]=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));PAGE['set-'+CUR.id]=0;drawSet();return}
+ if(el.dataset.f){const f=el.dataset.f;// « Possédées et souhaits » se décoche d'un second appui (retour à « Toutes »)
+  F[f]=f==='show'&&el.dataset.v==='ownw'&&F.show==='ownw'?'all':el.dataset.v;
+  document.querySelectorAll(`[data-f="${f}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===F[f]));PAGE['set-'+CUR.id]=0;drawSet();return}
  if(el.dataset.q){bump(el.dataset.q,+el.dataset.d);return}
  const a=el.dataset.act,id=el.dataset.id;
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
