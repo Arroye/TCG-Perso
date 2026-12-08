@@ -610,7 +610,7 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .mytcg button{padding:9px 10px;gap:8px}.mytcg b{white-space:normal;line-height:1.15;font-size:13.5px;overflow:visible}
 /* Noël (classe posée seulement du 1er au 29 décembre) : bonnet sur le G, guirlande discrète sur le menu du bas */
 .xmas .xg{position:relative;display:inline-block}
-.xmas .xg::before{content:'';position:absolute;left:52%;top:-.52em;width:.95em;height:.78em;transform:translateX(-50%) rotate(14deg);pointer-events:none;
+.xmas .xg::before{content:'';position:absolute;left:50%;top:-.22em;width:1.12em;height:.9em;z-index:1;transform:translateX(-46%) rotate(-10deg);pointer-events:none;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cpath d='M5 24 C8 10 18 2 30 4 C34 5 36 9 35 14 L31 12 C28 18 26 22 26 24 Z' fill='%23d62828'/%3E%3Cpath d='M30 4 C33 5 35 8 35 13' stroke='%23b51e1e' stroke-width='1.5' fill='none'/%3E%3Crect x='2' y='22' width='27' height='8' rx='4' fill='%23fff' stroke='%23e6e6e6'/%3E%3Ccircle cx='35' cy='15' r='4' fill='%23fff' stroke='%23e6e6e6'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
 .xmas .gdock::before{content:'';position:absolute;left:0;right:0;top:-5px;height:10px;pointer-events:none;
  background:radial-gradient(circle at 12px 6px,#ff5c5c 0 2.6px,transparent 3.2px) 0 0/72px 10px repeat-x,radial-gradient(circle at 36px 6px,#ffd166 0 2.6px,transparent 3.2px) 0 0/72px 10px repeat-x,radial-gradient(circle at 60px 6px,#22e0a8 0 2.6px,transparent 3.2px) 0 0/72px 10px repeat-x;
