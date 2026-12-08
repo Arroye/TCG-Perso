@@ -48,12 +48,15 @@ function wCell(key,cls,k){const d=wData(key,k);if(d.id&&!HS.some(x=>x.id===d.id)
  const act=d.id?`data-hs="${esc(d.id)}"`:`data-go="${esc(d.go)}"`,thumb=cls==='wg'?`<span class="wth">${d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:''}</span>`:(d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:'');
  const val=`${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(cls==='hs'&&d.subS||d.sub)}</small>`:''}`;
  // tableau de bord : titre en en-tête, contenu en dessous
- if(cls==='wg')return `<button class="wg${d.spark?' wsp':''}" ${act}><span class="wt">${esc(WID[key].n)}</span><span class="wb">${d.id?thumb:''}<span>${val}</span></span></button>`;
+ if(cls==='wg')return `<button class="wg${d.spark?' wsp':''}${d.id?' wcard':''}" ${act}><span class="wt">${esc(WID[key].n)}</span><span class="wb">${d.id?thumb:''}<span>${val}</span></span></button>`;
  return `<button class="${cls}${d.spark?' wsp':''}" ${act}>${d.id?thumb:''}<span><small>${esc(cls==='hs'?WID[key].s:WID[key].n)}</small>${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(cls==='hs'&&d.subS||d.sub)}</small>`:''}</span></button>`}
 function homeStrip(){if(!owned().length)return '';HS=[];return `<div class="hstrip">${wPref('home').map(x=>wCell(x,'hs')).join('')}</div>`}
 // sans la courbe, les widgets remplissent l'écran (cases et contenu à l'échelle, 190 px de haut au plus par rangée)
+// sans la courbe, les widgets remplissent l'écran : ceux qui montrent une carte prennent deux rangées (carte entière),
+// les autres une seule ; les petits viennent combler les trous
 function dashWidgets(k){const L=wPref('dash');if(!L.length)return '';HS=[];const fill=!dOn('dchart');
- return `<div class="wgrid${fill?' fill':''}"${fill?` style="max-height:${Math.ceil(L.length/2)*198}px"`:''}>${L.map(x=>wCell(x,'wg',k)).join('')}</div>`}
+ const units=L.reduce((n,x)=>n+(wData(x,k).id?2:1),0),rows=Math.ceil(units/2);
+ return `<div class="wgrid${fill?' fill':''}"${fill?` style="max-height:${rows*118}px;grid-template-rows:repeat(${rows},minmax(0,1fr))"`:''}>${L.map(x=>wCell(x,'wg',k)).join('')}</div>`}
 
 /* choix des widgets */
 function wSheet(){const H=wPref('home'),D=wPref('dash');

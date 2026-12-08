@@ -483,3 +483,19 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wg .wb{container-type:size}
 .wgrid.fill .wg .wth{height:min(100cqh,150px);width:auto;max-width:42cqw;min-width:0;aspect-ratio:63/88}
 .wgrid.fill .wg .wth img{object-fit:cover}
+
+/* tableau de bord sans courbe : carte entière dans les widgets « carte » (2 rangées), petits widgets sur 1 rangée */
+.wg .wth img{object-fit:contain}
+.wgrid.fill{grid-auto-flow:row dense;grid-auto-rows:minmax(0,1fr)}
+.wgrid.fill .wg{container-type:normal;height:100%;min-height:0;padding:10px 12px;gap:6px;justify-content:center}
+.wgrid.fill .wg .wt{font-size:11.5px}
+.wgrid.fill .wg .wb{container-type:normal;gap:10px}
+.wgrid.fill .wg b{font-size:15px;display:block;white-space:nowrap;-webkit-line-clamp:unset}
+.wgrid.fill .wg small{font-size:11.5px}.wgrid.fill .wg .wv{font-size:13px;white-space:nowrap}
+.wgrid.fill .wg svg{height:30px}
+.wgrid.fill .wcard{grid-row:span 2;justify-content:flex-start}
+.wgrid.fill .wcard .wb{flex-direction:column;align-items:stretch;gap:6px;container-type:size;flex:1 1 0;min-height:0}
+.wgrid.fill .wcard .wth{height:calc(100cqh - 42px);width:auto;max-width:100%;aspect-ratio:63/88;align-self:center;background:none;border-radius:6px;flex:none}
+.wgrid.fill .wcard .wb>span{flex:none;text-align:center;justify-items:center;width:100%;gap:0}
+.wgrid.fill .wcard b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wgrid.fill .wcard .wv{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
