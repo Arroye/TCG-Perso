@@ -106,14 +106,20 @@ function vHome(){cutOldLogos();
 }
 // images trouvées après coup : recopiées sur les cartes possédées ou souhaitées qui n'en avaient pas
 function imgsToOwned(cards){if(FRIEND)return;let n=0;for(const c of cards||[]){const e=S.cards[c.id];if(e&&c.img&&!e.img){e.img=c.img;n++}}if(n)save(true)}
-/* fond des tuiles de l'accueil : une carte choisie dans la collection, derrière le logo */
-function tileBg(k){const id=S.ui?.bg?.[k];if(!id)return '';const e=S.cards[id];return cImg(id,e?.img,'high')||''}
-function bgSheet(k){const L=owned().filter(([id,e])=>tcgOf(id,e)===k).sort((a,b)=>val(b[1])-val(a[1])).slice(0,400),cur=S.ui?.bg?.[k];
- sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Choisis une carte de ta collection : elle s’affichera derrière le logo, en transparence.</p>
-  <button class="btn alt" data-bg="${k}|">${cur?'Retirer le fond':'✓ Aucun fond'}</button>
-  ${L.length?`<div class="bgpick">${L.map(([id,e])=>{const im=cImg(id,e.img,'low');return `<button data-bg="${k}|${esc(id)}" aria-pressed="${id===cur}" aria-label="${esc(e.name||'')}">${im?`<img alt="" loading="lazy" src="${esc(im)}" onerror="altImg(this)||this.remove()">`:`<span>${esc(e.name||'')}</span>`}</button>`}).join('')}</div>`:'<p class="empty">Aucune carte de ce jeu dans ta collection pour le moment.</p>'}
-  <div class="row"><button class="btn" data-act="sclose">Fermer</button></div>`)}
-function setBg(k,id){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id||null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
+/* fond des tuiles de l'accueil : une carte choisie dans les classeurs, derrière le logo */
+let BGPICK=null;
+const bgOf=k=>{const v=S.ui?.bg?.[k];return !v?null:typeof v==='string'?{id:v}:v};
+function tileBg(k){const v=bgOf(k);if(!v?.id)return '';const e=S.cards[v.id];return cImg(v.id,e?.img||v.img,'high')||''}
+function bgSheet(k){const v=bgOf(k);
+ sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Ouvre tes classeurs et touche la carte à afficher derrière le logo, en transparence.</p>
+  ${v?`<p class="note" style="margin:0">Actuellement : <b>${esc(v.name||S.cards[v.id]?.name||'carte choisie')}</b></p>`:''}
+  <button class="btn" data-act="bgbrowse" data-k="${k}">Choisir dans mes classeurs</button>
+  ${v?`<button class="btn alt" data-bg="${k}|">Retirer le fond</button>`:''}
+  <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
+function bgBrowse(k){BGPICK=k;closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
+function bgCancel(){BGPICK=null;friendBar();go('reglages')}
+function pickBg(c){const k=BGPICK;BGPICK=null;if(!c)return;const e=S.cards[c.id];setBg(k,c.id,cImg(c.id,e?.img||c.img,'high'),e?.name||c.name);friendBar();go('accueil')}
+function setBg(k,id,img,name){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||''}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -410,7 +416,7 @@ function gyroInit(){if(GYRO||!tiltOn())return;GYRO=true;
 function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
  document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
  document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
-function openCard(list,i){tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
+function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i};$('#modal').hidden=false;drawModal()}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}

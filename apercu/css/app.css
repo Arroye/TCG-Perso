@@ -511,3 +511,6 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .bgpick button{aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--soft);border:2px solid transparent;padding:0;display:grid;place-items:center}
 .bgpick button[aria-pressed=true]{border-color:var(--green)}
 .bgpick img{width:100%;height:100%;object-fit:cover;display:block}.bgpick span{font-size:11px;padding:4px;text-align:center;color:var(--muted)}
+/* zoom léger : seulement l'illustration, sans les bords de la carte */
+.tcg .tbg{transform:scale(1.28);transform-origin:50% 30%}
+.home .tcg{overflow:hidden}
