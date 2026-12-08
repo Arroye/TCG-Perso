@@ -595,3 +595,14 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .shero{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px 0;text-align:center}
 .scanbig{display:grid;justify-items:center;gap:8px;width:min(300px,82vw);padding:30px 20px;border-radius:22px;background:linear-gradient(135deg,#0b0f0f,#0f6b54);color:#fff;cursor:pointer;box-shadow:0 10px 30px rgba(15,107,84,.35);transition:transform .15s}
 .scanbig:active{transform:scale(.97)}.scanbig svg{width:56px;height:56px;color:#22e0a8}.scanbig b{font-size:20px}.scanbig small{opacity:.8;font-size:13px;font-weight:600}
+/* Mes TCG : choix des tuiles de l'accueil */
+.mytcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mytcg button{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:left;font-size:14px;color:var(--hd);transition:border-color .15s,opacity .15s}
+.mytcg .ic{width:34px;height:34px;display:grid;place-items:center;flex:none}.mytcg .ic svg,.mytcg .ic img{width:30px;height:30px;object-fit:contain}
+.mytcg b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mytcg i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.mytcg [aria-pressed=true]{border-color:#0f8a6a}.mytcg [aria-pressed=true] i{background:#0f8a6a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat;border-color:#0f8a6a}
+.mytcg [aria-pressed=false]{opacity:.55}
+/* accueil : 1 jeu = une grande tuile, nombre impair = la dernière tuile sur toute la largeur */
+.home .tcgs.n1{grid-template-columns:1fr}
+.home .tcgs.n3 .tcg:last-child,.home .tcgs.n5 .tcg:last-child{grid-column:1/-1}

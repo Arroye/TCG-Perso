@@ -10,6 +10,10 @@ const WID={
  packs:{s:'Boosters',n:'Mes boosters',d:'Boosters en stock et leur valeur'}};
 // blocs du tableau de bord : valeurs (cartes / boosters) et courbe, affichables ou non ; sans la courbe, 8 widgets au lieu de 4
 const dOn=k=>S.ui?.[k]!==false,wMax=z=>z==='home'?3:dOn('dchart')?4:8;
+// « Mes TCG » : jeux affichés en tuiles sur l'accueil (tous par défaut)
+const myTcgs=()=>{const v=S.ui?.tcgs;const L=Array.isArray(v)?v.filter(k=>TCG[k]):[];return L.length?L:Object.keys(TCG)};
+function tcgToggle(k){const L=myTcgs(),i=L.indexOf(k);if(i>=0){if(L.length===1){toast('Garde au moins un jeu sur l’accueil.');return}L.splice(i,1)}else L.push(k);
+ S.ui=Object.assign({},S.ui,{tcgs:Object.keys(TCG).filter(x=>L.includes(x)),u:Date.now()});save();render()}
 const WMAX={home:3,dash:4},WDEF={home:['top','last','trend'],dash:['up','down','top','dbl']};
 const wPref=k=>{const v=S.ui?.[k];return Array.isArray(v)?v.filter(x=>WID[x]).slice(0,wMax(k)):WDEF[k].slice()};
 

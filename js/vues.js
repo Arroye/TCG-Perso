@@ -96,7 +96,7 @@ function vHome(){cutOldLogos();
  app.innerHTML=`<div class="view home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
-  <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
+  <div class="tcgs n${FRIEND?Object.keys(TCG).length:myTcgs().length}">${(FRIEND?Object.keys(TCG):myTcgs()).map(tile).join('')}</div>
   ${hits&&!FRIEND?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
   ${FRIEND?(()=>{const wc=Object.values(S.cards).filter(e=>e?.w).length,wb=(S.wpacks||[]).filter(p=>!p.del).length;return `<button class="rel fw" data-go="souhaits"><span class="l"><span class="lab">${I.heart}Souhaits de ${esc(FRIEND.pseudo)}</span><span>Voir ›</span></span><span class="rch"><span class="note">${wc||wb?`${wc} carte${wc>1?'s':''}${wb?` · ${wb} booster${wb>1?'s':''}`:''}`:'Aucun souhait pour le moment.'}</span></span></button>`})():`<button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>`}
