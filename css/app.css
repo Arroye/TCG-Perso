@@ -503,11 +503,3 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wcard .wth img,.wgrid.fill .wg .wth img{object-fit:contain}
 .wgrid.fill .wg.wcard .wb{container-type:size;flex:1 1 0;min-height:0;overflow:hidden}
 .wgrid.fill .wg.wcard .wth{height:calc(100cqh - 42px);width:auto;max-width:100%;min-width:0;aspect-ratio:63/88;align-self:center;flex:none}
-
-/* fond des tuiles de l'accueil : carte choisie, en transparence derrière le logo */
-.tcg{position:relative;isolation:isolate}
-.tcg .tbg{position:absolute;inset:0;z-index:-1;border-radius:inherit;background-size:cover;background-position:center 28%;opacity:.3;pointer-events:none}
-.bgpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
-.bgpick button{aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--soft);border:2px solid transparent;padding:0;display:grid;place-items:center}
-.bgpick button[aria-pressed=true]{border-color:var(--green)}
-.bgpick img{width:100%;height:100%;object-fit:cover;display:block}.bgpick span{font-size:11px;padding:4px;text-align:center;color:var(--muted)}

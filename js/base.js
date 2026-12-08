@@ -141,8 +141,7 @@ const EMB={
 };
 // images de l'accueil : celles choisies par Adrien sont l'image de base pour tout le monde (img/logos/), chacun peut la remplacer dans Réglages
 const DEFLOGO={pokemon:'img/logos/pokemon.webp?v=2',onepiece:'img/logos/onepiece.webp?v=2',naruto:'img/logos/naruto.webp?v=2',riftbound:'img/logos/riftbound.webp?v=2'};
-// icônes des jeux : fixes, les mêmes pour tout le monde
-const logoSrc=k=>DEFLOGO[k]||'';
+const logoSrc=k=>S.logos[k]?.d||DEFLOGO[k]||'';
 const tcgIc=k=>logoSrc(k)?`<img class="tic" alt="" src="${esc(logoSrc(k))}">`:(EMB[k]||'');
 const hasLogo=k=>!!logoSrc(k);
 /* ---------- état (synchronisé) ---------- */
