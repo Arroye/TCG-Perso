@@ -529,3 +529,4 @@ body.bgpick .pk.miss .slot img{filter:none;opacity:1}
 .tcg .tbgw.fa .tbg{--w:max(100cqw,calc(100cqh / .42 * .716));top:calc(50cqh - var(--w) / .716 * .56)}
 /* One Piece, Naruto, Riftbound : illustration dans le haut de la carte, texte en bas */
 .tcg .tbgw.ot .tbg{--w:max(100cqw,calc(100cqh / .5 * .716));top:calc(50cqh - var(--w) / .716 * .36)}
+.tcg .tbgw.fa .tbg{--w:max(calc(100cqw / .9),calc(100cqh / .34 * .716));left:calc(50cqw - var(--w) * .5);top:calc(50cqh - var(--w) / .716 * .33)}
