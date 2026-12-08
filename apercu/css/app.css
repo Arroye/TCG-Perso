@@ -516,7 +516,7 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .home .tcg{overflow:hidden}
 .tcg .tbg{transform:scale(1.42);transform-origin:50% 26%;background-position:center 26%}
 /* choix du fond : toutes les cartes en couleur */
-body.bgpick .pk.miss .slot img{filter:none;opacity:1}
+body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 /* cadrage sur l'illustration seule : zone d'environ 8–92 % en largeur et 11–48 % en hauteur de la carte,
    agrandie pour remplir la tuile (centrée) */
 .tcg .tbg{--w:max(calc(100cqw / .84),calc(100cqh / .37 * .716));inset:auto;transform:none;width:var(--w);height:calc(var(--w) / .716);
