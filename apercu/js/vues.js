@@ -111,7 +111,7 @@ let BGPICK=null;
 const bgOf=k=>{const v=S.ui?.bg?.[k];return !v?null:typeof v==='string'?{id:v}:v};
 function tileBg(k){const v=bgOf(k);if(!v?.id)return '';const e=S.cards[v.id];return cImg(v.id,e?.img||v.img,'high')||''}
 function bgSheet(k){const v=bgOf(k);
- sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Ouvre tes classeurs et touche la carte à afficher derrière le logo, en transparence.</p>
+ sheet(`<h2>Fond de la tuile ${esc(TCG[k].n)}</h2><p class="note" style="margin:0">Ouvre les classeurs et touche n’importe quelle carte, possédée ou non : elle s’affichera derrière le logo, en transparence, sans être ajoutée à ta collection.</p>
   ${v?`<p class="note" style="margin:0">Actuellement : <b>${esc(v.name||S.cards[v.id]?.name||'carte choisie')}</b></p>`:''}
   <button class="btn" data-act="bgbrowse" data-k="${k}">Choisir dans mes classeurs</button>
   ${v?`<button class="btn alt" data-bg="${k}|">Retirer le fond</button>`:''}
