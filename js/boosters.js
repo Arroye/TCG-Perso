@@ -114,9 +114,10 @@ async function vXSets(k){
  if(!d?.sets?.length){vSoon(k);return}
  const own=ownedBySet(),vals=valBySet();
  app.innerHTML=`<div class="view"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
- pager($('#pv'),'xs-'+k,xSorted(k),x=>{const o=own[x.id]||0,t=x.total||0;
+ const FS=FRIEND?friendSets():null,XL=xSorted(k).filter(x=>!FS||FS.has(x.id));
+ pager($('#pv'),'xs-'+k,XL,x=>{const o=own[x.id]||0,t=x.total||0;
   const ar=XART[k+':'+x.id];
-  return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`})},bandOpt());
+  return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`})},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte dans ce jeu.'}:{}));
 }
 async function vXSet(k,id){
  if(!CUR||CUR.id!==id){F=FDEF()}if(BGPICK)PAGE['set-'+id]=1e9;

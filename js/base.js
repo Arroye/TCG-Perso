@@ -277,5 +277,7 @@ const PKLOGO={"DLR":"dlr","30C":"30c","PBL":"pbl","SVP":"svp","SVE":"energies","
 const extLogo=ids=>{for(const id of ids){const l=setInfo(id)?.logo||enOf(id)?.logo;if(l)return l}for(const id of ids){const l=ptLogo(id);if(l)return l}return ''};
 function valBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+val(e);return m}
 const vtag=v=>v>0?` · <em class="sv">${eur(v)}</em>`:'';
+// chez un ami : seulement les extensions où il a des cartes (possédées ou souhaitées)
+function friendSets(){const m=new Set();for(const e of Object.values(S.cards))if(e&&(qty(e)||e.w)&&e.set)m.add(e.set);return m}
 function ownedBySet(){const m={};for(const[,e]of owned())m[e.set]=(m[e.set]||0)+1;return m}
 

@@ -569,3 +569,4 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 /* ouverture d'un booster : cartes nouvelles signalées */
 .pk .nw{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:2;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#0b0f0f,#0f8a6a);color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap}
 #ov .pk.miss .slot img{opacity:.6}
+.rel.fw .lab{display:inline-flex;align-items:center;gap:6px}.rel.fw .lab svg{width:14px;height:14px;color:var(--red)}

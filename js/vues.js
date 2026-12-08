@@ -98,8 +98,8 @@ function vHome(){cutOldLogos();
   ${FRIEND?'':homeStrip()}
   <div class="tcgs">${Object.keys(TCG).map(tile).join('')}</div>
   ${hits&&!FRIEND?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
-  <button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
-   <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>
+  ${FRIEND?(()=>{const wc=Object.values(S.cards).filter(e=>e?.w).length,wb=(S.wpacks||[]).filter(p=>!p.del).length;return `<button class="rel fw" data-go="souhaits"><span class="l"><span class="lab">${I.heart}Souhaits de ${esc(FRIEND.pseudo)}</span><span>Voir ›</span></span><span class="rch"><span class="note">${wc||wb?`${wc} carte${wc>1?'s':''}${wb?` · ${wb} booster${wb>1?'s':''}`:''}`:'Aucun souhait pour le moment.'}</span></span></button>`})():`<button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
+   <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>`}
   ${FRIEND?'':`<button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>`}
 
  </div>`;
@@ -146,10 +146,11 @@ async function vSeries(){
  const own=ownedBySet(),vals=valBySet();
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
  const arts=[];
- pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
+ const FS=FRIEND?friendSets():null;
+ pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]).filter(([g])=>!FS||g[2].some(e=>e[2].some(id=>FS.has(id)))),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
   const sl=SERIES.list.find(r=>r.id===g[1]);
-  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`})},bandOpt());
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`})},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte Pokémon.'}:{}));
  loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
@@ -172,7 +173,8 @@ async function vSerie(id){
  const g=PCD[gi];if(!g){go('pokemon');return}
  title(g[0]);const own=ownedBySet(),vals=valBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
- pager($('#pv'),'serie-'+gi,g[2],([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
+ const FS=FRIEND?friendSets():null;
+ pager($('#pv'),'serie-'+gi,g[2].filter(e=>!FS||e[2].some(id=>FS.has(id))),([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:PKLOGO[code]?'img/ext/pk-'+PKLOGO[code]:extLogo(ids),pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} · ${pct(o,tot)} %${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`:'Pas encore de liste de cartes'})},bandOpt());
 }
 
@@ -727,22 +729,22 @@ function relForm(){
 /* ---------- souhaits : cartes et boosters, par TCG ---------- */
 let WL=[],TOP=[],WT='',WK='c';
 function vWish(){
- title('Souhaits');
+ title(FRIEND?'Souhaits de '+FRIEND.pseudo:'Souhaits');
  const cards=Object.entries(S.cards).filter(([,e])=>e.w).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img,e,tcg:tcgOf(id,e)}));
  const packs=S.wpacks.filter(p=>!p.del),has=k=>cards.some(c=>c.tcg===k)||packs.some(p=>p.tcg===k);
  if(!WT)WT=Object.keys(TCG).find(has)||'pokemon';
  const C=cards.filter(c=>c.tcg===WT).sort((a,b)=>(b.e.pn||0)-(a.e.pn||0)),P=packs.filter(p=>p.tcg===WT);
  const tc=C.reduce((s,c)=>s+(c.e.pn||0),0),tp=P.reduce((s,p)=>s+(p.cur||0),0);
- tools(WK==='c'?`<button class="ib" data-act="refreshwish" aria-label="Actualiser les prix">${I.rev}</button>`:`<button class="ib" data-act="addwp" aria-label="Ajouter un booster souhaité">${I.plus}</button>`);
+ tools(FRIEND?'':WK==='c'?`<button class="ib" data-act="refreshwish" aria-label="Actualiser les prix">${I.rev}</button>`:`<button class="ib" data-act="addwp" aria-label="Ajouter un booster souhaité">${I.plus}</button>`);
  WL=C;
  app.innerHTML=`<div class="view" style="gap:10px">
   <div class="seg tc">${Object.keys(TCG).map(k=>`<button data-wt="${k}" aria-pressed="${k===WT}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <div class="seg"><button data-wk="c" aria-pressed="${WK==='c'}">Cartes · ${C.length}${C.length?' · '+eur(tc):''}</button><button data-wk="b" aria-pressed="${WK==='b'}">Boosters · ${P.length}${P.length?' · '+eur(tp):''}</button></div>
   <div class="grow" id="pv"></div></div>`;
  if(WK==='c')pager($('#pv'),'souhaits-'+WT,C,(c,i)=>pocket(c,i,'w').replace('pk miss','pk').replace(/<span class="ln">.*?<\/span><\/button>$/,`<span class="ln"><span>${esc(c.lid||'')}</span><span style="color:var(--hd)">${eur(c.e.pn)}</span></span></button>`).replace('<span class="slot">',`<span class="slot">${alertHit(c.e)?`<span class="alr">${I.bell}Prix atteint</span>`:c.e.tg!=null?`<span class="alr off">${I.bell}${eur(c.e.tg)}</span>`:''}`),
-  {mode:'card',ratio:88/63,extra:18,gap:8,empty:WT==='naruto'?'Ouvre une carte de ton classeur Naruto et touche le cœur.':'Ouvre une carte et touche le cœur pour l’ajouter ici.'});
+  {mode:'card',ratio:88/63,extra:18,gap:8,empty:FRIEND?'Aucune carte souhaitée dans ce jeu.':WT==='naruto'?'Ouvre une carte de ton classeur Naruto et touche le cœur.':'Ouvre une carte et touche le cœur pour l’ajouter ici.'});
  else pager($('#pv'),'wpacks-'+WT,P,p=>`<button class="rw" data-act="wp" data-id="${esc(p.id)}"><span class="pk2">${packArt(p)}</span><span class="tx"><b>${esc(p.ext)}</b><small>${esc(TCG[p.tcg]?.n||'')}</small></span><span class="pr"><span>${p.tg!=null?(wpHit(p)?'<span style="color:var(--orange)">Prix atteint</span>':'Cible '+eur(p.tg)):'Prix actuel'}</span><b>${p.cur!=null?eur(p.cur):'—'}</b></span></button>`.replace('class="rw"',wpHit(p)?'class="rw hit"':'class="rw"'),
-  {mode:'row',minW:340,rowH:62,gap:8,empty:'Touche + pour ajouter un booster que tu veux.'});
+  {mode:'row',minW:340,rowH:62,gap:8,empty:FRIEND?'Aucun booster souhaité dans ce jeu.':'Touche + pour ajouter un booster que tu veux.'});
 }
 /* ---------- mes doubles : exemplaires en trop, pour échanger ou revendre ---------- */
 let DBT='';const extraVal=e=>{const q=qty(e);return q>1?val(e)*(q-1)/q:0};
