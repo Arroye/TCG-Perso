@@ -322,7 +322,8 @@ async function opDon() {
   if (PW_KEY) {
     // listes : les extensions jamais lues d'abord, puis les plus anciennes
     for (const code of Object.keys(map).sort((a, b) => (D.sets[a]?.at || 0) - (D.sets[b]?.at || 0))) {
-      if ((D.sets[code]?.at || 0) > old || PW_LEFT < 40) continue;
+      const stale = (D.sets[code]?.at || 0) <= old || Object.values(D.cards).some(c => c.set === map[code] && c.sub === undefined);
+      if (!stale || PW_LEFT < 40) continue;
       const got = []; let page = 1, total = 0, ok = true;
       do {
         try { const j = await getJSON(`${PW}/sets/${encodeURIComponent(code)}?page=${page}&limit=100`, H); PW_LEFT--; total = j.total || 0; got.push(...listOf(j)); }
@@ -332,7 +333,8 @@ async function opDon() {
       for (const c of got.filter(c => /don/i.test(c.card_type || c.rarity || ''))) {
         const id = 'onepiece:DON-' + String(c.id).slice(-10), o = D.cards[id] || {};
         const usd = c.tcgplayer?.prices?.market_price ?? c.tcgplayer?.prices?.mid_price ?? null;
-        D.cards[id] = { ...o, id, pw: c.id, set: map[code], name: donName(c.name), en: c.name, pn: usd != null ? Math.round(usd * rate * 100) / 100 : o.pn ?? null };
+        const sub = /foil/i.test(c.sub_type_name || '') ? 'brillante' : '';
+        D.cards[id] = { ...o, id, pw: c.id, set: map[code], sub, name: donName(c.name).replace(/\)$/, sub ? ', ' + sub + ')' : ')'), en: c.name, pn: usd != null ? Math.round(usd * rate * 100) / 100 : o.pn ?? null };
       }
       D.sets[code] = { at: Date.now(), n: got.length }; nS++;
     }
