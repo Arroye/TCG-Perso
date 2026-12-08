@@ -20,7 +20,9 @@ function wMoves(k){const today=ymd(),d0=ymd(new Date(Date.now()-30*864e5)),out=[
   if(!ref||ref[0]>=today||now==null)continue;const dv=now-ref[1];if(Math.abs(dv)<.01)continue;
   out.push({id,e,dv,pc:ref[1]?dv/ref[1]*100:0,days:Math.round((Date.now()-Date.parse(ref[0]))/864e5)})}
  return out}
-const wSigned=(v,pc)=>`${v>0?'+':'−'}${eur(Math.abs(v))}${pc?` (${v>0?'+':'−'}${Math.abs(Math.round(pc))}\u00a0%)`:''}`;
+// pourcentage : une décimale sous 10 %, rien sous 0,1 %
+const wPc=pc=>{const a=Math.abs(pc);return a<.05?'':(a<10?a.toFixed(1).replace('.',','):String(Math.round(a)))};
+const wSigned=(v,pc)=>{const p=pc?wPc(pc):'';return `${v>0?'+':'−'}${eur(Math.abs(v))}${p?` (${v>0?'+':'−'}${p}\u00a0%)`:''}`};
 function wSpark(H,W=64,Hh=22){if(H.length<2)return null;const ys=H.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),X=i=>i/(H.length-1)*W,Y=v=>Hh-2-(v-lo)/((hi-lo)||1)*(Hh-4);
  const up=ys[ys.length-1]>=ys[0],c=up?'#0f8a6a':'var(--red)',pc=ys[0]?Math.round((ys[ys.length-1]-ys[0])/ys[0]*100):0;
  return{svg:`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="${ys.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,c,pc}}
@@ -44,6 +46,9 @@ function wData(key,k){
 /* rendu : « hs » (accueil, compact) ou « wg » (tableau de bord) */
 function wCell(key,cls,k){const d=wData(key,k);if(d.id&&!HS.some(x=>x.id===d.id))HS.push({id:d.id,lid:d.e.lid,name:d.e.name,img:d.e.img});
  const act=d.id?`data-hs="${esc(d.id)}"`:`data-go="${esc(d.go)}"`,thumb=cls==='wg'?`<span class="wth">${d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:''}</span>`:(d.img?`<img alt="" loading="lazy" src="${esc(d.img)}" onerror="this.remove()">`:'');
+ const val=`${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(cls==='hs'&&d.subS||d.sub)}</small>`:''}`;
+ // tableau de bord : titre en en-tête, contenu en dessous
+ if(cls==='wg')return `<button class="wg${d.spark?' wsp':''}" ${act}><span class="wt">${esc(WID[key].n)}</span><span class="wb">${d.id?thumb:''}<span>${val}</span></span></button>`;
  return `<button class="${cls}${d.spark?' wsp':''}" ${act}>${d.id?thumb:''}<span><small>${esc(cls==='hs'?WID[key].s:WID[key].n)}</small>${d.spark||''}${d.title?`<b>${esc(d.title)}</b>`:''}${d.sub?`<small class="wv"${d.col?` style="color:${d.col}"`:''}>${esc(cls==='hs'&&d.subS||d.sub)}</small>`:''}</span></button>`}
 function homeStrip(){if(!owned().length)return '';HS=[];return `<div class="hstrip">${wPref('home').map(x=>wCell(x,'hs')).join('')}</div>`}
 // sans la courbe, les widgets remplissent l'écran (cases et contenu à l'échelle, 190 px de haut au plus par rangée)

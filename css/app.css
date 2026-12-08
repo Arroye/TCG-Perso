@@ -467,3 +467,14 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .wgrid.fill .wg svg{max-width:none;width:100%;height:clamp(24px,34cqh,70px)}
 .wgrid.fill .wg>span{gap:clamp(1px,3cqh,6px);width:100%}
 .wgrid.fill .wg .wv{white-space:normal}
+
+/* widgets du tableau de bord : titre en en-tête */
+.wg{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+.wg .wt{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.wg .wb{display:flex;align-items:center;gap:8px;min-width:0;flex:1;min-height:0}
+.wg .wb>span{display:grid;min-width:0;line-height:1.2;gap:1px;flex:1}
+.wgrid.fill .wg{gap:clamp(6px,5cqh,12px)}
+.wgrid.fill .wg .wt{font-size:clamp(11px,8cqh,14px)}
+.wgrid.fill .wg .wb{gap:clamp(8px,6cqw,14px)}
+.wgrid.fill .wg .wth{width:min(30cqw,calc(62cqh * .716),110px)}
+.wgrid.fill .wg .wb>span{gap:clamp(1px,3cqh,6px)}
