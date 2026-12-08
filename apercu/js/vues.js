@@ -116,9 +116,9 @@ function bgSheet(k){const v=bgOf(k);
   <button class="btn" data-act="bgbrowse" data-k="${k}">Choisir dans mes classeurs</button>
   ${v?`<button class="btn alt" data-bg="${k}|">Retirer le fond</button>`:''}
   <div class="row"><button class="btn alt" data-act="sclose">Fermer</button></div>`)}
-function bgBrowse(k){BGPICK=k;closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
-function bgCancel(){BGPICK=null;friendBar();go('reglages')}
-function pickBg(c){const k=BGPICK;BGPICK=null;if(!c)return;const e=S.cards[c.id];setBg(k,c.id,e?.img||c.img||'',e?.name||c.name);friendBar();go('accueil')}
+function bgBrowse(k){BGPICK=k;document.body.classList.add('bgpick');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
+function bgCancel(){BGPICK=null;document.body.classList.remove('bgpick');friendBar();go('reglages')}
+function pickBg(c){const k=BGPICK;BGPICK=null;document.body.classList.remove('bgpick');if(!c)return;const e=S.cards[c.id];setBg(k,c.id,e?.img||c.img||'',e?.name||c.name);friendBar();go('accueil')}
 function setBg(k,id,img,name){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||''}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */
 let HS=[];

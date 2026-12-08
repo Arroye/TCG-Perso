@@ -515,3 +515,5 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .tcg .tbg{transform:scale(1.28);transform-origin:50% 30%}
 .home .tcg{overflow:hidden}
 .tcg .tbg{transform:scale(1.42);transform-origin:50% 26%;background-position:center 26%}
+/* choix du fond : toutes les cartes en couleur */
+body.bgpick .pk.miss .slot img{filter:none;opacity:1}
