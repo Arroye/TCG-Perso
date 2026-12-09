@@ -635,3 +635,15 @@ body.pickbg .pk.miss .slot img{filter:none;opacity:1}
 .xmas .gdock .garl{left:18px;right:18px}
 :root[data-theme=dark] .gdock{box-shadow:0 10px 22px -6px rgba(0,0,0,.6),0 -2px 12px -2px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .gdock{box-shadow:0 10px 22px -6px rgba(0,0,0,.6),0 -2px 12px -2px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.18)}}
+/* fiche carte : tout tient sur un écran de téléphone */
+@media(max-width:720px){
+ .mimg{padding:10px 52px}.mimg .cw{width:min(100%,24dvh)}.mimg img{max-height:34dvh}
+ .mbody{gap:8px;padding-top:12px}.mbody h2{font-size:19px}.mbody .meta{font-size:12.5px}
+ .mbody .cr{padding:3px 0}
+ .mbody .prices>div{padding:5px 9px}.mbody .prices b{font-size:14.5px}
+ .mbody .chart{height:82px}
+ .macts{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+ .macts .btn{min-width:0;padding:9px 4px;font-size:13px;gap:4px;white-space:nowrap;justify-content:center}.macts .btn svg{width:16px;height:16px;flex:none}
+ .mbody .curf .sel,.mbody .curf .btn{padding-top:8px;padding-bottom:8px}
+ .mbody .pos{margin-top:-2px}
+}
