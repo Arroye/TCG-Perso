@@ -117,7 +117,8 @@ function merge(a,b){
   const w=Object.assign({},(y.u||0)>(x.u||0)?y:x),p=(y.pt||'')>(x.pt||'')?y:x;
   for(const k of['pn','ph','pr','pt','rar','cat','has'])if(p[k]!==undefined)w[k]=p[k];
   o.cards[id]=w}
- for(const id of Object.keys(o.cards)){const e=o.cards[id];if(!qty(e)&&!e.w)delete o.cards[id]}
+ // carte vidée (retirée des souhaits, quantité à 0) : gardée 90 jours avec sa date, pour que la suppression l'emporte sur les copies plus anciennes des autres appareils
+ for(const id of Object.keys(o.cards)){const e=o.cards[id];if(!qty(e)&&!e.w&&(e.u||0)<Date.now()-90*864e5)delete o.cards[id]}
  o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.ui=(b.ui?.u||0)>(a.ui?.u||0)?b.ui:a.ui;if(!o.ui)delete o.ui;o.releases=mergeList(a.releases,b.releases);
  for(const k of new Set([...Object.keys(a.logos||{}),...Object.keys(b.logos||{})])){const x=a.logos?.[k],y=b.logos?.[k];o.logos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}
  const mh=(p,q)=>{const m={};for(const[d,v]of[...(p||[]),...(q||[])])m[d]=v;return Object.entries(m).sort((x,y)=>x[0].localeCompare(y[0]))};

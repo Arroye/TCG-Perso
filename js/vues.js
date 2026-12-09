@@ -310,7 +310,7 @@ async function globalSearch(q,my,sx,sr,opt){
  const nq=norm(q);sx.hidden=true;sx.innerHTML='';SCANRES=false;
  if(q.length<2){SRES=[];sr.innerHTML=scanHero();return}
  /* tout de suite : ce que tu possèdes ou souhaites */
- const mine=Object.entries(S.cards).filter(([id,e])=>norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq)).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
+ const mine=Object.entries(S.cards).filter(([id,e])=>(qty(e)||e.w)&&(norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq))).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
  const show=L=>{SRES=L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400);PAGE.search=0;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)};
  if(mine.length)show(mine.slice());else sr.innerHTML='<p class="empty">Recherche dans les 4 jeux…</p>';
  const seen=new Set(mine.map(c=>c.id)),out=mine.slice();
@@ -364,7 +364,7 @@ function quickBar(){const b=$('#qbar');if(b)b.hidden=!QUICK}
 function quickAdd(c){
  const t=DET[c.id],e=entry(c),was=full(),k=t?.has&&!t.has.n?(t.has.h?'h':'r'):'n';
  e[k]=(e[k]||0)+1;e.u=Date.now();if(t)snap(t);save();if(PAGER)PAGER.draw();setHead();
- toast(`${c.name} : ${qty(e)}`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x[k]=Math.max(0,(x[k]||0)-1);x.u=Date.now();if(!qty(x)&&!x.w)delete S.cards[c.id];save();if(PAGER)PAGER.draw();setHead()});
+ toast(`${c.name} : ${qty(e)}`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x[k]=Math.max(0,(x[k]||0)-1);x.u=Date.now();save();if(PAGER)PAGER.draw();setHead()});
  if(!was&&full())setTimeout(completeFx,350);
 }
 function pocket(c,i,ctx){
@@ -542,7 +542,7 @@ function bump(k,d){
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
  e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);
  if(d>0&&M.scan&&!FRIEND){e.sc=e.sc||Date.now();SCANN.add(c.id)}
- if(!qty(e)&&!e.w)delete S.cards[c.id];
+
  save();drawModal();
  if(d>0&&!was&&full())setTimeout(completeFx,350);
  if(e[k]!==before&&!RM()){const o=$(`#mbox [data-q="${k}"][data-d="1"]`)?.previousElementSibling;if(o)o.classList.add('bnc')}
@@ -556,7 +556,7 @@ function completeFx(){
  document.body.appendChild(fx);let done=false;const end=()=>{if(done)return;done=true;fx.classList.add('out');setTimeout(()=>fx.remove(),250)};
  fx.addEventListener('click',end);setTimeout(end,3200);if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}
 }
-function toggleWish(){const c=M.list[M.i],t=DET[c.id],e=entry(c);e.w=!e.w;e.u=Date.now();if(t)snap(t);if(!qty(e)&&!e.w)delete S.cards[c.id];save();drawModal()}
+function toggleWish(){const c=M.list[M.i],t=DET[c.id],e=entry(c);e.w=!e.w;e.u=Date.now();if(t)snap(t);save();drawModal()}
 {let sx=0,sy=0;const box=$('#modal');
  box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  box.addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)moveModal(dx<0?1:-1)},{passive:true});
@@ -698,7 +698,7 @@ let DG=null,DGt=null,DGs=null,DRAGGED=false;
 const dgList=ctx=>ctx==='v'?VIEW:ctx==='s'?SRES:ctx==='w'?WL:TOP;
 function dgEnd(drop){clearTimeout(DGt);DGt=null;DGs=null;if(!DG)return;const{c,el}=DG;DG=null;el.remove();const w=$('#dkw');w?.classList.remove('drop','hot');
  if(drop&&c&&FRIEND){toast('Consultation seulement.')}else if(drop&&c){const e=entry(c);if(e.w)toast('Déjà dans tes souhaits.');else{e.w=true;e.u=Date.now();save();PAGER?.draw();
-  toast(`${c.name} ajoutée aux souhaits.`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x.w=false;x.u=Date.now();if(!qty(x))delete S.cards[c.id];save();PAGER?.draw()});
+  toast(`${c.name} ajoutée aux souhaits.`,'Annuler',()=>{const x=S.cards[c.id];if(!x)return;x.w=false;x.u=Date.now();save();PAGER?.draw()});
   w?.animate?.([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350})}}
  setTimeout(()=>{DRAGGED=false},80)}
 document.addEventListener('pointerdown',e=>{if(QUICK||e.button>0||M)return;const b=e.target.closest('.pk[data-open]');if(!b||b.dataset.ctx==='w')return;
