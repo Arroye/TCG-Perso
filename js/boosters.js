@@ -9,7 +9,7 @@ function findCode(k,name){const n=norm(name);if(!n)return '';
  if(k==='pokemon'){const p=Object.values(PCDX).find(p=>norm(p.name)===n)||Object.values(PCDX).find(p=>p.ids.some(id=>norm(setInfo(id)?.name)===n));return p?.code||''}
  return (XS[k]?.sets||[]).find(x=>norm(x.name)===n||x.id===name)?.id||''}
 async function packNew(mode,pre){pre=pre||{};const k=pre.tcg||(mode==='wish'?WT:'')||'pokemon';
- SF={mode,tcg:k,grp:'',code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,cur:pre.cur??'',tg:''}};
+ SF={mode,tcg:k,grp:'',code:'',pick:0,wp:pre.wp||'',free:pre.ext||'',vals:{qty:1,cur:pre.cur??'',tg:''},curEdit:pre.cur!=null&&pre.cur!==''};
  if(k!=='pokemon')await xSets(k).catch(()=>{});SF.code=findCode(k,pre.ext||'');drawPackNew()}
 function extOptions(k,sel){
  if(k==='pokemon')return PCD.map(g=>`<optgroup label="${esc(g[0])}">${g[2].map(([c,n])=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
@@ -22,6 +22,11 @@ function packItems(k){
  const G=x=>{const t=String(x||'').toUpperCase();return t==='BOOSTER'?'Boosters':t==='EXTRA BOOSTER'?'Extra boosters':t==='PREMIUM BOOSTER'?'Premium boosters':/DECK/.test(t)?'Decks':t?'Autres':''},O=['Boosters','Extra boosters','Premium boosters','Decks','Autres'];
  return xSorted(k).flatMap(x=>packImgs(k,x.id).map((u,i)=>({code:x.id,name:x.name,group:G(x.kind),pick:i,img:u}))).sort((a,b)=>O.indexOf(a.group)-O.indexOf(b.group));
 }
+/* prix Cardmarket de chaque booster (table du relevé de nuit) : proposé automatiquement à l'ajout */
+let PKPZ=null;
+async function pkPrices(){if(PKPZ)return PKPZ;try{PKPZ=(await fetch('data/boosters-prix.json?d='+ymd()).then(r=>r.json())).p||{}}catch(e){PKPZ={}}return PKPZ}
+function packAuto(){const i=$('#packf [name=cur]'),l=$('#pkpz');if(!i||!SF||SF.curEdit)return;const v=PKPZ?.[SF.tcg+':'+SF.code];
+ i.value=v!=null?String(v):'';if(l)l.textContent=v!=null?' · Cardmarket':''}
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
  const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,all=packItems(k);
@@ -37,10 +42,12 @@ function drawPackNew(){
   <div id="pkbox"></div>`
  :`<label class="fl"><span class="lab">Extension</span><input class="sel" id="sfname" value="${esc(SF.free)}" placeholder="Nom de l’extension"></label><p class="note" style="margin:-6px 0 0">La liste des extensions ${esc(TCG[k].n)} arrive avec le relevé de nuit.</p>`}
  <form class="form" id="packf">
-  ${w?num('cur','Prix actuel (€)',v.cur,'facultatif')+num('tg','Alerte sous (€)',v.tg,'facultatif')
-     :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('cur','Prix actuel (€/u)',v.cur,'facultatif')}
+  ${w?num('cur','Prix actuel (€)<small id="pkpz" class="pkpz"></small>',v.cur,'facultatif')+num('tg','Alerte sous (€)',v.tg,'facultatif')
+     :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('cur','Prix actuel (€/u)<small id="pkpz" class="pkpz"></small>',v.cur,'facultatif')}
   <div class="row full"><button class="btn" type="submit">${w?'Ajouter aux souhaits':'Ajouter ce booster'}</button></div></form>`);
  const gb=$('#pkgr'),gc=gb?.querySelector('.chip.on');if(gb&&gc)gb.scrollLeft=gc.offsetLeft-gb.offsetLeft-(gb.clientWidth-gc.offsetWidth)/2;
+ {const ci=$('#packf [name=cur]');if(ci)ci.addEventListener('input',()=>{SF.curEdit=!!ci.value;$('#pkpz')&&($('#pkpz').textContent='')})}
+ pkPrices().then(packAuto);
  const qi=$('#pkq');if(qi)qi.addEventListener('input',()=>{SF.q=qi.value;gb?.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',!SF.q.trim()&&c.dataset.pkg===SF.grp));fillCar(true)});
  // seul le carrousel est redessiné quand on tape, pour garder le clavier ouvert
  function fillCar(fromSearch){
@@ -55,7 +62,7 @@ function drawPackNew(){
   const car=$('#pkcar'),grid=matchMedia('(min-width:700px) and (pointer:fine)').matches;
   const label=i=>{const it=items[i];if(!it)return;SF.code=it.code;SF.pick=it.pick;
    $('#pkn').textContent=it.name+(packImgs(k,it.code).length>1?` · visuel ${it.pick+1}`:'');$('#pkg').textContent=[t?it.group:'',items.length>1?`${i+1} / ${items.length}`:''].filter(Boolean).join(' · ');
-   car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on')};
+   car.querySelectorAll('.pkc2.on').forEach(b=>b.classList.remove('on'));car.children[i]?.classList.add('on');packAuto()};
   const center=()=>{const r=car.getBoundingClientRect(),mid=r.left+r.width/2;let best=0,bd=1e9;[...car.children].forEach((b,i)=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-mid);if(d<bd){bd=d;best=i}});return best};
   // à l'ouverture, on reste sur le booster le plus récent (le 1er) tant que l'utilisateur n'a pas touché au carrousel
   let raf=0,hold=true;const free=()=>{hold=false};['pointerdown','touchstart','wheel','keydown'].forEach(e=>car.addEventListener(e,free,{passive:true}));
