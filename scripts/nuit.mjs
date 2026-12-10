@@ -654,7 +654,7 @@ async function pcdx() {
 }
 const EN_SET = {};
 async function enSetName(id) { if (!(id in EN_SET)) EN_SET[id] = (await getJSON('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(id)).catch(() => null))?.name || ''; return EN_SET[id]; }
-async function packPrice(s) {
+async function packPrice(s, noPW = false) {
   if (s.tcg === 'pokemon') {
     const P = await pcdx(), e = P[s.sid] || Object.values(P).find(p => norm(p.name) === norm(s.ext)); if (!e) return null;
     const B = await cmBoosters(6);
@@ -671,7 +671,7 @@ async function packPrice(s) {
     if (!m) return null;
     const cm = /^(OP|EB|PRB|ST)-?(\d+)/i.exec(m.id || '');
     let pack = CMPACK[opPrefix(m.id)] || null;
-    if (!pack && PW_KEY && PW_LEFT > 3) {
+    if (!pack && !noPW && PW_KEY && PW_LEFT > 3) {
       const j = await getJSON(`${PW}/search?q=${encodeURIComponent((cm ? cm[1].toUpperCase() + cm[2].padStart(2, '0') : m.name) + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
       const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
       let pn = hit ? pwPrice(hit.cardmarket, false) : null;
@@ -682,6 +682,17 @@ async function packPrice(s) {
   }
   return null; // Naruto : pas de produits scellés sur Cardmarket
 }
+
+/* table des prix de tous les boosters connus, pour l'afficher dès l'ajout d'un booster dans l'appli (data/boosters-prix.json) */
+async function packTable() {
+  const out = {}, NOPACK = /^(PR(?!E$|C$)|MEE$|MEP$|SVE$|SVP$)/, todo = [];
+  for (const code of Object.keys(await pcdx())) if (!NOPACK.test(code)) todo.push({ tcg: 'pokemon', sid: code, ext: '' });
+  for (const k of ['onepiece', 'riftbound']) for (const x of (await readJSON(path.join(ROOT, k, 'sets.json'), { sets: [] })).sets) todo.push({ tcg: k, sid: x.id, ext: x.name });
+  await pool(todo, 4, async s => { const p = await packPrice(s, true).catch(() => null); if (p?.pn != null) out[s.tcg + ':' + s.sid] = Math.round(p.pn * 100) / 100; });
+  await writeJSON(path.join(ROOT, 'boosters-prix.json'), { at: today0(), p: out });
+  report.push(`Prix des boosters (table de l'appli) : ${Object.keys(out).length} / ${todo.length}`);
+}
+const today0 = () => new Date().toISOString().slice(0, 10);
 
 async function prices(S, label = 'Gist') {
   report.push(`${label} : ${Object.keys(S.cards || {}).length} fiches de cartes, ${(S.sealed || []).filter(s => !s.del).length} lots de boosters`);
@@ -865,7 +876,8 @@ if (only === 'all' || only === 'data' || only === 'prices') {
   const want = new Set(); for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const [id, e] of Object.entries(S.cards || {})) if (id.startsWith('naruto:') && (qty(e) > 0 || e.w)) want.add(id);
   await narutoPrices(want).catch(e => report.push('Naruto · prix : erreur ' + e.message));
 }
-if (only === 'all' || only === 'data' || only === 'prices') await cmOnePiece().catch(e => report.push('One Piece · prix Cardmarket : erreur ' + e.message));
+if (only === 'all' || only === 'data' || only === 'prices' || only === 'packs') await cmOnePiece().catch(e => report.push('One Piece · prix Cardmarket : erreur ' + e.message));
+if (only === 'all' || only === 'data' || only === 'prices' || only === 'packs') await packTable().catch(e => report.push('Prix des boosters : erreur ' + e.message));
 if (g && (only === 'all' || only === 'prices')) {
   await prices(g.S);
   // on relit le gist juste avant d'écrire pour ne rien écraser fait entre-temps dans l'appli
