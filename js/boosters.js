@@ -26,7 +26,7 @@ function packItems(k){
 let PKPZ=null;
 async function pkPrices(){if(PKPZ)return PKPZ;try{PKPZ=(await fetch('data/boosters-prix.json?d='+ymd()).then(r=>r.json())).p||{}}catch(e){PKPZ={}}return PKPZ}
 function packAuto(){const i=$('#packf [name=cur]'),l=$('#pkpz');if(!i||!SF||SF.curEdit)return;const v=PKPZ?.[SF.tcg+':'+SF.code];
- i.value=v!=null?String(v):'';if(l)l.textContent=v!=null?' · Cardmarket':''}
+ i.value=v!=null?String(v):'';if(l)l.textContent=v!=null?'prix Cardmarket du jour':''}
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
  const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,all=packItems(k);
