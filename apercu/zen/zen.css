@@ -250,3 +250,7 @@ html.zen .mbox .macts button,html.zen .mbox .btn.alt{background:rgba(251,244,230
 html.zen .mbox .qb,html.zen .mbox button.plus,html.zen .mbox [data-act=inc]{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet [aria-pressed=true]:not(.seg>button){background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .seg>button img,html.zen .seg>button svg{filter:none!important}
+/* classeurs : même beige papier que la fiche de carte, au lieu du blanc grisé */
+html.zen .pgv.binder{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,#efe3cc)!important}
+html.zen .slot{background:rgba(236,220,190,.45)!important}
+html.zen .slot .nm{background:rgba(246,236,216,.92)!important}
