@@ -263,3 +263,6 @@ html.zen .zsb{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inse
 html.zen.zhome body{background:url(../img/zen/art/fond3.webp) center env(safe-area-inset-top)/100% auto no-repeat,linear-gradient(#e9d3ae,#e9d3ae) top/100% env(safe-area-inset-top) no-repeat,#fff!important}
 /* barre d'état : même beige que le haut de l'illustration de l'accueil (au lieu du lavis d'encre) */
 html.zen .zsb{height:env(safe-area-inset-top)!important;background:#e9d3ae!important}
+/* appli sous la barre d'état (iPhone) : l'en-tête garde sa hauteur en plus de la barre, et l'appli occupe tout l'écran jusqu'en bas */
+html.zen .top{height:calc(58px + env(safe-area-inset-top))!important;box-sizing:border-box}
+html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
