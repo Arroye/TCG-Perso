@@ -22,7 +22,11 @@ function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIEN
 async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('profiles').select('*').eq('id',ME.id).maybeSingle();PROF=data||null;
  /* Discord lié : identifiant et nom repris automatiquement */
  const di=dIdent(),d=di?.identity_data||{},id=String(d.provider_id||d.sub||di?.id||''),nm=String(d.custom_claims?.global_name||d.full_name||d.name||'').slice(0,40);
- if(PROF&&/^\d{15,21}$/.test(id)&&(PROF.discord_id!==id||(!PROF.discord_name&&nm))){const up={discord_id:id,discord_name:PROF.discord_name||nm||null};const {error}=await SBC.from('profiles').update(up).eq('id',ME.id);if(!error)Object.assign(PROF,up)}
+ if(PROF&&/^\d{15,21}$/.test(id)&&(PROF.discord_id!==id||(!PROF.discord_name&&nm))){
+  /* l'identifiant Discord est relu côté serveur dans le compte Discord vérifié (link_discord) : impossible d'en mettre un autre à la main */
+  const {data:did,error}=await SBC.rpc('link_discord');
+  if(!error){PROF.discord_id=did||null;if(!PROF.discord_name&&nm)PROF.discord_name=nm}
+  else if(/link_discord|PGRST202|not find/i.test(error.message||error.code||'')){const up={discord_id:id,discord_name:PROF.discord_name||nm||null};const r=await SBC.from('profiles').update(up).eq('id',ME.id);if(!r.error)Object.assign(PROF,up)}}
  return PROF}
 async function discordAuth(link){try{await sbInit();const o={provider:'discord',options:{redirectTo:APPURL(),scopes:'identify email'}};
  const {error}=link?await SBC.auth.linkIdentity(o):await SBC.auth.signInWithOAuth(o);if(error)throw error}catch(e){toast(/manual linking|linking is disabled/i.test(String(e?.message))?'La liaison Discord n’est pas encore activée dans Supabase.':/provider is not enabled|Unsupported provider/i.test(String(e?.message))?'La connexion Discord n’est pas encore activée dans Supabase.':AERR(e))}}
@@ -46,17 +50,25 @@ function accountPanel(){
   <div class="fr" style="border:0;padding:0">${avatar(p.pseudo)}<span class="tx"><b>${esc(p.pseudo||'…')}</b><small>${dl?`${I.discord.replace('<svg','<svg style="display:inline-block;width:15px;height:15px;vertical-align:-3px;color:#5865F2"')} Discord lié${p.discord_name?' : '+esc(p.discord_name):''}`:esc(ME.email||'')}</small></span></div>
   ${dl?'':`<button class="btn full dsc" data-act="dlink">${I.discord}Lier mon Discord</button>`}
   <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="hidev" ${p.hide_value?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--hd)">Masquer la valeur de ma collection à mes amis</label>
-  <details><summary style="${sm}">Modifier mon pseudo${dl?'':' ou mon Discord'}</summary>
+  <details><summary style="${sm}">Modifier mon pseudo</summary>
   <form id="proff" class="form" style="margin-top:6px">
    <label class="full">Pseudo (visible par tes amis)<input name="pseudo" value="${esc(p.pseudo||'')}" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}"></label>
-   ${dl?'':`<label class="full">Pseudo Discord<input name="dname" value="${esc(p.discord_name||'')}" maxlength="40" placeholder="facultatif"></label>
-   <label class="full">Identifiant Discord (pour être mentionné)<input name="did" value="${esc(p.discord_id||'')}" inputmode="numeric" pattern="[0-9]{15,21}" placeholder="facultatif, ex. 123456789012345678"></label>
-   <p class="note full" style="margin:0">Identifiant : Discord › Paramètres › Avancés › Mode développeur, puis ta photo de profil › Copier l’identifiant. Plus simple : « Lier mon Discord ».</p>`}
+   ${dl?'':`<p class="note full" style="margin:0">Pour être mentionné sur Discord lors des échanges, touche « Lier mon Discord ».</p>`}
    <button class="btn full" type="submit">Enregistrer</button></form></details>
   <p class="note" style="margin:0" id="cst">Sauvegarde du compte : vérification…</p>
   <p class="note" style="margin:0">Tes amis voient tes cartes et tes souhaits, jamais tes boosters, tes photos ni tes alertes.</p>
   <details id="bkd"><summary style="${sm}">Sauvegardes (30 derniers jours)</summary><div id="bkl" class="note" style="display:grid;gap:6px;margin-top:6px">Chargement…</div></details>
-  <button class="btn alt full" data-act="logout">Se déconnecter</button></div>`}
+  <button class="btn alt full" data-act="logout">Se déconnecter</button>
+  <details><summary style="${sm};color:var(--down)">Supprimer mon compte</summary>
+   <form id="delf" class="form" style="margin-top:6px"><p class="note full" style="margin:0">Ton compte, ta collection en ligne, tes amis et tes sauvegardes seront effacés définitivement. Pense à faire une sauvegarde (.json) avant si tu veux garder ta collection. Pour confirmer, tape ton pseudo <b>${esc(p.pseudo||'')}</b>.</p>
+    <label class="full">Pseudo<input name="conf" autocomplete="off" autocapitalize="off" required></label>
+    <button class="btn full" type="submit" style="background:var(--down)!important">Supprimer définitivement mon compte</button></form></details></div>`}
+/* suppression du compte : effacé côté serveur (delete_my_account), puis déconnexion ; la collection reste sur cet appareil */
+async function deleteAccount(d){
+ if(String(d.conf||'').trim().toLowerCase()!==String(PROF?.pseudo||'').toLowerCase()){toast('Le pseudo ne correspond pas.');return}
+ try{await sbInit();const {error}=await SBC.rpc('delete_my_account');if(error)throw error;
+  await SBC.auth.signOut().catch(()=>{});toast('Ton compte a été supprimé.');setUser(null);go('reglages')}
+ catch(e){toast(/delete_my_account|PGRST202|not find/i.test(String(e?.message||e?.code))?'La suppression de compte n’est pas encore activée sur le serveur.':'Suppression impossible : '+(e?.message||e))}}
 async function authSubmit(d){
  try{await sbInit();
   if(AUTHMODE==='signup'){const ps=d.pseudo.trim();const {data:free}=await SBC.rpc('pseudo_free',{p:ps});if(free===false){toast('Ce pseudo est déjà pris.');return}
@@ -66,7 +78,7 @@ async function authSubmit(d){
   else{const {error}=await SBC.auth.signInWithPassword({email:d.email.trim(),password:d.pw});if(error)throw error;toast('Connecté.')}
  }catch(e){toast(AERR(e))}}
 async function profSubmit(d){
- try{const up={pseudo:d.pseudo.trim()};if(d.dname!=null)up.discord_name=d.dname.trim()||null;if(d.did!=null)up.discord_id=d.did.trim()||null;
+ try{const up={pseudo:d.pseudo.trim()};if(d.dname!=null)up.discord_name=d.dname.trim()||null;
   if(up.pseudo.toLowerCase()!==(PROF?.pseudo||'').toLowerCase()){const {data:free}=await SBC.rpc('pseudo_free',{p:up.pseudo});if(free===false){toast('Ce pseudo est déjà pris.');return}}
   const {error}=await SBC.from('profiles').update(up).eq('id',ME.id);if(error)throw error;await loadProf();toast('Profil enregistré.');render()}catch(e){toast(AERR(e))}}
 

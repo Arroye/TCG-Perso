@@ -736,7 +736,7 @@ async function prices(S, label = 'Gist') {
   // boosters (en stock et souhaités) : prix Cardmarket d'un booster à l'unité
   let okB = 0;
   for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
-    const pack = await packPrice(s).catch(x => { log('  ! booster', s.tcg, s.ext, x.message); return null; });
+    const pack = await packPrice(s).catch(x => { log('  ! booster', s.tcg, s.sid || '-', x.message); return null; });
     if (!pack) continue;
     s.cur = pack.pn; s.curAt = today; s.ph = addHist(s.ph, pack.pn); s.auto = 'Cardmarket'; s.u = Date.now(); okB++;
   }
@@ -758,7 +758,8 @@ async function prices(S, label = 'Gist') {
   }
   S.night = { at: new Date().toISOString(), cards: okP + okX, packs: okB };
   report.push(`Images One Piece : ${okI} nouvelle${okI > 1 ? 's' : ''}`);
-  report.push(`${label} · prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`);
+  // le dépôt est public, donc les comptes rendus aussi : la valeur d'une collection n'y figure que pour le gist d'Adrien, jamais pour les comptes
+  report.push(`${label} · prix : ${okP} cartes Pokémon, ${okX} autres cartes, ${okB} boosters` + (/^Compte/.test(label) ? '' : ` · valeur des cartes ${r(cv)} €, boosters ${r(sc)} €`));
 }
 
 function mergeNight(cur, src) {
@@ -833,7 +834,7 @@ if (only === 'don-probe') {
 }
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
-    const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} « ${s.ext} » (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
+    const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
   }
   if (0)
   for (const gid of [6, 19, 20, 21, 22, 23, 24, 25]) {

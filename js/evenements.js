@@ -95,6 +95,7 @@ document.addEventListener('submit',ev=>{
  if(FRIEND){toast('Consultation seulement.');return}
  if(f.id==='authf'){authSubmit(d);return}
  if(f.id==='proff'){profSubmit(d);return}
+ if(f.id==='delf'){deleteAccount(d);return}
  if(f.id==='addf'){addFriend(d.p||'');return}
  if(f.id==='pwf'){sbInit().then(c=>c.auth.updateUser({password:d.pw})).then(({error})=>{if(error)throw error;RECOVER=false;toast('Mot de passe changé.');render()}).catch(e=>toast(AERR(e)));return}
  if(f.id==='relf'){const r=f.dataset.id&&S.releases.find(x=>x.id===f.dataset.id);if(r)Object.assign(r,{tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});else S.releases.push({id:uid(),tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});save();closeSheet();render()}
