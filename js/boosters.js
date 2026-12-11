@@ -100,10 +100,10 @@ function vDash(){
   ${tcgs.length>1?`<div class="seg tc dsg"><button data-dt="" aria-pressed="${!DT}"><span class="dn">Tous</span><small>${short(totals().cv+totals().sc)}</small></button>${tcgs.map(k=>{const x=totals(k);return `<button data-dt="${k}" aria-pressed="${DT===k}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<small>${short(x.cv+x.sc)}</small></button>`}).join('')}</div>`:''}
   ${dOn('dvals')?`<div class="big2"><div class="dv dvc"><span>Cartes</span><b>${eur(T.cv)}</b><small>${T.n} ex. · ${T.u} diff.</small></div>
    <button class="dv dvb" data-go="boosters"><span>Boosters</span><b>${eur(T.sc)}</b><small>${T.sq} booster${T.sq>1?'s':''}${T.sn?` · ${T.sn} sans prix`:''}</small></button></div>`:''}
-  ${dOn('dchart')?`<div class="panel dchart"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:var(--teal)"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart"><svg></svg></div></div>`:''}
+  ${dOn('dchart')?`<div class="panel dchart"><div class="lgd"><span class="lab" style="flex:1">Évolution${DT?' · '+esc(TCG[DT].n):''}</span><span><i style="background:#2d2926"></i>Cartes</span><span><i style="background:var(--orange)"></i>Boosters</span></div><div class="chart"><svg></svg></div></div>`:''}
   ${dashWidgets(DT)}
  </div>`;
- if($('.dchart svg'))lineChartM($('.dchart svg'),[{pts:H.cv||[],c:'#416B66'},{pts:H.sv||[],c:'#D35E36'}],'Valeur des cartes et des boosters, un relevé par jour');
+ if($('.dchart svg'))lineChartM($('.dchart svg'),[{pts:H.cv||[],c:'#2d2926'},{pts:H.sv||[],c:'#b8322a'}],'Valeur des cartes et des boosters, un relevé par jour');
 }
 async function refreshPrices(ids){
  if(!ids.length)return toast('Rien à mettre à jour.');

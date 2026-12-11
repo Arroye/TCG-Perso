@@ -525,12 +525,22 @@ function lineChartM(svg,series,label){
   const ends=[];
   for(const s of SR){const P=s.pts.map(p=>[X(parseYmd(p[0]).getTime()),Y(p[1])]);
    const d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-   if(SR.length===1)out+=`<path d="${d} L${P[P.length-1][0].toFixed(1)} ${B} L${P[0][0].toFixed(1)} ${B} Z" fill="${s.c}" opacity=".1"/>`;
+   if(SR.length===1){
+    /* une seule courbe : trait d'encre au pinceau, lavis dessous, pointillé au niveau du premier prix pour voir d'un coup d'œil si ça monte ou descend */
+    const v0=s.pts[0][1],v1=s.pts[s.pts.length-1][1],ink='#1f1c1a',tc=v1>v0*1.001?'#3d6b4f':v1<v0*.999?'#b8322a':ink;
+    out+=`<defs><linearGradient id="zwash" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${ink}" stop-opacity=".16"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient><filter id="zbrush" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>`;
+    out+=`<path d="${d} L${P[P.length-1][0].toFixed(1)} ${B} L${P[0][0].toFixed(1)} ${B} Z" fill="url(#zwash)"/>`;
+    out+=`<line x1="${L}" x2="${R}" y1="${P[0][1].toFixed(1)}" y2="${P[0][1].toFixed(1)}" stroke="${ink}" stroke-opacity=".25" stroke-dasharray="3 4"/>`;
+    out+=`<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" filter="url(#zbrush)"/>`;
+    if(P.length<25)out+=P.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="#fbf8f1" stroke="${ink}" stroke-width="1.6"/>`).join('');
+    const l=P[P.length-1];out+=`<circle cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="4.2" fill="#b8322a"/>`;
+    const pc=v0?Math.round((v1-v0)/v0*100):0;
+    ends.push({x:l[0],y:l[1],v:v1,c:ink,sub:Math.abs(pc)>=1000?'×'+Math.round(v1/v0):pc?(pc>0?'+':'')+pc+' %':'stable',sc:tc});continue}
    out+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
    if(P.length<25)out+=P.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${s.c}"/>`).join('');
    const l=P[P.length-1];ends.push({x:l[0],y:l[1],v:s.pts[s.pts.length-1][1],c:s.c})}
   ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
-  out+=ends.map(e=>`<text x="${R+8}" y="${(e.y+4).toFixed(1)}" font-size="12" font-weight="700" fill="${e.c}">${esc(eur(e.v))}</text>`).join('');
+  out+=ends.map(e=>{const y=Math.min(e.y+4,e.sub?B-12:B);return `<text x="${R+8}" y="${y.toFixed(1)}" font-size="12.5" font-weight="800" fill="${e.c}">${esc(eur(e.v))}</text>`+(e.sub?`<text x="${R+8}" y="${(y+14).toFixed(1)}" font-size="11" font-weight="700" fill="${e.sc}">${esc(e.sub)}</text>`:'')}).join('');
   const d0=all.reduce((a,p)=>p[0]<a?p[0]:a,all[0][0]),d1=all.reduce((a,p)=>p[0]>a?p[0]:a,all[0][0]);
   out+=`<text x="${L}" y="${H-3}" font-size="11" fill="currentColor" opacity=".55">${esc(fdate(d0))}</text><text x="${R}" y="${H-3}" font-size="11" fill="currentColor" opacity=".55" text-anchor="end">${esc(fdate(d1))}</text>`;
   svg.innerHTML=out};
@@ -605,7 +615,7 @@ function sealSheet(s){
   <div class="row"><button class="btn alt" data-act="editseal" data-id="${esc(s.id)}">Modifier</button><label class="btn alt">${s.img?'Changer la photo':'Ma photo'}<input type="file" accept="image/*" data-sphoto="${esc(s.id)}" hidden></label>${s.img?`<button class="btn alt" data-act="sphotodel" data-id="${esc(s.id)}">Dessin</button>`:''}<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${s.tcg==='onepiece'?'OnePiece':s.tcg==='riftbound'?'Riftbound':'Pokemon'}/Products/Search?searchString=${encodeURIComponent(s.ext)}">Cardmarket</a></div>`);
  const pts=[];for(const p of s.ph||[])pts.push(p);if(!s.ph?.length&&s.cur!=null&&s.curAt)pts.push([s.curAt,s.cur]);
  const dd=[];for(const p of pts.sort((a,b)=>a[0].localeCompare(b[0]))){const l=dd[dd.length-1];if(l&&l[0]===p[0])l[1]=p[1];else dd.push(p.slice())}
- lineChart($('#schart svg'),dd,'Prix actuel d’un booster, relevé après relevé','#D35E36');
+ lineChart($('#schart svg'),dd,'Prix actuel d’un booster, relevé après relevé');
  if(s.auto&&$('#curf'))$('#curf').insertAdjacentHTML('beforebegin','<p class="note" style="margin:0">Prix actuel relevé chaque nuit sur Cardmarket. Tu peux toujours le corriger à la main.</p>');
 }
 /* animation d'ouverture : le booster tremble, se déchire et les cartes s'éventaillent */

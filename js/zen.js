@@ -15,3 +15,8 @@
  addEventListener('scroll',go,true);addEventListener('resize',go);addEventListener('hashchange',go);
  new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(go,1000);go()})();
+
+/* écran de lancement : le sceau sur papier, effacé en fondu dès que la première page est affichée (au moins 0,6 s, au plus 3 s) */
+(()=>{const sp=document.getElementById('zsplash');if(!sp)return;const t0=performance.now();let done=false;
+ const hide=()=>{if(done)return;done=true;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)},Math.max(0,600-(performance.now()-t0)))};
+ const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);hide()}},100);setTimeout(()=>{clearInterval(iv);hide()},3000)})();

@@ -1,2 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><defs><filter id="b" x="-20%" y="-30%" width="140%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="12"/><feDisplacementMap in="SourceGraphic" scale="18"/></filter></defs>
-<g filter="url(#b)"><path d="M10 95 C40 60 90 50 150 58 C175 62 190 72 192 80 C160 76 120 80 80 92 C55 100 30 108 10 95Z" fill="#c0392b" opacity=".55"/><path d="M20 108 C60 90 110 86 160 92" stroke="#c0392b" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/></g></svg>
