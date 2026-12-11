@@ -240,7 +240,7 @@ html.zen .band .lg img,html.zen .hs img,html.zen .rc img,html.zen .pkm img{mix-b
 html.zen .band .lg span{color:var(--sumi2)}
 /* autres fonds blancs restants → verre en relief */
 html.zen .fr,html.zen .ost button,html.zen .nav,html.zen .pkopt,html.zen .wpick button,html.zen .mclose,html.zen .big2>*,html.zen .dragc,html.zen .rc,html.zen .pkm,html.zen .rw{background:rgba(251,248,241,.55)!important;border:0!important;box-shadow:var(--rel)!important}
-html.zen .pkopt[aria-pressed=true],html.zen .wpick button[aria-pressed=true],html.zen .ost button[aria-pressed=true]{background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .pkopt[aria-pressed=true],html.zen .ost button[aria-pressed=true]{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .mimg{background:transparent!important}
 /* fiche de carte et feuilles : beige papier de l'accueil au lieu du blanc grisé */
 html.zen .mbox,html.zen .sheet{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,#efe3cc)!important}
@@ -248,7 +248,7 @@ html.zen .modal{background:rgba(70,45,20,.32)!important}
 html.zen .mbox .prices>div{background:rgba(251,244,230,.5)!important;box-shadow:var(--creux)!important}
 html.zen .mbox .macts button,html.zen .mbox .btn.alt{background:rgba(251,244,230,.55)!important}
 html.zen .mbox .qb,html.zen .mbox button.plus,html.zen .mbox [data-act=inc]{background:var(--sumi)!important;color:#fbf8f1!important}
-html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet [aria-pressed=true]:not(.seg>button){background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet .chip.on{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .seg>button img,html.zen .seg>button svg{filter:none!important}
 /* classeurs : même beige papier que la fiche de carte, au lieu du blanc grisé */
 html.zen .pgv.binder{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,#efe3cc)!important}
@@ -277,3 +277,9 @@ html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
 html.zen.zpage .zsb{background:transparent!important}
 /* menu du bas plus près du bord de l'écran (garde un petit espace au-dessus de la barre d'accueil de l'iPhone) */
 html.zen .gdock{margin-bottom:max(6px,calc(env(safe-area-inset-bottom) - 22px))!important}
+/* choix des widgets : la case reste claire, seul le rond se remplit d'encre avec le numéro */
+html.zen .wpick button[aria-pressed=true]{background:rgba(251,248,241,.55)!important;color:var(--sumi)!important;box-shadow:var(--rel),inset 0 0 0 1.5px rgba(31,28,26,.45)!important}
+html.zen .wpick button[aria-pressed=true] i{background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .wpick b{color:var(--sumi)!important}
+html.zen .tog{background:transparent!important;color:var(--sumi)!important}
+html.zen .mbox,html.zen .sheet{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,linear-gradient(#efe3cc,#efe3cc)),#efe3cc!important}
