@@ -4,7 +4,7 @@ html.zen,html.zen[data-theme],html.zen[data-theme=dark]{
  --paper:#f4eee2;--paper2:#fbf8f1;--sumi:#1f1c1a;--sumi2:#4a4440;--shu:#b8322a;--washi:#efe6d4;
  --bg:var(--paper)!important;--card:var(--paper2)!important;--hd:var(--sumi)!important;--ink:var(--sumi)!important;--muted:#8a8178!important;
  --line:rgba(60,45,30,.14)!important;--soft:rgba(60,45,30,.05)!important;--gold-soft:rgba(239,230,212,.72)!important;--orange:var(--shu)!important;
- --red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;
+ --red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--green:var(--sumi)!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;
  --pinkbg:#f3e2dc!important;--trk:#e8dfcf!important;color-scheme:light!important}
 html.zen body{background:url(art/papier.svg) repeat,url(art/ciel.svg?z=2) top center/100% 240px no-repeat,var(--paper);background-color:var(--paper);background-attachment:scroll}
 html.zen body::after{content:'';position:fixed;right:0;bottom:56px;width:min(420px,100vw);height:150px;background:url(art/vagues.svg) right bottom/contain no-repeat;pointer-events:none;z-index:0}
@@ -242,3 +242,10 @@ html.zen .band .lg span{color:var(--sumi2)}
 html.zen .fr,html.zen .ost button,html.zen .nav,html.zen .pkopt,html.zen .wpick button,html.zen .mclose,html.zen .big2>*,html.zen .dragc,html.zen .rc,html.zen .pkm,html.zen .rw{background:rgba(251,248,241,.55)!important;border:0!important;box-shadow:var(--rel)!important}
 html.zen .pkopt[aria-pressed=true],html.zen .wpick button[aria-pressed=true],html.zen .ost button[aria-pressed=true]{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .mimg{background:transparent!important}
+/* fiche de carte et feuilles : beige papier de l'accueil au lieu du blanc grisé */
+html.zen .mbox,html.zen .sheet{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,#efe3cc)!important}
+html.zen .modal{background:rgba(70,45,20,.32)!important}
+html.zen .mbox .prices>div{background:rgba(251,244,230,.5)!important;box-shadow:var(--creux)!important}
+html.zen .mbox .macts button,html.zen .mbox .btn.alt{background:rgba(251,244,230,.55)!important}
+html.zen .mbox .qb,html.zen .mbox button.plus,html.zen .mbox [data-act=inc]{background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet [aria-pressed=true]:not(.seg>button){background:var(--sumi)!important;color:#fbf8f1!important}
