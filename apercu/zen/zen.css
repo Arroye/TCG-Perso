@@ -147,3 +147,6 @@ html.zen .tcg small{position:relative;z-index:1;display:inline-block;padding:3px
 html.zen .home .tcgs.n3 .tcg small,html.zen .home .tcgs.n4 .tcg small{padding:2px 8px 3px}
 html.zen .tcg[data-k=naruto]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-naruto.webp) center bottom/cover no-repeat;pointer-events:none;z-index:-1}
 html.zen .tcg[data-k=naruto]::after{background:url(art/tuile-naruto.webp) center bottom/100% auto no-repeat}
+/* nuages Naruto : seulement en bas de la tuile, comme les vagues de One Piece */
+html.zen .tcg[data-k=naruto]::after{background-position:center calc(100% + 34px)!important}
+html.zen .home .tcgs.n3 .tcg[data-k=naruto]::after,html.zen .home .tcgs.n4 .tcg[data-k=naruto]::after{background-position:center calc(100% + 58px)!important}
