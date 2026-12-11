@@ -127,3 +127,4 @@ html.zen .garl{display:none!important}
 html.zen .xg::before{display:none!important}
 /* illustrations des tuiles (Adrien) */
 html.zen .tcg[data-k=pokemon]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-pokemon.webp) center/cover no-repeat;opacity:1!important;pointer-events:none;z-index:-1}
+html.zen .home .tcgs.n1 .tcg[data-k=pokemon]::after,html.zen .home .tcgs.n2 .tcg[data-k=pokemon]::after{background-image:url(art/tuile-pokemon-grande.webp)}
