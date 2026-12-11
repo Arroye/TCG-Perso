@@ -87,3 +87,10 @@ html.zen .gdock [aria-current=page] svg{color:var(--shu)}
 /* nouvel arrière-plan */
 html.zen body{background-image:url(art/fond2.webp)!important}
 html.zen .bcase.big{background:rgba(251,248,241,.8)!important}
+
+/* tuiles transparentes, ombres décalées façon estampe (aplat d'encre + vermillon) */
+html.zen .tcg,html.zen .tcg.neon{background:rgba(251,248,241,.28)!important;backdrop-filter:blur(3px) saturate(1.05);-webkit-backdrop-filter:blur(3px) saturate(1.05);
+ border:1.5px solid rgba(31,28,26,.85)!important;border-radius:14px!important;
+ box-shadow:5px 5px 0 rgba(184,50,42,.55),10px 10px 0 rgba(31,28,26,.14)!important}
+html.zen .tcg::after{opacity:.22}
+html.zen .hs,html.zen .rel,html.zen .bcase.big{background:rgba(251,248,241,.32)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1.2px solid rgba(31,28,26,.7)!important;border-radius:12px!important;box-shadow:4px 4px 0 rgba(31,28,26,.16)!important}
