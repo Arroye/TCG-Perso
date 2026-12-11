@@ -157,3 +157,4 @@ html.zen .gdock button[aria-current=page],html.zen .gdock .dks[aria-current=page
 html.zen .gdock [aria-current=page]::before{content:'';position:absolute;inset:-2px -4px;background:url(art/menu-actif.webp) center/100% 100% no-repeat;opacity:.85;z-index:-1;pointer-events:none}
 html.zen .gdock [aria-current=page] svg{filter:invert(1) hue-rotate(180deg) brightness(1.05)}
 html.zen .gdock [aria-current=page]::before{inset:4px 6px}
+html.zen .gdock [aria-current=page]::before{inset:0 2px;background-image:url(art/menu-actif.webp?v=2)}
