@@ -122,3 +122,6 @@ html.zen .tcg,html.zen .tcg.neon,html.zen .hs,html.zen .rel,html.zen .bcase,html
 /* relief corrigé : lumière en haut à gauche, ombre en bas à droite, sans ombre portée */
 html.zen .tcg,html.zen .tcg.neon,html.zen .hs,html.zen .rel,html.zen .bcase,html.zen .bcase.big,html.zen .gdock,html.zen .panel,html.zen .reg .panel{
  box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 4px 4px 8px -4px rgba(255,255,255,.5),inset -4px -4px 8px -4px rgba(31,28,26,.12)!important}
+/* pas de décor de Noël dans le thème Zen */
+html.zen .garl{display:none!important}
+html.zen .xg::before{display:none!important}
