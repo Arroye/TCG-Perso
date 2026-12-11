@@ -15,3 +15,9 @@
  addEventListener('scroll',go,true);addEventListener('resize',go);addEventListener('hashchange',go);
  new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(go,1000);go()})();
+/* mesures d'écran (provisoire) en bas des Réglages, pour caler l'appli sous la barre d'état de l'iPhone */
+setInterval(()=>{const r=document.querySelector('.view.reg')||(decodeURIComponent(location.hash)==='#reglages'&&document.querySelector('#app>.view'));if(!r||r.querySelector('.zdiag'))return;
+ const p=document.createElement('div');p.style.cssText='position:fixed;left:0;right:0;top:calc(100% - 1px);height:1px;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';document.body.appendChild(p);
+ const cs=getComputedStyle(p),b=document.body.getBoundingClientRect();
+ const t=`écran ${screen.width}×${screen.height} · fenêtre ${innerWidth}×${innerHeight} · html ${document.documentElement.clientHeight} · body ${Math.round(b.top)}→${Math.round(b.bottom)} · haut ${cs.paddingTop} · bas ${cs.paddingBottom} · vv ${Math.round(visualViewport?.height||0)} · ${matchMedia('(display-mode:standalone)').matches?'appli':'navigateur'}`;p.remove();
+ r.insertAdjacentHTML('beforeend',`<p class="note zdiag" style="font-size:11px;text-align:center;opacity:.7">${t}</p>`)},800);

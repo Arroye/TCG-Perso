@@ -269,6 +269,7 @@ html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
 /* iPhone, appli installée : avec la barre d'état transparente, Safari compte la hauteur de l'écran sans cette barre ;
    on rajoute sa hauteur pour que l'appli (et le menu du bas) descende jusqu'en bas de l'écran */
 @media (display-mode:standalone){@supports (-webkit-touch-callout:none){
- html.zen body{top:0;bottom:auto;height:calc(100dvh + env(safe-area-inset-top))!important}
- html.zen.zpage body::before{bottom:auto;height:calc(100dvh + env(safe-area-inset-top))}
+ html.zen{height:calc(100% + env(safe-area-inset-top));min-height:calc(100% + env(safe-area-inset-top));overflow:hidden}
+ html.zen body{position:static;inset:auto;height:100%!important;min-height:100%}
+ html.zen.zpage body::before{bottom:auto;height:calc(100% + env(safe-area-inset-top))}
 }}
