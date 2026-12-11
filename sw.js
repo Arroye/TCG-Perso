@@ -1,9 +1,9 @@
 // Classeur TCG : fonctionne hors ligne avec les dernières données vues.
-const V = 'ctcg-app-176', IMG = 'ctcg-img', DAT = 'ctcg-data';
+const V = 'ctcg-app-177', IMG = 'ctcg-img', DAT = 'ctcg-data';
 const SHELL = ['./', './index.html', './css/app.css', './js/base.js', './js/vues.js', './js/boosters.js', './js/widgets.js', './js/reglages.js', './js/comptes.js', './js/evenements.js', './css/zen.css', './js/zen.js', './img/zen/art/fond3.webp', './img/zen/art/fond-page.webp', './img/logos/pokemon.webp?v=2', './img/logos/onepiece.webp?v=2', './img/logos/naruto.webp?v=2', './img/logos/riftbound.webp?v=2', './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3'];
 // la nouvelle version attend que l'utilisateur touche « Mettre à jour » (bandeau en haut de l'appli) ;
 // exception : un téléphone encore sur une version d'avant ce bandeau (≤ 98) passe tout de suite à la nouvelle
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => caches.keys()).then(ks => { if (ks.some(k => { const m = /^ctcg-app-(\d+)$/.exec(k); return m && (+m[1] <= 98 || (+m[1] >= 156 && +m[1] <= 175)); })) self.skipWaiting(); })); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => caches.keys()).then(ks => { if (ks.some(k => { const m = /^ctcg-app-(\d+)$/.exec(k); return m && (+m[1] <= 98 || (+m[1] >= 156 && +m[1] <= 176)); })) self.skipWaiting(); })); });
 self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   // logos et illustrations d'extensions détourés (fond blanc retiré) : on jette les anciennes copies gardées dans le téléphone
