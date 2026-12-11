@@ -132,3 +132,4 @@ html.zen .tcg[data-k=onepiece]::after{content:'';display:block!important;positio
 html.zen .tcg[data-k=onepiece]::after{left:0;bottom:0;width:auto;height:auto}
 /* illustrations des tuiles à 60 % */
 html.zen .tcg[data-k=pokemon]::after,html.zen .tcg[data-k=onepiece]::after,html.zen .tcg[data-k=naruto]::after,html.zen .tcg[data-k=riftbound]::after{opacity:.6!important}
+html.zen body{background-image:url(art/fond3.webp)!important}
