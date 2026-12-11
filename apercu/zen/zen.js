@@ -1,0 +1,10 @@
+/* aperçu Zen : tuiles en verre — l'arrière-plan est redessiné dans chaque tuile, légèrement grossi autour de son centre */
+(()=>{const Z=1.07,SEL='.tcg,.hs,.rel,.bcase,.gdock,.panel',IMG='apercu/zen/art/fond2.webp',RW=1170,RH=2532;let raf=0;
+ const run=()=>{raf=0;const W=document.body.clientWidth,H=W*RH/RW,sx=scrollX,sy=scrollY;
+  for(const el of document.querySelectorAll(SEL)){const r=el.getBoundingClientRect();if(!r.width)continue;
+   const ox=r.left+sx,oy=r.top+sy,px=-(Z*ox+(Z-1)*r.width/2)-el.clientLeft,py=-(Z*oy+(Z-1)*r.height/2)-el.clientTop;
+   el.style.setProperty('--gl',`url(${IMG}) ${px.toFixed(1)}px ${py.toFixed(1)}px/${(W*Z).toFixed(1)}px ${(H*Z).toFixed(1)}px no-repeat`)}};
+ const go=()=>{if(!raf)raf=requestAnimationFrame(run)};
+ addEventListener('scroll',go,true);addEventListener('resize',go);
+ new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});
+ setInterval(go,1000);go()})();
