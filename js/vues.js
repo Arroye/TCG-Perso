@@ -83,7 +83,7 @@ const TB={search:`<button class="ib" data-go="recherche" aria-label="Rechercher"
 /* sorties : celles saisies par Adrien + celles relevées chaque nuit (data/releases.json) */
 let AUTOREL=LS.get('ctcg-rel',null);
 async function loadRel(){if(AUTOREL&&Date.now()-AUTOREL.t<6*36e5)return;try{const d=await xget('releases.json');AUTOREL={t:Date.now(),list:d.list||[]};LS.set('ctcg-rel',AUTOREL);if(route==='accueil'||route==='journal')render()}catch(e){}}
-function allRel(){const today=ymd(),gone=new Set(S.releases.filter(r=>r.del).map(r=>r.id)),mine=S.releases.filter(r=>!r.del),key=r=>{const c=/^((?:op|eb|prb|st|peb)-?\d+)/i.exec(r.name||'');return r.tcg+'|'+(c?c[1].toLowerCase().replace('-',''):norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18))};
+function allRel(){/* plus de suppression : les sorties retirées auparavant (par erreur) réapparaissent */const today=ymd(),gone=new Set(),mine=S.releases.filter(r=>r.name&&r.date),key=r=>{const c=/^((?:op|eb|prb|st|peb)-?\d+)/i.exec(r.name||'');return r.tcg+'|'+(c?c[1].toLowerCase().replace('-',''):norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18))};
  const seen=new Set(mine.map(key)),auto=(AUTOREL?.list||[]).filter(r=>!gone.has(r.id)&&!seen.has(key(r)));
  return mine.concat(auto).filter(r=>r.date>=today)}
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))}
@@ -745,7 +745,7 @@ function vNews(){
  RELV=L;
  app.innerHTML=`<div class="view narrow relv"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +. Le bouton calendrier ajoute la sortie à ton agenda.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
-  return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button><button class="mini" data-act="reldel" data-id="${esc(r.id)}" aria-label="Supprimer">×</button></div>`},
+  return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button></div>`},
   {mode:'row',minW:9999,rowH:48,gap:6,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
 let RELV=[];
