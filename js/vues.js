@@ -83,7 +83,7 @@ const TB={search:`<button class="ib" data-go="recherche" aria-label="Rechercher"
 /* sorties : celles saisies par Adrien + celles relevées chaque nuit (data/releases.json) */
 let AUTOREL=LS.get('ctcg-rel',null);
 async function loadRel(){if(AUTOREL&&Date.now()-AUTOREL.t<6*36e5)return;try{const d=await xget('releases.json');AUTOREL={t:Date.now(),list:d.list||[]};LS.set('ctcg-rel',AUTOREL);if(route==='accueil'||route==='journal')render()}catch(e){}}
-function allRel(){/* plus de suppression : les sorties retirées auparavant (par erreur) réapparaissent */const today=ymd(),gone=new Set(),mine=S.releases.filter(r=>r.name&&r.date),key=r=>{const c=/^((?:op|eb|prb|st|peb)-?\d+)/i.exec(r.name||'');return r.tcg+'|'+(c?c[1].toLowerCase().replace('-',''):norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18))};
+function allRel(){/* plus de suppression : les sorties retirées auparavant (par erreur) réapparaissent */const today=ymd(),gone=new Set(),mine=S.releases.filter(r=>r.name&&r.date&&!r.rm),key=r=>{const c=/^((?:op|eb|prb|st|peb)-?\d+)/i.exec(r.name||'');return r.tcg+'|'+(c?c[1].toLowerCase().replace('-',''):norm(r.name).replace(/[^a-z0-9]/g,'').slice(0,18))};
  const seen=new Set(mine.map(key)),auto=(AUTOREL?.list||[]).filter(r=>!gone.has(r.id)&&!seen.has(key(r)));
  return mine.concat(auto).filter(r=>r.date>=today)}
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))}
@@ -745,7 +745,7 @@ function vNews(){
  RELV=L;
  app.innerHTML=`<div class="view narrow relv"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">Dates relevées chaque nuit chez TCGdex, RiftHunt et sur le site officiel One Piece. Ajoute les autres avec +. Le bouton calendrier ajoute la sortie à ton agenda.</p></div>`;
  pager($('#pv'),'journal',items,r=>{if(r.hdr)return `<div class="hdr">${esc(r.hdr)}</div>`;const d=Math.round((parseYmd(r.date)-parseYmd(today))/DAY);
-  return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span><button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button></div>`},
+  return `<div class="rw rlr"><span class="ti">${tcgIc(r.tcg)}</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(fdate(r.date))} · ${esc(TCG[r.tcg]?.n||'')}</small></span><span class="d"><small>${d===0?'aujourd’hui':'J-'+d}</small></span>${S.releases.some(x=>x.id===r.id&&x.name)&&!DEFAULT_REL.some(x=>x.id===r.id)?`<button class="mini" data-act="reledit" data-id="${esc(r.id)}" aria-label="Modifier cette sortie" title="Modifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`:''}<button class="mini cal" data-act="relcal" data-id="${esc(r.id)}" aria-label="Ajouter à mon calendrier" title="Ajouter à mon calendrier">${I.calp}</button></div>`},
   {mode:'row',minW:9999,rowH:48,gap:6,empty:'Aucune sortie à venir. Touche + pour en ajouter.'});
 }
 let RELV=[];
@@ -780,12 +780,13 @@ function relCal(id){const r=RELV.find(x=>x.id===id)||allRel().find(x=>x.id===id)
  const f=new File([ics],`sortie-${(r.name||'tcg').replace(/[^a-z0-9]+/gi,'-').toLowerCase().slice(0,40)}.ics`,{type:'text/calendar'});
  if(navigator.canShare?.({files:[f]})){navigator.share({files:[f],title:r.name}).catch(()=>{});return}
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('Ouvre le fichier pour l’ajouter à ton calendrier.')}
-function relForm(){
- sheet(`<h2>Nouvelle sortie</h2><form class="form" id="relf">
-  <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></label>
-  <label>Date<input name="date" type="date" required></label>
-  <label class="full">Nom<input name="name" required></label>
-  <div class="row full"><button class="btn" type="submit">Ajouter</button></div></form>`);
+/* ajouter une sortie, ou modifier / supprimer une sortie ajoutée soi-même (les sorties relevées automatiquement ne se modifient pas) */
+function relForm(id){const r=id&&!DEFAULT_REL.some(x=>x.id===id)?S.releases.find(x=>x.id===id&&x.name):null;
+ sheet(`<h2>${r?'Modifier la sortie':'Nouvelle sortie'}</h2><form class="form" id="relf" data-id="${r?esc(r.id):''}">
+  <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}" ${r?.tcg===k?'selected':''}>${v.n}</option>`).join('')}</select></label>
+  <label>Date<input name="date" type="date" required value="${r?esc(r.date):''}"></label>
+  <label class="full">Nom<input name="name" required value="${r?esc(r.name):''}"></label>
+  <div class="row full">${r?`<button class="btn alt" type="button" data-act="relrm" data-id="${esc(r.id)}">Supprimer</button>`:''}<button class="btn" type="submit">${r?'Enregistrer':'Ajouter'}</button></div></form>`);
 }
 
 /* ---------- souhaits : cartes et boosters, par TCG ---------- */

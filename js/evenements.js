@@ -56,6 +56,8 @@ document.addEventListener('click',ev=>{
  else if(a==='cphotodel'){if(S.photos[id]){S.photos[id]={d:'',u:Date.now(),del:true};save();if(M)drawModal()}}
  else if(a==='sphotodel'){const s=S.sealed.find(x=>x.id===id);if(s){delete s.img;s.u=Date.now();save();sealSheet(s);render()}}
  else if(a==='addrel')relForm();
+ else if(a==='reledit')relForm(id);
+ else if(a==='relrm'){if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer la suppression';el.classList.remove('alt');return}const r=S.releases.find(x=>x.id===id);if(r){r.del=true;r.rm=1;r.u=Date.now()}save();closeSheet();render()}
  else if(a==='relcal')relCal(id);
  else if(a==='cshare')shareCard();
  else if(a==='reldel'){const r=S.releases.find(x=>x.id===id);if(r){r.del=true;r.u=Date.now()}else S.releases.push({id,del:true,u:Date.now(),tcg:'',name:'',date:''});save();render()}
@@ -95,7 +97,7 @@ document.addEventListener('submit',ev=>{
  if(f.id==='proff'){profSubmit(d);return}
  if(f.id==='addf'){addFriend(d.p||'');return}
  if(f.id==='pwf'){sbInit().then(c=>c.auth.updateUser({password:d.pw})).then(({error})=>{if(error)throw error;RECOVER=false;toast('Mot de passe changé.');render()}).catch(e=>toast(AERR(e)));return}
- if(f.id==='relf'){S.releases.push({id:uid(),tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});save();closeSheet();render()}
+ if(f.id==='relf'){const r=f.dataset.id&&S.releases.find(x=>x.id===f.dataset.id);if(r)Object.assign(r,{tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});else S.releases.push({id:uid(),tcg:d.tcg,name:d.name.trim(),date:d.date,u:Date.now()});save();closeSheet();render()}
  else if(f.id==='sealf'){const q=Math.max(1,parseInt(d.qty)||1),cur=d.cur===''||d.cur==null?null:parseFloat(d.cur);
   const ex=S.sealed.find(x=>x.id===f.dataset.id);
   const c2=cur==null||isNaN(cur)?null:cur;
