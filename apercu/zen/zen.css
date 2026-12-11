@@ -152,3 +152,7 @@ html.zen .tcg[data-k=naruto]::after{background-position:center calc(100% + 34px)
 html.zen .home .tcgs.n3 .tcg[data-k=naruto]::after,html.zen .home .tcgs.n4 .tcg[data-k=naruto]::after{background-position:center calc(100% + 58px)!important}
 /* nouvelle version des nuages (déjà en bas) : même cadrage que les vagues */
 html.zen .tcg[data-k=naruto]::after,html.zen .home .tcgs.n3 .tcg[data-k=naruto]::after,html.zen .home .tcgs.n4 .tcg[data-k=naruto]::after{background:url(art/tuile-naruto.webp?v=2) center bottom/cover no-repeat!important}
+/* onglet actif : tache d'encre au pinceau (dessin d'Adrien), légèrement transparente ; icône et libellé passent en clair */
+html.zen .gdock button[aria-current=page],html.zen .gdock .dks[aria-current=page]{position:relative;isolation:isolate;background:none!important;box-shadow:none!important;color:#fbf8f1!important}
+html.zen .gdock [aria-current=page]::before{content:'';position:absolute;inset:-2px -4px;background:url(art/menu-actif.webp) center/100% 100% no-repeat;opacity:.85;z-index:-1;pointer-events:none}
+html.zen .gdock [aria-current=page] svg{filter:invert(1) hue-rotate(180deg) brightness(1.05)}
