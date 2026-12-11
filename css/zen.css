@@ -266,3 +266,9 @@ html.zen .zsb{height:env(safe-area-inset-top)!important;background:#e9d3ae!impor
 /* appli sous la barre d'état (iPhone) : l'en-tête garde sa hauteur en plus de la barre, et l'appli occupe tout l'écran jusqu'en bas */
 html.zen .top{height:calc(58px + env(safe-area-inset-top))!important;box-sizing:border-box}
 html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
+/* iPhone, appli installée : avec la barre d'état transparente, Safari compte la hauteur de l'écran sans cette barre ;
+   on rajoute sa hauteur pour que l'appli (et le menu du bas) descende jusqu'en bas de l'écran */
+@media (display-mode:standalone){@supports (-webkit-touch-callout:none){
+ html.zen body{top:0;bottom:auto;height:calc(100dvh + env(safe-area-inset-top))!important}
+ html.zen.zpage body::before{bottom:auto;height:calc(100dvh + env(safe-area-inset-top))}
+}}
