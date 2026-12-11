@@ -26,7 +26,7 @@ function packItems(k){
 let PKPZ=null;
 async function pkPrices(){if(PKPZ)return PKPZ;try{PKPZ=(await fetch('data/boosters-prix.json?d='+ymd()).then(r=>r.json())).p||{}}catch(e){PKPZ={}}return PKPZ}
 function packAuto(){const i=$('#packf [name=cur]'),l=$('#pkpz');if(!i||!SF||SF.curEdit)return;const v=PKPZ?.[SF.tcg+':'+SF.code];
- i.value=v!=null?String(v):'';if(l)l.textContent=v!=null?'prix Cardmarket du jour':''}
+ i.value=v!=null?String(v):String(SF.vals.cur??'');if(l)l.textContent=v!=null?'prix Cardmarket du jour':''}
 function drawPackNew(){
  const f=$('#packf');if(f&&SF)Object.assign(SF.vals,Object.fromEntries(new FormData(f)));const fn=$('#sfname');if(fn)SF.free=fn.value;
  const k=SF.tcg,w=SF.mode==='wish',v=SF.vals,all=packItems(k);
@@ -46,7 +46,7 @@ function drawPackNew(){
      :`<label>Quantité<input name="qty" type="number" min="1" inputmode="numeric" value="${esc(v.qty)}" required></label>`+num('cur','Prix actuel (€/u)<small id="pkpz" class="pkpz"></small>',v.cur,'facultatif')}
   <div class="row full"><button class="btn" type="submit">${w?'Ajouter aux souhaits':'Ajouter ce booster'}</button></div></form>`);
  const gb=$('#pkgr'),gc=gb?.querySelector('.chip.on');if(gb&&gc)gb.scrollLeft=gc.offsetLeft-gb.offsetLeft-(gb.clientWidth-gc.offsetWidth)/2;
- {const ci=$('#packf [name=cur]');if(ci)ci.addEventListener('input',()=>{SF.curEdit=!!ci.value;$('#pkpz')&&($('#pkpz').textContent='')})}
+ {const ci=$('#packf [name=cur]');if(ci){ci.readOnly=true;ci.tabIndex=-1;ci.placeholder='relevé cette nuit';ci.classList.add('ro');SF.curEdit=false}}/* prix du booster : rempli automatiquement (Cardmarket), non modifiable */
  pkPrices().then(packAuto);
  const qi=$('#pkq');if(qi)qi.addEventListener('input',()=>{SF.q=qi.value;gb?.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',!SF.q.trim()&&c.dataset.pkg===SF.grp));fillCar(true)});
  // seul le carrousel est redessiné quand on tape, pour garder le clavier ouvert
@@ -78,7 +78,7 @@ function wpForm(p){
  sheet(`<h2>${p?'Booster souhaité':'Ajouter un booster souhaité'}</h2>
  <form class="form" id="wpf" data-id="${p?esc(p.id):''}">
   <label>TCG<select name="tcg">${Object.entries(TCG).map(([k,v])=>`<option value="${k}" ${(p?.tcg||WT)===k?'selected':''}>${v.n}</option>`).join('')}</select></label>
-  <label>Prix actuel (€)<input name="cur" type="number" min="0" step="0.01" inputmode="decimal" value="${p?.cur??''}" placeholder="optionnel"></label>
+  <label>Prix actuel (€)<input name="cur" class="ro" type="number" value="${p?.cur??''}" placeholder="relevé cette nuit" readonly tabindex="-1"></label>
   <label class="full">Extension<input name="ext" required value="${esc(p?.ext||'')}" readonly></label>
   <label class="full">Me prévenir quand le prix passe sous (€)<input name="tg" type="number" min="0" step="0.01" inputmode="decimal" value="${p?.tg??''}" placeholder="facultatif"></label>
   <div class="row full">${p?`<button class="btn alt" type="button" data-act="wpdel" data-id="${esc(p.id)}">Retirer</button><button class="btn alt" type="button" data-act="wpbuy" data-id="${esc(p.id)}">Je l’ai acheté</button>`:''}<button class="btn" type="submit">${p?'Enregistrer':'Ajouter'}</button></div>

@@ -283,3 +283,8 @@ html.zen .wpick button[aria-pressed=true] i{background:var(--sumi)!important;col
 html.zen .wpick b{color:var(--sumi)!important}
 html.zen .tog{background:transparent!important;color:var(--sumi)!important}
 html.zen .mbox,html.zen .sheet{background:linear-gradient(180deg,rgba(234,214,180,.55),rgba(240,226,200,.35)),var(--gl,linear-gradient(#efe3cc,#efe3cc)),#efe3cc!important}
+/* logos à fond blanc (séries / extensions) : le blanc se fond dans le papier — mélange appliqué au cadre du logo */
+html.zen .band .lg,html.zen .lgp,html.zen .xlogo,html.zen .hs img{mix-blend-mode:multiply}
+/* champ en lecture seule (prix relevé automatiquement) : pas creusé, texte grisé, pas de curseur */
+html.zen input.ro.ro.ro.ro{box-shadow:none!important;background:rgba(31,28,26,.05)!important;color:var(--sumi2)!important;pointer-events:none;-webkit-user-select:none;user-select:none}
+html.zen input:not([type=checkbox]):not([type=radio]):not([type=range]),html.zen select,html.zen textarea,html.zen .sel{background:rgba(244,232,208,.7)!important}
