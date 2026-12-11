@@ -70,3 +70,20 @@ html.zen .home .tcg .ic{transform:scale(.92)}
 html.zen body{background:url(art/fond.webp) top center/100% auto no-repeat,#fff!important}
 html.zen body::after{display:none}
 html.zen .tcg::after{opacity:.35}
+
+/* icônes dessinées par Adrien */
+html.zen #sync svg *,html.zen .ib[data-go="tableau"] svg *,html.zen #dock [data-tab=accueil] svg *,html.zen #dock [data-tab=recherche] svg *,html.zen #dock [data-tab=amis] svg *,html.zen #dock [data-tab=reglages] svg *{display:none}
+html.zen #sync svg,html.zen .ib[data-go="tableau"] svg,html.zen #dock svg{background:center/contain no-repeat}
+html.zen #sync svg{background-image:url(ic/sync.png);width:28px;height:28px}
+html.zen .ib[data-go="tableau"] svg{background-image:url(ic/dash.png);width:30px;height:30px}
+html.zen #dock [data-tab=accueil] svg{background-image:url(ic/home.png)}
+html.zen #dock [data-tab=recherche] svg{background-image:url(ic/cam.png)}
+html.zen #dock [data-tab=amis] svg{background-image:url(ic/friends.png)}
+html.zen #dock [data-tab=reglages] svg{background-image:url(ic/settings.png)}
+html.zen #dock svg{width:27px;height:27px}
+/* onglet actif : papier cerné d'encre, libellé vermillon (les icônes restent dans leurs couleurs) */
+html.zen .gdock button[aria-current=page],html.zen .gdock .dks[aria-current=page]{background:#efe6d4!important;color:var(--shu)!important;box-shadow:inset 0 0 0 1.5px var(--sumi)}
+html.zen .gdock [aria-current=page] svg{color:var(--shu)}
+/* nouvel arrière-plan */
+html.zen body{background-image:url(art/fond2.webp)!important}
+html.zen .bcase.big{background:rgba(251,248,241,.8)!important}
