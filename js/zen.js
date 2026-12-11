@@ -16,7 +16,9 @@
  new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(go,1000);go()})();
 
-/* écran de lancement : le sceau sur papier, effacé en fondu dès que la première page est affichée (au moins 0,6 s, au plus 3 s) */
+/* écran de lancement : le sceau sur papier, affiché au moins 2 s, puis effacé en fondu une fois la première page, les polices et l'effet verre prêts (au plus 5 s) */
 (()=>{const sp=document.getElementById('zsplash');if(!sp)return;const t0=performance.now();let done=false;
- const hide=()=>{if(done)return;done=true;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)},Math.max(0,600-(performance.now()-t0)))};
- const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);hide()}},100);setTimeout(()=>{clearInterval(iv);hide()},3000)})();
+ const hide=()=>{if(done)return;done=true;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)},Math.max(0,2000-(performance.now()-t0)))};
+ const ready=()=>new Promise(r=>{const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);r()}},100)});
+ Promise.all([ready(),document.fonts?.ready||Promise.resolve(),new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r))]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(hide)));
+ setTimeout(hide,5000)})();
