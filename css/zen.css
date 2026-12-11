@@ -275,3 +275,5 @@ html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
 }}
 /* autres pages : la barre de l'heure laisse voir le papier de fond, même ton que l'en-tête */
 html.zen.zpage .zsb{background:transparent!important}
+/* menu du bas plus près du bord de l'écran (garde un petit espace au-dessus de la barre d'accueil de l'iPhone) */
+html.zen .gdock{margin-bottom:max(6px,calc(env(safe-area-inset-bottom) - 22px))!important}
