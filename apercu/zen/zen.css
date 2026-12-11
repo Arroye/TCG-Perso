@@ -136,3 +136,8 @@ html.zen body{background-image:url(art/fond3.webp)!important}
 /* nom du jeu et nombre de cartes : halo papier pour rester lisibles sur les illustrations */
 html.zen .tcg b,html.zen .tcg small{position:relative;z-index:1;text-shadow:0 0 2px #f6f0e4,0 0 5px #f6f0e4,0 0 9px #f6f0e4,0 0 14px rgba(246,240,228,.9)}
 html.zen .tcg small{color:var(--sumi2)!important;font-weight:700}
+/* nom + nombre de cartes dans un petit encadré, mêmes contours en relief que les tuiles */
+html.zen .tcg b,html.zen .tcg small{text-shadow:none}
+html.zen .tlab{position:relative;z-index:1;display:grid;justify-items:center;gap:1px;padding:5px 14px 6px;border-radius:10px;background:rgba(246,240,228,.78);
+ box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 3px 3px 6px -3px rgba(255,255,255,.5),inset -3px -3px 6px -3px rgba(31,28,26,.12)}
+html.zen .home .tcgs.n3 .tcg .tlab,html.zen .home .tcgs.n4 .tcg .tlab{grid-row:2/4;grid-column:2;justify-items:start;padding:4px 10px 5px}
