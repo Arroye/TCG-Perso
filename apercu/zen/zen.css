@@ -65,3 +65,8 @@ html.zen .bcase.big .bfan{margin:0 -14px}
 html.zen .bstk>span{height:118cqh;bottom:-34%;left:calc(50% - (60cqh + (var(--n) - 1) * 46cqh) / 2 + var(--i) * 46cqh);transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg));filter:drop-shadow(0 4px 8px rgba(31,28,26,.25))}
 html.zen .bcase.big:hover .bstk>span{transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 9deg)) translateY(-6px)}
 html.zen .home .tcg .ic{transform:scale(.92)}
+
+/* illustration d'Adrien (1170 × 2532, plein écran) : remplace le soleil, les montagnes, la vague et la texture */
+html.zen body{background:url(art/fond.webp) top center/100% auto no-repeat,#fff!important}
+html.zen body::after{display:none}
+html.zen .tcg::after{opacity:.35}
