@@ -141,3 +141,7 @@ html.zen .tcg b,html.zen .tcg small{text-shadow:none}
 html.zen .tlab{position:relative;z-index:1;display:grid;justify-items:center;gap:1px;padding:5px 14px 6px;border-radius:10px;background:rgba(246,240,228,.78);
  box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 3px 3px 6px -3px rgba(255,255,255,.5),inset -3px -3px 6px -3px rgba(31,28,26,.12)}
 html.zen .home .tcgs.n3 .tcg .tlab,html.zen .home .tcgs.n4 .tcg .tlab{grid-row:2/4;grid-column:2;justify-items:start;padding:4px 10px 5px}
+/* seulement le nombre de cartes dans un petit encadré en relief ; le nom reste libre */
+html.zen .tcg small{position:relative;z-index:1;display:inline-block;padding:3px 10px 4px;border-radius:8px;background:rgba(246,240,228,.8);
+ box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 3px 3px 6px -3px rgba(255,255,255,.5),inset -3px -3px 6px -3px rgba(31,28,26,.12)}
+html.zen .home .tcgs.n3 .tcg small,html.zen .home .tcgs.n4 .tcg small{padding:2px 8px 3px}
