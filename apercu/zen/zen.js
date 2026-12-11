@@ -1,11 +1,17 @@
-/* aperçu Zen : tuiles en verre — l'arrière-plan est redessiné dans chaque tuile, légèrement grossi autour de son centre */
-(()=>{const Z=1.14,SEL='.tcg,.hs,.rel,.bcase,.gdock,.panel',IMG='apercu/zen/art/fond3.webp',RW=1170,RH=2532;let raf=0;
- const run=()=>{raf=0;
-const W=document.body.clientWidth,H=W*RH/RW,sx=scrollX,sy=scrollY;
+/* aperçu Zen : tuiles en verre — l'arrière-plan est redessiné dans chaque tuile, légèrement grossi autour de son centre.
+   Accueil : grande illustration qui défile avec la page. Autres pages : papier sans illustration, fixe derrière le contenu. */
+(()=>{const Z=1.14,RW=1170,RH=2532,
+ SEL='.tcg,.hs,.rel,.bcase,.gdock,.panel,.band,.brow,.rw,.dv,.wg,.scanbig,.pgv.binder,.mbox,.sheet,.mytcg>button',
+ HOME='apercu/zen/art/fond3.webp',PAGE='apercu/zen/art/fond-page.webp';let raf=0;
+ const isHome=()=>{const h=decodeURIComponent(location.hash.slice(1));return !h||h==='accueil'};
+ const run=()=>{raf=0;const home=isHome(),R=document.documentElement;R.classList.toggle('zhome',home);R.classList.toggle('zpage',!home);
+  const vw=R.clientWidth,vh=innerHeight;let ix,iy,IW,IH,img;
+  if(home){IW=document.body.clientWidth;IH=IW*RH/RW;ix=-scrollX;iy=-scrollY;img=HOME}
+  else{const s=Math.max(vw/RW,vh/RH);IW=RW*s;IH=RH*s;ix=(vw-IW)/2;iy=0;img=PAGE}
   for(const el of document.querySelectorAll(SEL)){const r=el.getBoundingClientRect();if(!r.width)continue;
-   const ox=r.left+sx,oy=r.top+sy,px=-(Z*ox+(Z-1)*r.width/2)-el.clientLeft,py=-(Z*oy+(Z-1)*r.height/2)-el.clientTop;
-   el.style.setProperty('--gl',`url(${IMG}) ${px.toFixed(1)}px ${py.toFixed(1)}px/${(W*Z).toFixed(1)}px ${(H*Z).toFixed(1)}px no-repeat`)}};
+   const px=Z*(ix-r.left)-(Z-1)*r.width/2-el.clientLeft,py=Z*(iy-r.top)-(Z-1)*r.height/2-el.clientTop;
+   el.style.setProperty('--gl',`url(${img}) ${px.toFixed(1)}px ${py.toFixed(1)}px/${(IW*Z).toFixed(1)}px ${(IH*Z).toFixed(1)}px no-repeat`)}};
  const go=()=>{if(!raf)raf=requestAnimationFrame(run)};
- addEventListener('scroll',go,true);addEventListener('resize',go);
+ addEventListener('scroll',go,true);addEventListener('resize',go);addEventListener('hashchange',go);
  new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(go,1000);go()})();

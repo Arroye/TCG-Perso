@@ -161,3 +161,84 @@ html.zen .gdock [aria-current=page]::before{inset:0 2px;background-image:url(art
 html.zen .home .rel:not(.fw)>:not(.l){display:none!important}html.zen .home .rel:not(.fw){gap:0;padding-top:11px;padding-bottom:11px}
 html.zen .tcg[data-k=riftbound]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-riftbound.webp?v=3) center bottom/cover no-repeat;pointer-events:none;z-index:-1}
 html.zen img.tic[src*="logos/riftbound"]{content:url(art/logo-riftbound.webp?v=1)}
+
+/* ================= autres pages ================= */
+html.zen{--rel:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 4px 4px 8px -4px rgba(255,255,255,.5),inset -4px -4px 8px -4px rgba(31,28,26,.12);
+ --creux:inset 1.5px 1.5px 0 rgba(31,28,26,.22),inset -1.5px -1.5px 0 rgba(255,255,255,.9),inset 3px 3px 6px -3px rgba(31,28,26,.14);
+ --verre:linear-gradient(rgba(251,248,241,.42),rgba(251,248,241,.42)),var(--gl,rgba(251,248,241,.5))}
+/* fond : papier sans illustration, fixe derrière le contenu */
+html.zen.zpage{background:#fff}
+html.zen.zpage body{background:transparent!important}
+html.zen.zpage body::before{content:'';position:fixed;inset:0;background:url(art/fond-page.webp) center top/cover no-repeat;z-index:-1;pointer-events:none}
+
+/* blocs : même verre en relief que les tuiles de l'accueil */
+html.zen .band,html.zen .bt.brow,html.zen .rw.rlr,html.zen .dv,html.zen .wg,html.zen .wg.wcard,html.zen .pgv.binder,html.zen .mytcg>button{
+ background:var(--verre)!important;border:0!important;box-shadow:var(--rel)!important}
+html.zen .band.done{box-shadow:var(--rel),inset 0 -3px 0 var(--shu)!important}
+html.zen .dv b,html.zen .dv strong{font-family:'Shippori Mincho B1',serif}
+html.zen .wth{background:rgba(31,28,26,.06)}
+
+/* cases vides des classeurs : creusées dans le papier */
+html.zen .slot{background:rgba(246,240,228,.55)!important;box-shadow:var(--creux)!important;border-radius:6px}
+html.zen .slot .nm{background:rgba(251,248,241,.92)!important;border-color:rgba(31,28,26,.2)!important;font-family:'Shippori Mincho B1',serif}
+
+/* barres de progression : encre vermillon */
+html.zen .pg{background:rgba(31,28,26,.1)!important;box-shadow:var(--creux)}
+html.zen .pg>*,html.zen .pg i,html.zen .pg b{background:var(--shu)!important}
+
+/* sélecteurs (Tous / jeux / Clair-Sombre) : rail creusé, choix actif = tache d'encre du menu */
+html.zen .seg{background:rgba(246,240,228,.5)!important;box-shadow:var(--creux)!important;border:0!important}
+html.zen .seg>button{background:transparent!important;box-shadow:none!important;color:var(--sumi2);position:relative;isolation:isolate}
+html.zen .seg>button[aria-pressed=true],html.zen .seg>button.on,html.zen .seg>button[aria-selected=true]{color:#fbf8f1!important;background:transparent!important;box-shadow:none!important}
+html.zen .seg>button[aria-pressed=true]::before,html.zen .seg>button.on::before,html.zen .seg>button[aria-selected=true]::before{content:'';position:absolute;inset:-1px -2px;background:url(art/menu-actif.webp?v=2) center/100% 100% no-repeat;opacity:.88;z-index:-1}
+html.zen .seg>button[aria-pressed=true] img,html.zen .seg>button.on img,html.zen .seg>button[aria-pressed=true] svg,html.zen .seg>button.on svg{filter:drop-shadow(0 0 1.5px #fbf8f1) drop-shadow(0 0 1.5px #fbf8f1)}
+
+/* champs de saisie : creusés */
+html.zen input:not([type=checkbox]):not([type=radio]):not([type=range]),html.zen select,html.zen textarea,html.zen .sel{background:rgba(251,248,241,.7)!important;border:0!important;box-shadow:var(--creux)!important;color:var(--sumi)}
+
+/* boutons : encre pleine en relief ; secondaires en verre */
+html.zen .btn{background:var(--sumi)!important;color:#fbf8f1!important;border:0!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.22),inset -1.5px -1.5px 0 rgba(0,0,0,.5)!important;font-weight:700;letter-spacing:.02em}
+html.zen .btn.alt,html.zen .btn.alt.bgt,html.zen label.btn.alt{background:rgba(251,248,241,.55)!important;color:var(--sumi)!important;box-shadow:var(--rel)!important}
+html.zen .btn.dsc{background:#3b3a6e!important}
+
+/* grand bouton « Scanner votre carte » : verre en relief, appareil vermillon */
+html.zen .scanbig{background:var(--verre)!important;box-shadow:var(--rel)!important;color:var(--sumi)!important}
+html.zen .scanbig b,html.zen .scanbig strong{font-family:'Shippori Mincho B1',serif;color:var(--sumi)}
+html.zen .scanbig small,html.zen .scanbig span{color:var(--sumi2)}
+html.zen .scanbig svg{color:var(--shu)!important}
+
+/* Mes TCG : coche en sceau vermillon (hanko) */
+html.zen .mytcg>button{color:var(--sumi)}
+html.zen .mytcg>button[aria-pressed=true]{box-shadow:var(--rel),inset 0 0 0 1.5px rgba(184,50,42,.55)!important}
+html.zen .mytcg>button i{background:var(--shu)!important;border-color:var(--shu)!important;border-radius:6px!important}
+html.zen .mytcg>button[aria-pressed=false] i{background:transparent!important;box-shadow:var(--creux);border:0!important}
+html.zen .mytcg b{font-family:'Shippori Mincho B1',serif}
+
+/* interrupteurs : vermillon quand activé */
+html.zen .sw,html.zen .tog{accent-color:var(--shu)}
+html.zen [aria-checked=true] i,html.zen input:checked+i{background:var(--shu)!important}
+
+/* titres de sections dans les panneaux */
+html.zen .panel h2,html.zen .panel h3{font-size:18px}
+
+/* fiche de carte et feuilles du bas : papier en verre, relief */
+html.zen .mbox,html.zen .sheet{background:linear-gradient(rgba(251,248,241,.8),rgba(251,248,241,.8)),var(--gl,var(--paper2))!important;box-shadow:var(--rel),0 -10px 30px rgba(31,28,26,.18)!important;border:0!important}
+html.zen .mbox h2,html.zen .sheet h2,html.zen .mbox .nm{font-family:'Shippori Mincho B1',serif}
+html.zen .modal{background:rgba(31,28,26,.38)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+
+/* pagination */
+html.zen .pager button,html.zen .pgn button,html.zen button.pgb{background:rgba(251,248,241,.55)!important;box-shadow:var(--rel)!important;border:0!important}
+/* corrections */
+html.zen .seg>button[data-theme-set]{color:var(--sumi2)!important;text-shadow:none!important}
+html.zen .seg>button[aria-pressed=true],html.zen .seg>button[aria-pressed=true] *{color:#fbf8f1!important;text-shadow:none!important}
+html.zen .mytcg>button[aria-pressed=true]{border:0!important}
+html.zen .mytcg>button[aria-pressed=true] i{background-color:var(--shu)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf8f1' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")!important;background-position:center!important;background-size:12px!important;background-repeat:no-repeat!important;transform:rotate(-4deg)}
+html.zen .mytcg [aria-pressed=false]{opacity:.6}
+/* titres d'extensions / séries : plus de cartouche blanc derrière les logos, le blanc des logos se fond dans le papier */
+html.zen .band .lg{background:transparent!important}
+html.zen .band .lg img,html.zen .hs img,html.zen .rc img,html.zen .pkm img{mix-blend-mode:multiply}
+html.zen .band .lg span{color:var(--sumi2)}
+/* autres fonds blancs restants → verre en relief */
+html.zen .fr,html.zen .ost button,html.zen .nav,html.zen .pkopt,html.zen .wpick button,html.zen .mclose,html.zen .big2>*,html.zen .dragc,html.zen .rc,html.zen .pkm,html.zen .rw{background:rgba(251,248,241,.55)!important;border:0!important;box-shadow:var(--rel)!important}
+html.zen .pkopt[aria-pressed=true],html.zen .wpick button[aria-pressed=true],html.zen .ost button[aria-pressed=true]{background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .mimg{background:transparent!important}
