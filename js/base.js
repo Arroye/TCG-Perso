@@ -5,7 +5,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 /* ---------- utilitaires ---------- */
 const API='https://api.tcgdex.net/v2/fr';
 /* apparence : auto (suit le téléphone), clair ou sombre */
-const setTheme=m=>{try{localStorage.setItem('ctcg-theme',m)}catch(e){}if(m==='light'||m==='dark')document.documentElement.dataset.theme=m;else delete document.documentElement.dataset.theme;const dk=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.querySelector('meta[name=theme-color]')?.setAttribute('content',dk?'#111716':'#ffffff')};
+const setTheme=m=>{m='light';/* thème Zen : toujours clair */try{localStorage.setItem('ctcg-theme',m)}catch(e){}if(m==='light'||m==='dark')document.documentElement.dataset.theme=m;else delete document.documentElement.dataset.theme;const dk=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.querySelector('meta[name=theme-color]')?.setAttribute('content',dk?'#111716':'#e9d3ae')};
 setTheme((()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})());
 matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>setTheme((()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})()));
 const DAY=864e5;
