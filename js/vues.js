@@ -801,7 +801,7 @@ function vWish(){
  WL=C;
  app.innerHTML=`<div class="view" style="gap:10px">
   <div class="seg tc">${Object.keys(TCG).map(k=>`<button data-wt="${k}" aria-pressed="${k===WT}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
-  <div class="seg"><button data-wk="c" aria-pressed="${WK==='c'}">Cartes · ${C.length}${C.length?' · '+eur(tc):''}</button><button data-wk="b" aria-pressed="${WK==='b'}">Boosters · ${P.length}${P.length?' · '+eur(tp):''}</button></div>
+  <div class="seg"><button data-wk="c" aria-pressed="${WK==='c'}">Cartes${C.length?' · '+eur(tc):''}</button><button data-wk="b" aria-pressed="${WK==='b'}">Boosters${P.length?' · '+eur(tp):''}</button></div>
   <div class="grow" id="pv"></div></div>`;
  if(WK==='c')pager($('#pv'),'souhaits-'+WT,C,(c,i)=>pocket(c,i,'w').replace('pk miss','pk').replace(/<span class="ln">.*?<\/span><\/button>$/,`<span class="ln"><span>${esc(c.lid||'')}</span><span style="color:var(--hd)">${eur(c.e.pn)}</span></span></button>`).replace('<span class="slot">',`<span class="slot">${alertHit(c.e)?`<span class="alr">${I.bell}Prix atteint</span>`:c.e.tg!=null?`<span class="alr off">${I.bell}${eur(c.e.tg)}</span>`:''}`),
   {mode:'card',ratio:88/63,extra:18,gap:8,empty:FRIEND?'Aucune carte souhaitée dans ce jeu.':WT==='naruto'?'Ouvre une carte de ton classeur Naruto et touche le cœur.':'Ouvre une carte et touche le cœur pour l’ajouter ici.'});
