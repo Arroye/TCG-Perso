@@ -261,3 +261,5 @@ html.zen .zsb{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inse
  background:linear-gradient(180deg,rgba(31,28,26,.82) 0,rgba(31,28,26,.6) 70%,rgba(31,28,26,0) 100%)}
 /* l'illustration de l'accueil commence sous la barre d'état ; au-dessus, le beige du papier */
 html.zen.zhome body{background:url(../img/zen/art/fond3.webp) center env(safe-area-inset-top)/100% auto no-repeat,linear-gradient(#e9d3ae,#e9d3ae) top/100% env(safe-area-inset-top) no-repeat,#fff!important}
+/* barre d'état : même beige que le haut de l'illustration de l'accueil (au lieu du lavis d'encre) */
+html.zen .zsb{height:env(safe-area-inset-top)!important;background:#e9d3ae!important}
