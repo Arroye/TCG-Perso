@@ -228,3 +228,4 @@ html.zen .mini[data-act=reledit] svg{width:17px;height:17px}
 html.zen .bempty svg{display:none}
 html.zen .bempty::before{content:"";height:70cqh;aspect-ratio:360/520;background:url(../img/zen/art/booster-vide.webp) center/contain no-repeat}
 html.zen .bempty{color:var(--sumi2)}
+html.zen .btn.apl{background:#000!important;color:#fff!important}

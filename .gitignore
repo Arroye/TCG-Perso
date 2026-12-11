@@ -1,0 +1,5 @@
+mobile/node_modules/
+mobile/ios/App/App/public/
+mobile/ios/App/build/
+mobile/ios/DerivedData/
+.DS_Store

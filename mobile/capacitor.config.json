@@ -1,0 +1,27 @@
+{
+  "appId": "fr.arroye.classeurtcg",
+  "appName": "Classeur TCG",
+  "webDir": "www",
+  "server": {
+    "url": "https://arroye.github.io/TCG-Perso/",
+    "errorPath": "hors-ligne.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#e9d3ae",
+    "limitsNavigationsToAppBoundDomains": true,
+    "scheme": "Classeur TCG"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#e9d3ae",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "overlaysWebView": true
+    }
+  }
+}

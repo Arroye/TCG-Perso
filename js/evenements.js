@@ -82,6 +82,7 @@ document.addEventListener('click',ev=>{
  else if(a==='bksel'){BKSEL=id||'';loadBackups()}
  else if(a==='bkok')restoreBackup(id);
  else if(a==='discord')discordAuth(false);
+ else if(a==='apple')appleAuth();
  else if(a==='dlink')discordAuth(true);
  else if(a==='logout'){sbInit().then(c=>c.auth.signOut()).then(()=>{toast('Déconnecté.');render()})}
  else if(a==='facc'||a==='fref'||a==='fdel')friendAct(a,id);

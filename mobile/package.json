@@ -1,0 +1,19 @@
+{
+  "name": "classeur-tcg-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Classeur TCG — appli iOS (Capacitor) qui affiche l'appli web publiée",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

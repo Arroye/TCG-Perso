@@ -38,7 +38,9 @@ ${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-
    <li>Onglet <b>Actions</b> du dépôt › <b>Relevé de nuit</b> › <b>Run workflow</b> pour le lancer une première fois.</li></ol></details></div>
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
  <div class="panel row"><button class="btn alt" data-act="export">Sauvegarde (.json)</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
- <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p></div>`;
+ <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
+ <p class="note">Classeur TCG est une application de fan, non officielle, sans lien avec The Pokémon Company, Nintendo, Bandai, Shūeisha, Riot Games ni Cardmarket. Les noms, logos et visuels des cartes appartiennent à leurs propriétaires respectifs.</p>
+ <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a></p></div>`;
  cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});
 }
 function readImg(file,max,cb){

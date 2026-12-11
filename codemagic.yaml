@@ -1,0 +1,42 @@
+# Classeur TCG — fabrication de l'appli iOS dans le cloud (Codemagic), sans Mac.
+# Lancement à la main depuis codemagic.io (bouton « Start new build ») : rien ne part tout seul à chaque modification.
+# L'appli iOS affiche l'appli web publiée (https://arroye.github.io/TCG-Perso/) : les changements de l'appli web
+# arrivent donc sur l'iPhone sans repasser par l'App Store. Il ne faut refaire un build que si on change
+# l'icône, le nom, les permissions ou le dossier mobile/.
+workflows:
+  ios-app-store:
+    name: iOS · App Store (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Classeur TCG          # nom de la clé API App Store Connect ajoutée dans Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: fr.arroye.classeurtcg
+      vars:
+        APP_STORE_APPLE_ID: 0                  # à remplacer par l'« Apple ID » de l'appli (App Store Connect › Informations sur l'app)
+    scripts:
+      - name: Dépendances
+        script: cd mobile && npm ci
+      - name: Préparer le projet iOS
+        script: cd mobile && npx cap sync ios
+      - name: Certificats et profil de signature
+        script: xcode-project use-profiles
+      - name: Numéro de build (un de plus que le dernier envoyé)
+        script: |
+          LAST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $((LAST + 1));/g" mobile/ios/App/App.xcodeproj/project.pbxproj
+      - name: Fabriquer l'appli (.ipa)
+        script: |
+          xcode-project build-ipa \
+            --project mobile/ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
