@@ -273,3 +273,5 @@ html.zen body{position:fixed;inset:0;height:auto!important;width:auto}
  html.zen body{position:static;inset:auto;height:100%!important;min-height:100%}
  html.zen.zpage body::before{bottom:auto;height:calc(100% + env(safe-area-inset-top))}
 }}
+/* autres pages : la barre de l'heure laisse voir le papier de fond, même ton que l'en-tête */
+html.zen.zpage .zsb{background:transparent!important}
