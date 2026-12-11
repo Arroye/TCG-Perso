@@ -249,3 +249,4 @@ html.zen .mbox .prices>div{background:rgba(251,244,230,.5)!important;box-shadow:
 html.zen .mbox .macts button,html.zen .mbox .btn.alt{background:rgba(251,244,230,.55)!important}
 html.zen .mbox .qb,html.zen .mbox button.plus,html.zen .mbox [data-act=inc]{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet [aria-pressed=true]:not(.seg>button){background:var(--sumi)!important;color:#fbf8f1!important}
+html.zen .seg>button img,html.zen .seg>button svg{filter:none!important}
