@@ -116,3 +116,6 @@ html.zen .home .tcgs.n3 .tcg .ic img,html.zen .home .tcgs.n4 .tcg .ic img,html.z
 html.zen .home .tcgs.n3 .tcg b,html.zen .home .tcgs.n4 .tcg b{grid-row:2;grid-column:2;font-size:15px;line-height:1.15}
 html.zen .home .tcgs.n3 .tcg small,html.zen .home .tcgs.n4 .tcg small{grid-row:3;grid-column:2}
 html.zen .home .tcgs.n3 .tcg:last-child{justify-content:center}
+/* relief : lumière venant d'en haut à droite → liseré blanc en haut et à droite, liseré sombre à gauche et en bas (très léger) */
+html.zen .tcg,html.zen .tcg.neon,html.zen .hs,html.zen .rel,html.zen .bcase,html.zen .bcase.big,html.zen .gdock,html.zen .panel,html.zen .reg .panel{border:0!important;
+ box-shadow:inset -1.5px 1.5px 0 rgba(255,255,255,.95),inset 1.5px -1.5px 0 rgba(31,28,26,.32),inset -4px 4px 8px -4px rgba(255,255,255,.5),inset 4px -4px 8px -4px rgba(31,28,26,.12),3px 3px 0 rgba(31,28,26,.18)!important}
