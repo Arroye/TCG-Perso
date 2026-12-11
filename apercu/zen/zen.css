@@ -158,3 +158,4 @@ html.zen .gdock [aria-current=page]::before{content:'';position:absolute;inset:-
 html.zen .gdock [aria-current=page] svg{filter:invert(1) hue-rotate(180deg) brightness(1.05)}
 html.zen .gdock [aria-current=page]::before{inset:4px 6px}
 html.zen .gdock [aria-current=page]::before{inset:0 2px;background-image:url(art/menu-actif.webp?v=2)}
+html.zen .home .rel:not(.fw)>:not(.l){display:none!important}html.zen .home .rel:not(.fw){gap:0;padding-top:11px;padding-bottom:11px}
