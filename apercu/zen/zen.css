@@ -145,3 +145,4 @@ html.zen .home .tcgs.n3 .tcg .tlab,html.zen .home .tcgs.n4 .tcg .tlab{grid-row:2
 html.zen .tcg small{position:relative;z-index:1;display:inline-block;padding:3px 10px 4px;border-radius:8px;background:rgba(246,240,228,.8);
  box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(31,28,26,.32),inset 3px 3px 6px -3px rgba(255,255,255,.5),inset -3px -3px 6px -3px rgba(31,28,26,.12)}
 html.zen .home .tcgs.n3 .tcg small,html.zen .home .tcgs.n4 .tcg small{padding:2px 8px 3px}
+html.zen .tcg[data-k=naruto]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-naruto.webp) center bottom/cover no-repeat;pointer-events:none;z-index:-1}
