@@ -104,3 +104,8 @@ html.zen .tcg::after{display:none}
 html.zen .gdock{border-radius:24px}
 /* menu du bas : même verre, avec un léger voile papier pour que les libellés restent lisibles sur les vagues */
 html.zen .gdock{background:linear-gradient(rgba(251,248,241,.62),rgba(251,248,241,.62)),var(--gl,transparent)!important}
+/* voile papier léger sur toutes les tuiles en verre */
+html.zen .tcg,html.zen .tcg.neon,html.zen .hs,html.zen .rel,html.zen .bcase,html.zen .bcase.big,html.zen .panel,html.zen .reg .panel{background:linear-gradient(rgba(251,248,241,.42),rgba(251,248,241,.42)),var(--gl,transparent)!important}
+/* synchronisation : rotation dans l'autre sens, icône à la taille des voisines */
+html.zen #sync[data-s=busy] svg{animation-direction:reverse}
+html.zen #sync svg{width:25px;height:25px}
