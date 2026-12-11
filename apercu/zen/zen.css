@@ -78,7 +78,7 @@ html.zen #sync svg{background-image:url(ic/sync.png);width:28px;height:28px}
 html.zen .ib[data-go="tableau"] svg{background-image:url(ic/dash.png);width:30px;height:30px}
 html.zen #dock [data-tab=accueil] svg{background-image:url(ic/home.png)}
 html.zen #dock [data-tab=recherche] svg{background-image:url(ic/cam.png)}
-html.zen #dock [data-tab=amis] svg{background-image:url(ic/friends.png)}
+html.zen #dock [data-tab=amis] svg{background-image:url(ic/friends.png?v=2)}
 html.zen #dock [data-tab=reglages] svg{background-image:url(ic/settings.png)}
 html.zen #dock svg{width:27px;height:27px}
 /* onglet actif : papier cerné d'encre, libellé vermillon (les icônes restent dans leurs couleurs) */
