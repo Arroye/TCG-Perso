@@ -159,4 +159,5 @@ html.zen .gdock [aria-current=page] svg{filter:invert(1) hue-rotate(180deg) brig
 html.zen .gdock [aria-current=page]::before{inset:4px 6px}
 html.zen .gdock [aria-current=page]::before{inset:0 2px;background-image:url(art/menu-actif.webp?v=2)}
 html.zen .home .rel:not(.fw)>:not(.l){display:none!important}html.zen .home .rel:not(.fw){gap:0;padding-top:11px;padding-bottom:11px}
-html.zen .tcg[data-k=riftbound]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-riftbound.webp) center bottom/cover no-repeat;pointer-events:none;z-index:-1}
+html.zen .tcg[data-k=riftbound]::after{content:'';display:block!important;position:absolute;inset:0;left:0;bottom:0;width:auto;height:auto;border-radius:inherit;background:url(art/tuile-riftbound.webp?v=3) center bottom/cover no-repeat;pointer-events:none;z-index:-1}
+html.zen img.tic[src*="logos/riftbound"]{content:url(art/logo-riftbound.webp?v=1)}
