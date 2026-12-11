@@ -6,7 +6,7 @@
  const isHome=()=>{const h=decodeURIComponent(location.hash.slice(1));return !h||h==='accueil'};
  const run=()=>{raf=0;const home=isHome(),R=document.documentElement;R.classList.toggle('zhome',home);R.classList.toggle('zpage',!home);
   const vw=R.clientWidth,vh=innerHeight;let ix,iy,IW,IH,img;
-  if(home){IW=document.body.clientWidth;IH=IW*RH/RW;ix=-scrollX;iy=-scrollY;img=HOME}
+  if(home){const sa=parseFloat(getComputedStyle(document.querySelector('.top')||R).paddingTop)||0;IW=document.body.clientWidth;IH=IW*RH/RW;ix=-scrollX;iy=sa-scrollY;img=HOME}
   else{const s=Math.max(vw/RW,vh/RH);IW=RW*s;IH=RH*s;ix=(vw-IW)/2;iy=0;img=PAGE}
   for(const el of document.querySelectorAll(SEL)){const r=el.getBoundingClientRect();if(!r.width)continue;
    const px=Z*(ix-r.left)-(Z-1)*r.width/2-el.clientLeft,py=Z*(iy-r.top)-(Z-1)*r.height/2-el.clientTop;
