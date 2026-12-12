@@ -34,6 +34,8 @@ document.addEventListener('click',ev=>{
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='oset')openSet(el.dataset.k,+el.dataset.d);
  else if(a==='tcgtog')tcgToggle(el.dataset.k);
+ else if(a==='npref'){const k=el.dataset.k,v=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',v);setNPref(k,v);if(v&&NPERM!=='granted')pushAsk().then(()=>{const p=$('#npan');if(p)p.outerHTML=notifPanel()})}
+ else if(a==='pushask'){pushAsk().then(ok=>{const p=$('#npan');if(p)p.outerHTML=notifPanel();if(!ok&&NPERM==='denied')toast('Notifications refusées : tu peux les autoriser dans les Réglages de l’iPhone.')})}
  else if(a==='tilt'){const v=!tiltOn();try{localStorage.setItem('ctcg-tilt',v?'1':'0')}catch(e){}el.setAttribute('aria-pressed',v);if(v){GYRO=false;gyroInit()}toast(v?'Le reflet suivra l’inclinaison du téléphone.':'Le reflet suivra ton doigt.')}
  else if(a==='wcust')wSheet();
  else if(a==='bgpick')bgSheet(el.dataset.k);
@@ -115,9 +117,9 @@ document.addEventListener('submit',ev=>{
   const wp=f.dataset.wp&&S.wpacks.find(x=>x.id===f.dataset.wp);if(wp){wp.del=true;wp.u=Date.now()}
   save();closeSheet();toast(ex?'Booster mis à jour.':'Booster ajouté.');render()}
  else if(f.id==='wpf'){const fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x},c2=fl(d.cur),tg=fl(d.tg),ex=S.wpacks.find(x=>x.id===f.dataset.id);
-  if(ex)Object.assign(ex,{tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});else S.wpacks.push({id:uid(),tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});
+  if(ex)Object.assign(ex,{tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});else S.wpacks.push({id:uid(),tcg:d.tcg,ext:d.ext.trim(),cur:c2,tg,u:Date.now()});if(tg!=null)pushAfterAlert();
   WT=d.tcg;WK='b';save();closeSheet();render()}
- else if(f.id==='tgf'){const e=S.cards[f.dataset.id],v=d.tg===''?null:parseFloat(d.tg);if(e){e.tg=v==null||isNaN(v)?null:v;e.u=Date.now();save();drawModal();toast(e.tg==null?'Alerte retirée.':alertHit(e)?'Le prix est déjà sous ta cible !':`Alerte enregistrée : sous ${eur(e.tg)}.`)}}
+ else if(f.id==='tgf'){const e=S.cards[f.dataset.id],v=d.tg===''?null:parseFloat(d.tg);if(e){e.tg=v==null||isNaN(v)?null:v;e.u=Date.now();save();if(e.tg!=null)pushAfterAlert();drawModal();toast(e.tg==null?'Alerte retirée.':alertHit(e)?'Le prix est déjà sous ta cible !':`Alerte enregistrée : sous ${eur(e.tg)}.`)}}
  else if(f.id==='packf'&&SF){const k=SF.tcg,code=SF.code,name=code?extName(k,code):($('#sfname')?.value||'').trim();if(!name){toast('Choisis une extension.');return}
   const imgs=code?packImgs(k,code):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
   if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}

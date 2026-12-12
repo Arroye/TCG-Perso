@@ -3,6 +3,7 @@ on:
   schedule:
     - cron: '17 2 * * *'   # chaque nuit vers 3 h 17 (heure de Paris en hiver)
     - cron: '43 5 * * *'   # secours vers 6 h 43 : GitHub saute parfois un lancement programmé
+    - cron: '2 8 * * *'    # vers 9 h : envoi des notifications préparées pendant la nuit (rien d'autre)
   workflow_dispatch:
     inputs:
       mode:
@@ -32,7 +33,7 @@ jobs:
           SUPABASE_URL: https://vuavolwsmiknzyooatnv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           DEBUG_OP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
-        run: node scripts/nuit.mjs ${{ inputs.mode || 'all' }}
+        run: node scripts/nuit.mjs ${{ github.event.schedule == '2 8 * * *' && 'push' || inputs.mode || 'all' }}
       - name: Enregistrer les listes de cartes
         run: |
           git config user.name "Relevé de nuit"

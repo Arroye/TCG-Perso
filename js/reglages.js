@@ -18,6 +18,7 @@ function vSettings(){
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Fond des tuiles de l’accueil</h2><p class="note" style="margin:0 0 8px">La carte de ton choix s’affiche en transparence derrière le logo de chaque jeu.</p><div class="form">${Object.entries(TCG).map(([k,v])=>{const b=bgOf(k);return `<button class="btn alt bgt" data-act="bgpick" data-k="${k}">${tileBgHTML(k)}<span>${esc(v.n)}${b?'':' · aucun fond'}</span></button>`}).join('')}</div></div>
 ${accountPanel()}
+${notifPanel()}
  <div class="panel" style="display:grid;gap:6px"><h2 style="font-size:18px">Prix</h2>
   <p style="margin:0">${S.night?`Mis à jour chaque nuit. Dernier relevé : <b>${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</b>`:'Les prix de tes cartes et boosters sont mis à jour chaque nuit.'}</p>
   <p class="note" style="margin:0">Prix de référence du marché européen, relevés même quand tu n’ouvres pas l’appli, pour tracer tes courbes.</p></div>
@@ -101,7 +102,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  /* déconnexion : on envoie d'abord les derniers changements, puis la collection quitte le téléphone (elle reste sur le compte) */
  async logout(){if(ME){this.again=false;for(let k=0;this.busy&&k<60;k++)await new Promise(r=>setTimeout(r,250));await this.sync();
    if(this.st!=='ok'){toast('Synchro impossible : reconnecte-toi à internet avant de te déconnecter, sinon tes derniers ajouts seraient perdus.');return false}}
-  clearTimeout(this.t);await sbInit().then(c=>c.auth.signOut()).catch(()=>{});this.clearLocal();return true},
+  clearTimeout(this.t);await pushOff();await sbInit().then(c=>c.auth.signOut()).catch(()=>{});this.clearLocal();return true},
  clearLocal(){S=blank();LS.set('ctcg-state',S);LS.set('ctcg-owner',null);this.show('off')},
  schedule(){if(!this.cid())return;clearTimeout(this.t);this.show('need');this.t=setTimeout(()=>this.sync(),2000)}
 };

@@ -809,6 +809,13 @@ function mergeNight(cur, src) {
 
 /* ---------- programme ---------- */
 const only = process.argv[2] || 'all';
+// sorties connues avant ce relevé (pour repérer les nouvelles annonces)
+const REL0 = await readJSON(path.join(ROOT, 'releases.json'), { list: [] });
+// 9 h : envoi des notifications préparées pendant la nuit (rien d'autre)
+if (only === 'push') {
+  if (SB_URL && SB_SVC) await sb('rpc/push_flush', { method: 'POST', body: '{}' }).then(() => log('Notifications : envoi demandé')).catch(e => log('Notifications : ' + e.message));
+  process.exit(0);
+}
 const skip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const g = await loadGist().catch(e => { log('! gist :', e.message); return null; });
 const accounts = SB_URL && SB_SVC ? await sbRows().catch(e => { report.push('Comptes : erreur ' + e.message); return []; }) : [];
@@ -948,5 +955,59 @@ if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') {
     catch (e) { report.push(`${lab} : ${/42883|Could not find|PGRST202/.test(e.message) ? 'script SQL pas encore installé' : 'erreur ' + e.message}`); }
   }
 }
+/* ---------- notifications sur le téléphone : mises en file maintenant, envoyées à 9 h ---------- */
+async function pushNight() {
+  const enq = (u, kind, key, title, body, url) => sb('rpc/push_enqueue', { method: 'POST', headers: { Prefer: '' }, body: JSON.stringify({ p_user: u, p_kind: kind, p_key: key, p_title: title, p_body: body, p_url: url }) }).catch(() => false);
+  const eur = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+  const now = new Date(), today = ymd(now), day = now.getUTCDay(), plus = n => ymd(new Date(now.getTime() + n * 864e5));
+  const week = (() => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() + '-S' + Math.ceil(((d - y) / 864e5 + 1) / 7); })();
+  const at = (h, d) => { let v = null; for (const [t, x] of h || []) if (t <= d) v = x; return v; };
+  const tcgOf = (id, e) => e?.tcg || (id.includes(':') ? id.split(':')[0] : 'pokemon');
+  const REL = (await readJSON(path.join(ROOT, 'releases.json'), { list: [] })).list || [];
+  const old = new Set((REL0.list || []).map(r => r.id)), fresh = REL.filter(r => !old.has(r.id) && r.date >= today);
+  let pseudo = {}, friends = [];
+  try { pseudo = Object.fromEntries((await sb('profiles?select=id,pseudo', { headers: { Prefer: '' } }) || []).map(p => [p.id, p.pseudo])); } catch (e) {}
+  try { friends = await sb('friendships?status=eq.accepted&select=requester,addressee', { headers: { Prefer: '' } }) || []; } catch (e) {}
+  const data = Object.fromEntries(accounts.filter(a => a.data?.cards).map(a => [a.user_id, a.data]));
+  let n = 0;
+  for (const [u, S] of Object.entries(data)) {
+    const mine = S.ui?.tcgs?.length ? new Set(S.ui.tcgs) : null, okT = t => !mine || mine.has(t);
+    // forte hausse d'une de tes cartes (le lundi, sur 7 jours, cartes d'au moins 5 €)
+    if (day === 1) {
+      const up = [];
+      for (const [id, e] of Object.entries(S.cards || {})) { if (!qty(e)) continue; const h = S.hist?.c?.[id], v1 = at(h, today), v0 = at(h, plus(-7)); if (v1 >= 5 && v0 > 0 && v1 / v0 >= 1.3) up.push({ e, v1, p: Math.round((v1 / v0 - 1) * 100) }); }
+      up.sort((a, b) => b.p - a.p);
+      if (up.length) { const t = up[0]; if (await enq(u, 'hausse', 'hausse:' + week, up.length > 1 ? `${up.length} de tes cartes s'envolent` : 'Une de tes cartes s’envole', `${t.e.name || 'Une carte'} a pris +${t.p} % cette semaine (${eur(t.v1)})` + (up.length > 1 ? ` et ${up.length - 1} autre${up.length > 2 ? 's' : ''}` : ''), '#tableau')) n++; }
+    }
+    // bilan du mois (le 1er)
+    if (now.getUTCDate() === 1) {
+      const v1 = at(S.hist?.total, today), v0 = at(S.hist?.total, plus(-30));
+      if (v1 > 0) { const d = v0 ? v1 - v0 : 0; if (await enq(u, 'bilan', 'bilan:' + today.slice(0, 7), 'Bilan de ta collection', `Ta collection vaut ${eur(v1)}` + (v0 ? ` (${d >= 0 ? '+' : '−'}${eur(Math.abs(d))} ce mois-ci)` : ''), '#tableau')) n++; }
+    }
+    // sortie qui approche (3 jours avant et le jour même) : sorties de l'appli + celles ajoutées par le joueur
+    const rels = [...REL, ...(S.releases || []).filter(r => !r.del)];
+    const seen = new Set();
+    for (const r of rels) {
+      if (!r?.date || seen.has(r.id) || !okT(r.tcg || 'pokemon')) continue; seen.add(r.id);
+      const k = r.date === today ? 0 : r.date === plus(3) ? 3 : -1; if (k < 0) continue;
+      if (await enq(u, 'sortie', `sortie:${r.id}:${k}`, k ? 'Sortie dans 3 jours' : 'Sortie aujourd’hui', k ? `${r.name} sort dans 3 jours.` : `${r.name} sort aujourd’hui !`, '#accueil')) n++;
+    }
+    // nouvelle sortie annoncée
+    const fr = fresh.filter(r => okT(r.tcg || 'pokemon'));
+    if (fr.length) { if (await enq(u, 'annonce', 'annonce:' + fr.map(r => r.id).join(','), fr.length > 1 ? `${fr.length} nouvelles sorties annoncées` : 'Nouvelle sortie annoncée', fr.slice(0, 3).map(r => `${r.name}, le ${r.date.split('-').reverse().join('/')}`).join(' · '), '#accueil')) n++; }
+    // un ami possède une carte de tes souhaits (le lundi)
+    if (day === 1) {
+      const wish = Object.entries(S.cards || {}).filter(([, e]) => e?.w && !qty(e));
+      const hits = [];
+      for (const f of friends) { const o = f.requester === u ? f.addressee : f.addressee === u ? f.requester : null; const F = o && data[o]; if (!F) continue;
+        for (const [id, e] of wish) if (qty(F.cards?.[id]) > 0) hits.push({ who: pseudo[o] || 'Un ami', name: e.name || id }); }
+      if (hits.length) { const h = hits[0]; if (await enq(u, 'ami_souhait', 'amisouhait:' + week, 'Chez tes amis', `${h.who} possède ${h.name}, qui est dans tes souhaits` + (hits.length > 1 ? ` (+${hits.length - 1} autre${hits.length > 2 ? 's' : ''})` : '') + '.', '#amis')) n++; }
+    }
+  }
+  let p = 0; try { p = await sb('rpc/night_push_prices', { method: 'POST', body: '{}', headers: { Prefer: '' } }) || 0; } catch (e) { if (!/42883|Could not find|PGRST202/.test(e.message)) report.push('Notifications prix : erreur ' + e.message); else { report.push('Notifications : script SQL pas encore installé'); return; } }
+  await sb('rpc/push_flush', { method: 'POST', body: '{}' }).catch(() => {});
+  report.push(`Notifications préparées : ${n + p} (envoi à 9 h)`);
+}
+if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') await pushNight().catch(e => report.push('Notifications : erreur ' + e.message));
 log(report.map(l => '• ' + l).join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, '### Relevé de nuit\n' + report.map(l => '- ' + l).join('\n') + '\n');

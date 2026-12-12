@@ -15,7 +15,7 @@ async function sbInit(){
  return SBC}
 const dIdent=()=>(ME?.identities||[]).find(i=>i.provider==='discord');
 /* compte connecté ou déconnecté : profil, amis, synchro (une seule fois par changement) */
-function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIENDS=null;
+function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIENDS=null;NPREF=null;if(ME)pushInit();
  if(ME){loadProf().then(()=>{if(route==='reglages'||route==='amis')render()});setTimeout(()=>Drive.sync(),0);loadFriends()}
  else{if(FRIEND)exitFriend();Drive.show(Drive.cid()?'need':'off');friendPill()}
  if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
@@ -151,7 +151,7 @@ async function sendTrade(uid){
  const col=FCOL[uid]?.v,fc=col?.cards||{},pick=(side,src)=>Object.keys(TRADE[side]).filter(id=>TRADE[side][id]&&src[id]).map(id=>({t:cardLbl(id,src[id]),i:imgU(src[id].img,'low')}));
  const give=pick('give',S.cards),get=pick('get',fc);if(!give.length&&!get.length){toast('Coche au moins une carte.');return}
  try{const {data,error}=await SBC.rpc('propose_trade',{p_friend:uid,p_give:give,p_get:get,p_note:$('#tnote')?.value||''});if(error)throw error;
-  if(data==='ok'){TRADE={give:{},get:{}};toast('Proposition publiée sur Discord !');render()}else toast({webhook:'Le salon Discord n’est pas encore relié à l’appli.',trop:'Trop de propositions cette heure-ci.',vide:'Coche au moins une carte.'}[data]||'Envoi impossible.')}catch(e){toast(AERR(e))}}
+  if(data==='ok'){SBC.rpc('notify_trade',{p_friend:uid}).then(()=>{},()=>{});TRADE={give:{},get:{}};toast('Proposition publiée sur Discord !');render()}else toast({webhook:'Le salon Discord n’est pas encore relié à l’appli.',trop:'Trop de propositions cette heure-ci.',vide:'Coche au moins une carte.'}[data]||'Envoi impossible.')}catch(e){toast(AERR(e))}}
 /* consultation de la collection d'un ami : on remplace l'affichage, jamais les données enregistrées */
 function enterFriend(uid){const v=FCOL[uid]?.v,f=(FRIENDS||[]).find(x=>x.user_id===uid);if(!v||!f)return;
  const mine=S;FRIEND={uid,pseudo:f.pseudo,hide:!!v.hide,mine};F=FDEF();CUR=null;

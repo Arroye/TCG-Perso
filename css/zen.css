@@ -352,3 +352,7 @@ html.zen .btn.busy{pointer-events:none;opacity:.85;transform:scale(.98)}
 html.zen .btn.busy svg{display:none}
 html.zen .btn.busy::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:btspin .7s linear infinite}
 @keyframes btspin{to{transform:rotate(360deg)}}
+/* réglages des notifications */
+#npan .ngrp{display:grid;gap:0;margin-top:2px}
+#npan .ngrp h3{font-family:"Shippori Mincho B1",serif;font-size:15px;margin:6px 0 0;color:var(--sumi2)}
+#npan .nrow{font-weight:600;font-size:15px;text-align:left;line-height:1.3;padding:6px 4px}
