@@ -86,7 +86,12 @@ document.addEventListener('click',ev=>{
  else if(a==='tutoreset'){ev.preventDefault();tutoReset()}
  else if(a==='scang'){SCANG=el.dataset.k;LS.set('ctcg-scang',SCANG);const h=document.querySelector('.shero');if(h)h.outerHTML=scanHero()}
  else if(a==='dlink')discordAuth(true);
- else if(a==='logout'){el.disabled=true;Drive.logout().then(ok=>{el.disabled=false;if(ok){toast('Déconnecté. Ta collection reste sauvegardée sur ton compte.');render()}})}
+ else if(a==='logout'&&el.dataset.ok!=='1'){
+  // première touche : on explique ce qui va se passer et on demande de confirmer (le bouton revient à la normale après 6 s)
+  el.dataset.ok='1';el.textContent='Confirmer la déconnexion';el.classList.remove('alt');
+  const n=document.createElement('p');n.className='note lgn';n.style.margin='6px 0 0';n.textContent='Ta collection reste sauvegardée sur ton compte et sera retirée de ce téléphone jusqu’à ta prochaine connexion.';el.after(n);
+  setTimeout(()=>{if(!el.isConnected||el.disabled)return;el.dataset.ok='';el.textContent='Se déconnecter';el.classList.add('alt');n.remove()},6000)}
+ else if(a==='logout'){el.disabled=true;el.textContent='Déconnexion…';Drive.logout().then(ok=>{el.disabled=false;el.dataset.ok='';el.textContent='Se déconnecter';el.classList.add('alt');el.nextElementSibling?.classList.contains('lgn')&&el.nextElementSibling.remove();if(ok){toast('Déconnecté. Ta collection reste sauvegardée sur ton compte.');render()}})}
  else if(a==='facc'||a==='fref'||a==='fdel')friendAct(a,id);
  else if(a==='fview')enterFriend(id);
  else if(a==='fquit')exitFriend();
