@@ -18,12 +18,14 @@
 
 /* écran de lancement : le sceau sur papier, affiché au moins 2 s, puis effacé en fondu une fois la première page, les polices et l'effet verre prêts (au plus 5 s) */
 (()=>{const sp=document.getElementById('zsplash');if(!sp){document.documentElement.classList.remove('zboot');return}
- /* appli iPhone (App Store) : l'écran de lancement natif reste affiché jusqu'à ce que l'appli soit prête, sans second écran par-dessus */
+ /* appli iPhone (App Store) : l'écran natif et celui de l'appli sont dessinés pareil ; on affiche tout de suite celui de l'appli
+    (sceau visible d'emblée), puis on retire le natif dessous sans que rien ne bouge ; la suite est la même que dans Safari */
  const NS=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.Plugins?.SplashScreen;
- if(NS){sp.remove();const t0=performance.now();let ok=false;const fin=()=>{if(ok)return;ok=true;setTimeout(()=>{document.documentElement.classList.remove('zboot');requestAnimationFrame(()=>NS.hide({fadeOutDuration:400}).catch(()=>{}))},Math.max(0,1200-(performance.now()-t0)))};
-  const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);(document.fonts?.ready||Promise.resolve()).then(fin)}},100);setTimeout(()=>{clearInterval(iv);fin()},5000);return}const t0=performance.now();let done=false;
+ if(NS){const z0=sp.querySelector('.zs');if(z0){z0.style.transition='none';z0.style.height=innerHeight+'px';z0.classList.add('on')}
+  const im=new Image();im.src='img/zen/art/lancement.webp';let hid=false;const off=()=>{if(hid)return;hid=true;requestAnimationFrame(()=>requestAnimationFrame(()=>NS.hide({fadeOutDuration:0}).catch(()=>{})))};
+  im.decode().then(off,off);setTimeout(off,1500)}const t0=performance.now();let done=false;
  /* le fond beige couvre tout l'écran dès le départ ; le sceau apparaît en fondu une fois la hauteur réelle de l'écran connue (l'iPhone la corrige juste après l'ouverture) */
- const zs=sp.querySelector('.zs');setTimeout(()=>{if(zs){zs.style.height=innerHeight+'px';requestAnimationFrame(()=>zs.classList.add('on'))}},300);
+ const zs=sp.querySelector('.zs');if(!NS)setTimeout(()=>{if(zs){zs.style.height=innerHeight+'px';requestAnimationFrame(()=>zs.classList.add('on'))}},300);
  const hide=()=>{if(done)return;done=true;setTimeout(()=>{document.documentElement.classList.remove('zboot');sp.classList.add('out');setTimeout(()=>sp.remove(),500)},Math.max(0,2300-(performance.now()-t0)))};
  const ready=()=>new Promise(r=>{const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);r()}},100)});
  Promise.all([ready(),document.fonts?.ready||Promise.resolve(),new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r))]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(hide)));
