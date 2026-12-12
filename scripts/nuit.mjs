@@ -149,7 +149,8 @@ async function riftOfficial() {
         const k = c.lid, base = String(k).replace(/-\d+$/, '');
         const im = m2[k] || m2[base], nm = mn[k] || mn[base];
         if (im && c.img !== im) { c.img = im; filled++; }
-        if (nm && c.name !== nm) { c.en ||= c.name; c.name = nm; renamed++; }
+        // noms : la galerie ne donne que le nom court du champion (sans son titre) ; on garde le nom complet de RiftHunt en attendant les noms français
+        void nm;
       }
       j.name = meta.name = fr;
       if (!meta.art) meta.art = j.cards.find(c => c.img)?.img || '';
@@ -166,7 +167,7 @@ async function riftOfficial() {
   idx.sets.sort((a, b) => String(b.date || '9999').localeCompare(String(a.date || '9999')));
   idx.source = 'RiftHunt + galerie officielle';
   await writeJSON(path.join(dir, 'sets.json'), idx);
-  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${renamed} nom(s) et ${filled} visuel(s) passés en français`);
+  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${filled} visuel(s) passés en français`);
 }
 
 /* ---------- Naruto Mythos : galerie officielle (flux JSON public, images FR) ---------- */
@@ -804,6 +805,12 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'rift-probe') {
+  const html = await getText('https://playriftbound.com/fr-fr/card-gallery/'), m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html), d = JSON.parse(m[1]);
+  let items = null; const walk = o => { if (!o || typeof o !== 'object' || items) return; if (Array.isArray(o)) { if (o.length > 200 && o[0]?.set?.value?.id && o[0]?.cardImage) items = o; o.forEach(walk); return; } for (const k in o) walk(o[k]); }; walk(d);
+  const x = items?.find(c => /darius/i.test(JSON.stringify(c))) || items?.[0];
+  report.push('Galerie Riftbound, exemple : ' + JSON.stringify(x, (k, v) => typeof v === 'string' && v.length > 160 ? v.slice(0, 160) + '…' : v).slice(0, 6000));
+}
 if (only === 'pack-test') {
   for (const s of [{ tcg: 'pokemon', sid: 'PRE', ext: 'Évolutions Prismatiques' }, { tcg: 'pokemon', sid: 'PRC', ext: 'Primo-Choc' }, { tcg: 'pokemon', sid: 'SSP', ext: 'Étincelles Déferlantes' }]) {
     const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.sid} → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
