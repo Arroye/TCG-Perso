@@ -244,6 +244,7 @@ function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i
 let SCANRES=false,SCANN=new Set();
 /* jeu choisi avant le scan : la recherche ne porte que sur lui (plus rapide, beaucoup moins de confusions) */
 let SCANG=LS.get('ctcg-scang',null);
+/* les 4 jeux sont proposés au scan, même ceux masqués de l'accueil (« Mes TCG ») */
 const scanGame=()=>SCANG&&TCG[SCANG]?SCANG:(myTcgs()[0]||'pokemon');
 async function scanCard(file,next){if(!next)SCANN=new Set();
  const g=scanGame(),sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
@@ -318,7 +319,7 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 /* recherche vide : grand bouton pour scanner une carte */
-const scanHero=()=>`<div class="shero"><div class="seg scang" role="group" aria-label="Jeu de la carte à scanner">${myTcgs().map(k=>`<button data-act="scang" data-k="${k}" aria-pressed="${scanGame()===k}" title="${esc(TCG[k].n)}">${tcgIc(k)}</button>`).join('')}</div><label class="scanbig">${I.cam}<b>Scanner une carte ${esc(TCG[scanGame()].n)}</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
+const scanHero=()=>`<div class="shero"><div class="seg scang" role="group" aria-label="Jeu de la carte à scanner">${Object.keys(TCG).map(k=>`<button data-act="scang" data-k="${k}" aria-pressed="${scanGame()===k}" title="${esc(TCG[k].n)}">${tcgIc(k)}</button>`).join('')}</div><label class="scanbig">${I.cam}<b>Scanner une carte ${esc(TCG[scanGame()].n)}</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
 async function globalSearch(q,my,sx,sr,opt){
