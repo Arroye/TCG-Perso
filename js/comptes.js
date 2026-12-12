@@ -29,7 +29,14 @@ async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('
   else if(/link_discord|PGRST202|not find/i.test(error.message||error.code||'')){const up={discord_id:id,discord_name:PROF.discord_name||nm||null};const r=await SBC.from('profiles').update(up).eq('id',ME.id);if(!r.error)Object.assign(PROF,up)}}
  return PROF}
 /* connexion avec Apple (obligatoire sur l'App Store dès qu'une autre connexion externe, ici Discord, est proposée) */
-async function appleAuth(){try{await sbInit();const {error}=await SBC.auth.signInWithOAuth({provider:'apple',options:{redirectTo:APPURL()}});if(error)throw error}
+async function appleAuth(){try{await sbInit();
+ /* appli iPhone : fenêtre native d'Apple (Face ID), puis jeton transmis à Supabase ; ailleurs : connexion web classique */
+ const NA=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.Plugins?.SignInWithApple;
+ if(NA){const raw=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  let r;try{r=await NA.authorize({clientId:'fr.arroye.classeurtcg',redirectURI:APPURL(),scopes:'email name',nonce:hash})}catch(e){if(/cancel|1001/i.test(String(e?.message||e)))return;throw e}
+  const {error}=await SBC.auth.signInWithIdToken({provider:'apple',token:r.response.identityToken,nonce:raw});if(error)throw error;return}
+ const {error}=await SBC.auth.signInWithOAuth({provider:'apple',options:{redirectTo:APPURL()}});if(error)throw error}
  catch(e){toast(/provider is not enabled|Unsupported provider|not enabled/i.test(String(e?.message))?'La connexion avec Apple n’est pas encore activée.':'Connexion Apple impossible : '+(e?.message||e))}}
 async function discordAuth(link){try{await sbInit();const o={provider:'discord',options:{redirectTo:APPURL(),scopes:'identify email'}};
  const {error}=link?await SBC.auth.linkIdentity(o):await SBC.auth.signInWithOAuth(o);if(error)throw error}catch(e){toast(/manual linking|linking is disabled/i.test(String(e?.message))?'La liaison Discord n’est pas encore activée dans Supabase.':/provider is not enabled|Unsupported provider/i.test(String(e?.message))?'La connexion Discord n’est pas encore activée dans Supabase.':AERR(e))}}
