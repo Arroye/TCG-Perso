@@ -36,6 +36,7 @@ workflows:
             --scheme App
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log            # journal complet de Xcode, téléchargeable en cas d'échec
     publishing:
       app_store_connect:
         auth: integration
