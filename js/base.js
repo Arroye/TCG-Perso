@@ -63,7 +63,7 @@ async function offImgs(id,cards){if(!offCode(id))return 0;const m=cards.filter(c
   const e=u.replace('/cms2-fr-fr/','/cms2/').replace(/_FR_([^/]+)$/,'_EN_$1');d=await imgDim(e);if(d&&d!=='err'){c.img=e;n++}});return n}
 let SETCODE=null;const setCode=id=>{if(!SETCODE){SETCODE={};for(const[,,L]of PCD)for(const[k,,ids]of L)for(const i of ids)SETCODE[i]??=k}return SETCODE[id]||''};
 /* liste française incomplète : on ajoute les cartes que seule la liste anglaise connaît (promos, Radiant Collection…) */
-async function enMissing(id,c){try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return;const d=await r.json(),have=new Set(c.cards.map(x=>String(x.lid).toLowerCase()));
+async function enMissing(id,c){if(PROMO(id))return;/* promos : celles de la liste anglaise ne sont souvent pas sorties en France, on s'en tient à la liste française */try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(!r.ok)return;const d=await r.json(),have=new Set(c.cards.map(x=>String(x.lid).toLowerCase()));
  const add=(d.cards||[]).filter(x=>!have.has(String(x.localId).toLowerCase())).map(x=>({id:x.id,lid:x.localId,name:x.name,img:x.image||'',en:1}));
  if(add.length){c.cards=c.cards.concat(add).sort((a,b)=>{const na=parseInt(String(a.lid).replace(/^\D+/,'')),nb=parseInt(String(b.lid).replace(/^\D+/,''));const pa=String(a.lid).replace(/\d.*$/,''),pb=String(b.lid).replace(/\d.*$/,'');return pa.localeCompare(pb)||(na||0)-(nb||0)})}}catch(e){}}
 async function enImgs(id,cards){

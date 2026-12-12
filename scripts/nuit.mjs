@@ -135,15 +135,22 @@ async function riftOfficial() {
   for (const c of items) (by[c.set.value.id.toLowerCase()] ||= []).push(c);
   const lidOf = c => { const x = String(c.id || '').split('-')[1] || String(c.collectorNumber || ''); const m = /^(\d+)(\D*)$/.exec(x); return m ? m[1].padStart(3, '0') + m[2] : x.charAt(0).toUpperCase() + x.slice(1); };
   const img = c => c.cardImage?.url ? c.cardImage.url.replace(/\?.*$/, '') + '?w=480&fm=webp' : '';
-  let added = 0, filled = 0;
+  let added = 0, filled = 0, renamed = 0;
   for (const [code, list] of Object.entries(by)) {
     const fr = list[0].set.value.label || sets?.find(x => x.id.toLowerCase() === code)?.name || code.toUpperCase();
     const meta = idx.sets.find(x => x.id === code);
     if (meta) {
       const f = path.join(dir, code + '.json'), j = await readJSON(f, null);
       if (!j) continue;
-      const m2 = {}; for (const c of list) m2[lidOf(c)] ||= img(c);
-      for (const c of j.cards) if (!c.img && m2[c.lid]) { c.img = m2[c.lid]; filled++; }
+      // appli centrée sur les cartes françaises : nom et visuel de la galerie officielle française pour chaque carte trouvée
+      // (RiftHunt ne fournit que l'anglais ; ses prix Cardmarket sont gardés)
+      const m2 = {}, mn = {}; for (const c of list) { const k = lidOf(c); m2[k] ||= img(c); if (c.name) mn[k] ||= c.name; }
+      for (const c of j.cards) {
+        const k = c.lid, base = String(k).replace(/-\d+$/, '');
+        const im = m2[k] || m2[base], nm = mn[k] || mn[base];
+        if (im && c.img !== im) { c.img = im; filled++; }
+        if (nm && c.name !== nm) { c.en ||= c.name; c.name = nm; renamed++; }
+      }
       j.name = meta.name = fr;
       if (!meta.art) meta.art = j.cards.find(c => c.img)?.img || '';
       await writeJSON(f, j);
@@ -159,7 +166,7 @@ async function riftOfficial() {
   idx.sets.sort((a, b) => String(b.date || '9999').localeCompare(String(a.date || '9999')));
   idx.source = 'RiftHunt + galerie officielle';
   await writeJSON(path.join(dir, 'sets.json'), idx);
-  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${filled} image(s) complétée(s)`);
+  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${renamed} nom(s) et ${filled} visuel(s) passés en français`);
 }
 
 /* ---------- Naruto Mythos : galerie officielle (flux JSON public, images FR) ---------- */
@@ -573,18 +580,14 @@ async function opParallels() {
 const MOIS = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
 async function releases() {
   const today = ymd(), out = [];
-  // Pokémon : dernières extensions de TCGdex (français, sinon anglais)
+  // Pokémon : dernières extensions de la liste française de TCGdex
   try {
     const fr = await getJSON('https://api.tcgdex.net/v2/fr/sets');
     for (const x of fr.slice(-12)) {
       const d = await getJSON('https://api.tcgdex.net/v2/fr/sets/' + encodeURIComponent(x.id)).catch(() => null);
       if (d?.releaseDate && d.releaseDate >= today && d.serie?.id !== 'tcgp') out.push({ id: 'auto:pokemon:' + x.id, tcg: 'pokemon', name: d.name, date: d.releaseDate });
     }
-    const en = await getJSON('https://api.tcgdex.net/v2/en/sets');
-    for (const x of en.slice(-12).filter(x => !fr.some(f => f.id === x.id))) {
-      const d = await getJSON('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(x.id)).catch(() => null);
-      if (d?.releaseDate && d.releaseDate >= today && d.serie?.id !== 'tcgp') out.push({ id: 'auto:pokemon:' + x.id, tcg: 'pokemon', name: d.name, date: d.releaseDate });
-    }
+    // appli centrée sur le marché français : seules les extensions de la liste française (TCGdex fr) sont annoncées
   } catch (e) { log('  ! sorties Pokémon', e.message); }
   // Riftbound : RiftHunt
   try {
