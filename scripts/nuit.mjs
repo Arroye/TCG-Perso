@@ -375,7 +375,7 @@ async function opDon() {
   report.push(`One Piece · DON!! : ${all.length} cartes (${all.filter(c => c.img).length} avec image ; +${nI} images, ${nS} listes relues cette nuit)`);
 }
 
-/* ---------- One Piece : empreinte visuelle de chaque carte pour le scan ----------
+/* ---------- empreinte visuelle de chaque carte pour le scan (One Piece, Naruto, Riftbound) ----------
    Carte réduite à 64×88 puis moyennée en 8×11 cases, en couleur (264 valeurs) ; l'appli fait le même calcul sur la photo
    recadrée et cherche l'empreinte la plus proche. Calcul identique côté appli (js/vues.js, visBox). */
 function visBox(px, ch) {
@@ -387,9 +387,9 @@ function visBox(px, ch) {
   }
   return v;
 }
-async function opVis(max = 1500) {
-  const sharp = (await import('sharp').catch(() => null))?.default; if (!sharp) { report.push('Empreintes One Piece : sharp absent'); return; }
-  const dir = path.join(ROOT, 'onepiece'), vf = path.join(dir, 'vis.json'), sf = path.join(dir, 'vis-src.json');
+async function opVis(max = 1500, game = 'onepiece', label = 'One Piece') {
+  const sharp = (await import('sharp').catch(() => null))?.default; if (!sharp) { report.push(`Empreintes ${label} : sharp absent`); return; }
+  const dir = path.join(ROOT, game), vf = path.join(dir, 'vis.json'), sf = path.join(dir, 'vis-src.json');
   const V = await readJSON(vf, { w: 8, h: 11, d: {} }), SRC = await readJSON(sf, {});
   const ours = (await readJSON(path.join(dir, 'sets.json'), { sets: [] })).sets, todo = [], live = new Set();
   for (const s of ours) { const j = await readJSON(path.join(dir, s.id + '.json'), null); for (const c of j?.cards || []) { live.add(c.id); if (c.img && SRC[c.id] !== c.img) todo.push(c); } }
@@ -404,7 +404,7 @@ async function opVis(max = 1500) {
     } catch (e) { ko++; }
   });
   await writeJSON(vf, V); await writeJSON(sf, SRC);
-  report.push(`Empreintes One Piece : ${Object.keys(V.d).length} cartes (+${n} cette nuit${ko ? `, ${ko} images injoignables` : ''}${todo.length > max ? `, ${todo.length - max} restantes` : ''})`);
+  report.push(`Empreintes ${label} : ${Object.keys(V.d).length} cartes (+${n} cette nuit${ko ? `, ${ko} images injoignables` : ''}${todo.length > max ? `, ${todo.length - max} restantes` : ''})`);
 }
 
 /* ---------- One Piece : guide des prix public de Cardmarket (gratuit, sans clé, mis à jour chaque nuit) ----------
@@ -866,7 +866,7 @@ if (g && only === 'logos-set') {
   }
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
 }
-if (only === 'vis') { await opDon().catch(e => report.push('DON!! : erreur ' + e.message)); await opVis(5000).catch(e => report.push('Empreintes : erreur ' + e.message)); }
+if (only === 'vis') { await opDon().catch(e => report.push('DON!! : erreur ' + e.message)); await opVis(5000).catch(e => report.push('Empreintes : erreur ' + e.message)); await opVis(5000, 'naruto', 'Naruto').catch(e => report.push('Empreintes Naruto : erreur ' + e.message)); await opVis(5000, 'riftbound', 'Riftbound').catch(e => report.push('Empreintes Riftbound : erreur ' + e.message)); }
 if (only === 'all' || only === 'data') {
   await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
@@ -875,6 +875,9 @@ if (only === 'all' || only === 'data') {
   await opDon().catch(e => report.push('One Piece · DON!! : erreur ' + e.message));
   await opVis().catch(e => report.push('Empreintes One Piece : erreur ' + e.message));
   await naruto(new Set([...Object.keys(g?.S?.cards || {}), ...accounts.flatMap(a => Object.keys(a.data?.cards || {}))])).catch(e => report.push('Naruto : erreur ' + e.message));
+  // empreintes visuelles pour le scan : Naruto et Riftbound aussi (après la mise à jour de leurs listes)
+  await opVis(3000, 'naruto', 'Naruto').catch(e => report.push('Empreintes Naruto : erreur ' + e.message));
+  await opVis(3000, 'riftbound', 'Riftbound').catch(e => report.push('Empreintes Riftbound : erreur ' + e.message));
 }
 if (only === 'all' || only === 'data' || only === 'prices') {
   const want = new Set(); for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const [id, e] of Object.entries(S.cards || {})) if (id.startsWith('naruto:') && (qty(e) > 0 || e.w)) want.add(id);

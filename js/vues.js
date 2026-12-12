@@ -198,7 +198,7 @@ function vSearch(){
 }
 /* scan : photo d'une carte → lecture du numéro (OCR) → cartes correspondantes */
 let OCRW=null;
-async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker('eng');return OCRW}
+async function ocr(){if(OCRW)return OCRW;await new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ko(new Error('ocr'));document.head.appendChild(s)});OCRW=await Tesseract.createWorker(['fra','eng']);return OCRW}
 // photo dans le bon sens (les téléphones enregistrent souvent la photo couchée avec une consigne de rotation)
 async function loadPhoto(file){try{const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,3000/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);return await createImageBitmap(c)}catch(e){return createImageBitmap(file,{imageOrientation:'from-image'})}}
 // carte seule : on repère la zone qui se détache du fond (seuil d'Otsu) et on recadre dessus, la lecture est bien plus sûre
@@ -217,12 +217,19 @@ function cardCrop(bm){try{const W=240,H=Math.round(240*bm.height/bm.width),c=doc
 let VIS=null;
 function visNorm(v){for(let c=0;c<3;c++){const o=c*88;let m=0,q=0;for(let k=0;k<88;k++)m+=v[o+k];m/=88;for(let k=0;k<88;k++){v[o+k]-=m;q+=v[o+k]*v[o+k]}q=Math.sqrt(q/88)||1;for(let k=0;k<88;k++)v[o+k]/=q}return v}
 function visBox(px,ch){const v=new Float32Array(264);for(let gy=0;gy<11;gy++)for(let gx=0;gx<8;gx++){const s=[0,0,0];for(let y=0;y<8;y++)for(let i=0;i<8;i++){const p=((gy*8+y)*64+gx*8+i)*ch;s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2]}for(let c=0;c<3;c++)v[c*88+gy*8+gx]=s[c]/64}return v}
-async function visLoad(){if(VIS)return VIS;const j=await fetch('data/onepiece/vis.json').then(r=>r.json()),ids=Object.keys(j.d||{}),M=new Float32Array(ids.length*264);
- ids.forEach((id,i)=>{const b=atob(j.d[id]),v=new Float32Array(264);for(let k=0;k<264;k++)v[k]=b.charCodeAt(k);M.set(visNorm(v),i*264)});return VIS={ids,M}}
+const VISG={};
+async function visLoad(g='onepiece'){if(VISG[g])return VISG[g];const j=await fetch('data/'+g+'/vis.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),ids=Object.keys(j.d||{}),M=new Float32Array(ids.length*264);
+ ids.forEach((id,i)=>{const b=atob(j.d[id]),v=new Float32Array(264);for(let k=0;k<264;k++)v[k]=b.charCodeAt(k);M.set(visNorm(v),i*264)});const ix=new Map(ids.map((id,i)=>[id,i]));return VISG[g]={ids,M,ix}}
+/* descripteurs de la photo (deux recadrages), calculés une fois par scan */
+const photoDescs=bm=>[.03,.06].map(ins=>visDesc(bm,ins));
+const corr=(d,M,o)=>{let s=0;for(let k=0;k<264;k++)s+=d[k]*M[o+k];return s/264};
+/* empreinte d'une image de carte en ligne (Pokémon : pas d'empreintes préparées), via un relais qui autorise la lecture des pixels */
+const IMGD=new Map();
+async function imgDescOf(url){if(!url)return null;if(IMGD.has(url))return IMGD.get(url);const p=(async()=>{try{const u='https://images.weserv.nl/?url='+encodeURIComponent(url.replace(/^https?:\/\//,''))+'&w=160&output=png';const b=await fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()});const bm=await createImageBitmap(b);return visDesc(bm,0)}catch(e){return null}})();IMGD.set(url,p);return p}
 function visDesc(src,inset){const c=document.createElement('canvas');c.width=64;c.height=88;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
  const ix=src.width*inset,iy=src.height*inset;x.drawImage(src,ix,iy,src.width-2*ix,src.height-2*iy,0,0,64,88);return visNorm(visBox(x.getImageData(0,0,64,88).data,4))}
 // meilleures ressemblances (corrélation de 0 à 1), en essayant les 4 sens et deux recadrages
-async function visMatch(bm,top=6){const V=await visLoad(),n=V.ids.length,best=new Float32Array(n).fill(-1);
+async function visMatch(bm,top=6,g='onepiece'){const V=await visLoad(g),n=V.ids.length,best=new Float32Array(n).fill(-1);
  for(const deg of [0,180,90,270]){const r=deg?rot(bm,deg):bm;if(r.width>r.height*1.1)continue;
   for(const ins of [.03,.06]){const d=visDesc(r,ins);for(let i=0;i<n;i++){let s=0;const o=i*264;for(let k=0;k<264;k++)s+=d[k]*V.M[o+k];s/=264;if(s>best[i])best[i]=s}}}
  return [...best].map((s,i)=>[V.ids[i],s]).sort((a,b)=>b[1]-a[1]).slice(0,top)}
@@ -235,8 +242,11 @@ function crop(bm,y0,y1){const W=Math.min(1200,bm.width),k=W/bm.width,c=document.
 const SCANSTOP=new Set('pokemon nintendo creatures game freak illus basic base niveau faiblesse resistance retraite weakness retreat resistance stage evolution evolue trainer dresseur objet supporter stade energie energy regle rule'.split(' '));
 function scanMsg(t){const sr=$('#sr');if(sr)sr.innerHTML=`<div class="scanld"><i class="spin"></i><p>${t}</p></div>`}
 let SCANRES=false,SCANN=new Set();
+/* jeu choisi avant le scan : la recherche ne porte que sur lui (plus rapide, beaucoup moins de confusions) */
+let SCANG=LS.get('ctcg-scang',null);
+const scanGame=()=>SCANG&&TCG[SCANG]?SCANG:(myTcgs()[0]||'pokemon');
 async function scanCard(file,next){if(!next)SCANN=new Set();
- const sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
+ const g=scanGame(),sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
  try{let bm=cardCrop(await loadPhoto(file));const w=await ocr();scanMsg('Lecture de la carte…');
   // sens de la photo : on garde celui où la lecture est la plus sûre (mots lus avec une bonne confiance)
   const readFull=async r=>{await w.setParameters({tessedit_pageseg_mode:'11'});try{const d=(await w.recognize(crop2(r,2400))).data;return{t:d.text,good:(d.words||[]).filter(x=>x.confidence>75&&/[A-Za-zÀ-ÿ]{3,}/.test(x.text)).length}}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}};
@@ -247,63 +257,68 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   const bot2=(await w.recognize(crop(bm,.82,1))).data.text,top2=(await w.recognize(crop(bm,0,.16))).data.text,full2=ori.t+'\n'+zone;
   scanMsg('Recherche de la carte…');
   const txt=bot2+'\n'+full2,all=txt+'\n'+top2,nall=' '+norm(all)+' ';
-  const m0=/(?:^|[^A-Za-z0-9])([O0o][PpRr]|[S5s][T7t]|[Ee][B8]|[Pp][Rr][B8])\s?-?(\d{2})\s?[-–—_.]\s?([0-9OoIl]{3})/.exec(all),opk=x=>{x=x.toUpperCase().replace(/^0/,'O');return /^O[PR]$/.test(x)?'OP':/^[S5][T7]$/.test(x)?'ST':/^E[B8]$/.test(x)?'EB':'PRB'},m=m0&&[m0[0],opk(m0[1]),m0[2],m0[3].replace(/[Oo]/g,'0').replace(/[Il]/g,'1')];
   const n=/(\d{1,3})\s*\/\s*(\d{2,3})/.exec(txt);
   const nums=new Set((all.match(/\b\d{1,3}\b/g)||[]).map(Number));
-  const codes=[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))];
   const words=[...new Set((all.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]{2,}/g)||[]).map(x=>x.replace(/[.’'-]+$/,'')).filter(x=>x.length>=4&&!SCANSTOP.has(norm(x))))].slice(0,40);
-  const found=new Map(),add=(c,sc)=>{const o=found.get(c.id);if(o)o.sc=Math.max(o.sc,sc);else found.set(c.id,{...c,sc})};
-  // mots lus (sans les codes d'extension, pour ne pas confondre le code MEW avec Mew-ex)
+  const codes=g==='pokemon'?[...new Set((all.toUpperCase().match(/\b[A-Z0-9]{3,5}\b/g)||[]).filter(k=>PCDX[k]&&/[A-Z]/.test(k)))]:[];
   const codeSet=new Set(codes.map(norm)),RW=[...new Set(norm(all).split(/[^a-z0-9]+/).filter(x=>x.length>=3&&!codeSet.has(x)))];
   const partHit=p=>RW.some(w=>w===p||w.length>=5&&p.startsWith(w)||p.length>=6&&w.includes(p));
-  const nameHit=c=>{const nn=norm(c.name||'');if(!nn)return 0;const p=nn.split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length&&p.every(partHit)?1:0};
-  // One Piece : code complet
-  if(m){const code=`${m[1].toUpperCase()}${m[2]}-${m[3]}`;const L=await xIndex('onepiece').catch(()=>[]);L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10+(/_[pr]\d+$/.test(c.id)?0:.5)))}
-  // Pokémon / Riftbound : « numéro / total »
-  if(n){const N=+n[1],T=+n[2];
-   if(!SERIES)try{await loadSeries()}catch(e){}
-   const sets=allSets().filter(x=>x.off===T||x.total===T).slice(0,8);
-   await Promise.all(sets.map(async x=>{for(const lid of [String(N).padStart(3,'0'),String(N)]){try{const d=await api('/cards/'+encodeURIComponent(x.id+'-'+lid));const c={id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x.id,d.localId)};add(c,6+2*nameHit(c));return}catch(e){}}}));
-   const rb=await xIndex('riftbound').catch(()=>[]);rb.filter(c=>+String(c.lid).replace(/\D.*$/,'')===N&&(XS.riftbound?.sets||[]).some(s=>s.id===c.id.split(':')[1]?.split('-')[0]&&s.total===T)).forEach(c=>add(c,6))}
-  // Pokémon : code d'extension imprimé (ex. MEP) + nom et/ou numéro
-  for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
-   for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nh=nameHit(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nh||nm&&n)add(c,(nh?5:0)+(nm?3:0))}}catch(e){}}
-  // One Piece sans code lisible : on cherche par le nom (et le numéro s'il est lu)
-  if(!m&&/ (bandai|personnage|evenement|equipage|leader|lieu) /.test(nall)){const L=await xIndex('onepiece').catch(()=>[]);
-   for(const c of L){if(!nameHit(c))continue;const nn=+String(c.lid||'').replace(/^.*-/,'');add(c,4+(nums.has(nn)?3:0)+Math.min(3,norm(c.name).split(' ').filter(x=>x.length>=3).length*.5))}}
-  // toujours rien : le nom seul, dans tous les jeux
-  if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
-   for(const L of hits)for(const x of (L||[]).slice(0,60)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
-  // ressemblance visuelle : surtout pour les DON!! (pas de numéro imprimé), en appoint quand rien d'autre n'est lu
-  const isDon=!m&&/ don /.test(nall)&&!/ (personnage|evenement|leader|lieu|character|event|stage) /.test(nall);
-  if(isDon||!found.size){try{scanMsg('Comparaison avec les images des cartes…');const L=await xIndex('onepiece'),byId=new Map(L.map(c=>[c.id,c]));
-   const R=(await visMatch(bm,isDon?40:8)).filter(([id])=>!isDon||id.startsWith('onepiece:DON-')).slice(0,8);
-   R.forEach(([id,r],i)=>{const c=byId.get(id);if(c&&r>.35)add(c,(isDon?6:3)+Math.max(0,r-.35)*4-i*.3)})}catch(e){}}
-  const nameW=words.filter(x=>/^[A-ZÀ-Ý]/.test(x)).slice(0,3),seen=[...codes.slice(0,2),n?.[0],m?.[0],...nameW].filter(Boolean),seenTxt=seen.length?seen.join(' · '):'rien de lisible';
-  let res=[...found.values()].sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b)).slice(0,60);
-  // plusieurs cartes du même nom : on départage avec les attaques, les PV et les dégâts lus sur la photo
-  if(res.length>1&&res[0].sc===res[1].sc){const top=res.filter(c=>c.sc===res[0].sc&&!String(c.id).includes(':')).slice(0,24);
+  // part du nom de la carte retrouvée dans la photo (0 à 1)
+  const nameFrac=c=>{const p=norm(c.name||'').split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length?p.filter(partHit).length/p.length:0};
+  const nameHit=c=>nameFrac(c)===1?1:0;
+  const found=new Map(),add=(c,sc)=>{const o=found.get(c.id);if(o)o.sc=Math.max(o.sc,sc);else found.set(c.id,{...c,sc})};
+  const lidNum=c=>+String(c.lid||'').replace(/^[A-Z]*\d*-/i,'').replace(/\D.*$/,'');
+  let m=null;
+  if(g==='pokemon'){
+   // « numéro / total » → extensions françaises de ce total
+   if(n){const N=+n[1],T=+n[2];if(!SERIES)try{await loadSeries()}catch(e){}
+    const sets=allSets().filter(x=>x.off===T||x.total===T).slice(0,8);
+    await Promise.all(sets.map(async x=>{for(const lid of [String(N).padStart(3,'0'),String(N)]){try{const d=await api('/cards/'+encodeURIComponent(x.id+'-'+lid));const c={id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x.id,d.localId),hp:d.hp};add(c,6+3*nameFrac(c)+(d.hp&&nums.has(+d.hp)?1:0));return}catch(e){}}}))}
+   // code d'extension imprimé (ex. MEG) + nom et/ou numéro
+   for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
+    for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nf=nameFrac(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nf===1||nm&&n)add(c,4*nf+(nm?3:0)+2)}}catch(e){}}
+   // rien par le numéro : le nom, dans les cartes françaises
+   if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
+    for(const L of hits)for(const x of (L||[]).slice(0,80)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
+   // même nom dans plusieurs extensions : attaques, talents et PV lus départagent
+   const top=[...found.values()].sort((a,b)=>b.sc-a.sc).slice(0,16);
    await Promise.all(top.map(async c=>{try{const d=await api('/cards/'+encodeURIComponent(c.id));let b=0;
     for(const a of d.attacks||[]){const an=norm(a.name||'').split(' ').filter(x=>x.length>=4);if(an.length&&an.filter(x=>nall.includes(x)).length>=Math.ceil(an.length/2))b+=2;if(a.damage&&nums.has(parseInt(a.damage)))b+=.5}
     for(const a of d.abilities||[])if(a.name&&nall.includes(norm(a.name)))b+=2;
-    if(d.hp&&nums.has(+d.hp))b+=1;c.sc+=b}catch(e){}}));
-   res.sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b))}
-  if(!res.length){
-   // rien de sûr : on lance la recherche avec le nom lu, pour choisir soi-même
-   const guess=nameW[0]||words[0];
-   if(guess){const q=$('#q');if(q)q.value=guess;searchQ=guess;await globalSearch(guess,(searchSeq=(searchSeq||0)+1),sx,sr,{mode:'card',ratio:88/63,extra:18,gap:6});sx.hidden=false;SCANRES=true;sx.insertAdjacentHTML('afterbegin',`<span class="note" style="display:block">Carte non reconnue avec certitude. Lu : <b>${esc(seenTxt)}</b>. Voici les cartes « ${esc(guess)} ».</span>`);return}
-   sr.innerHTML=`<p class="empty">Carte non reconnue. Reprends la photo bien à plat et nette, sans reflet, la carte remplissant le cadre.<br><small>Lu : ${esc(seenTxt)}</small></p>`;return}
-  // si une carte se détache nettement, on l'ouvre directement
-  const best=res[0],sure=res.length===1||best.sc>=8&&best.sc>(res[1]?.sc||0)||best.sc>=4&&best.sc>=(res[1]?.sc||0)+2;
-  SRES=res;PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
-  const lu=seenTxt;
-  sx.hidden=false;sx.innerHTML=`<span class="note">Lu : <b>${esc(lu)}</b> · ${res.length} carte${res.length>1?'s':''} possible${res.length>1?'s':''}</span>`;
+    if(d.hp&&nums.has(+d.hp))b+=1;found.get(c.id).sc+=b}catch(e){}}))
+  }else{
+   const L=await xIndex(g).catch(()=>[]);
+   if(g==='onepiece'){
+    const m0=/(?:^|[^A-Za-z0-9])([O0o][PpRr]|[S5s][T7t]|[Ee][B8]|[Pp][Rr][B8])\s?-?(\d{2})\s?[-–—_.]\s?([0-9OoIl]{3})/.exec(all),opk=x=>{x=x.toUpperCase().replace(/^0/,'O');return /^O[PR]$/.test(x)?'OP':/^[S5][T7]$/.test(x)?'ST':/^E[B8]$/.test(x)?'EB':'PRB'};m=m0&&[m0[0],opk(m0[1]),m0[2],m0[3].replace(/[Oo]/g,'0').replace(/[Il]/g,'1')];
+    if(m){const code=`${m[1]}${m[2]}-${m[3]}`;L.filter(c=>c.lid&&String(c.lid).toUpperCase().startsWith(code)).forEach(c=>add(c,10+2*nameFrac(c)))}
+    else for(const c of L){const nf=nameFrac(c);if(nf===1)add(c,4+(nums.has(lidNum(c))?3:0))}
+   }else{
+    // Naruto, Riftbound : numéro imprimé (« 012/130 ») et nom
+    for(const c of L){const nf=nameFrac(c),nm=n&&lidNum(c)===+n[1];if(nm||nf===1)add(c,(nm?6:0)+4*nf+(nm&&nf>0?1:0))}
+   }
+  }
+  // ressemblance visuelle : départage les cartes au même numéro ou au même nom (versions parallèles, illustrations alternatives),
+  // et sert de recherche à elle seule quand rien n'est lisible (cartes sans texte, DON!!)
+  scanMsg('Comparaison avec les images des cartes…');
+  const D=photoDescs(bm),V=g==='pokemon'?null:await visLoad(g).catch(()=>null);
+  const vscore=async c=>{if(V){const i=V.ix.get(c.id);if(i!=null)return Math.max(...D.map(d=>corr(d,V.M,i*264)))}if(g==='pokemon'){const r=await imgDescOf(c.img);if(r)return Math.max(...D.map(d=>{let s=0;for(let k=0;k<264;k++)s+=d[k]*r[k];return s/264}))}return null};
+  if(!found.size&&V){const R=await visMatch(bm,6,g),byId=new Map((await xIndex(g).catch(()=>[])).map(c=>[c.id,c]));R.forEach(([id,r])=>{const c=byId.get(id);if(c&&r>.45)add(c,2)})}
+  let res=[...found.values()].sort((a,b)=>b.sc-a.sc).slice(0,g==='pokemon'?8:16);
+  await Promise.all(res.map(async c=>{const r=await vscore(c);if(r!=null){c.vis=r;c.sc+=Math.max(0,r-.3)*8}}));
+  res.sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b));
+  const nameW=words.filter(x=>/^[A-ZÀ-Ý]/.test(x)).slice(0,3),seen=[...codes.slice(0,2),n?.[0],m?.[0],...nameW].filter(Boolean),seenTxt=seen.length?seen.join(' · '):'rien de lisible';
+  const GN=TCG[g].n;
+  if(!res.length){sr.innerHTML=`<p class="empty">Carte ${esc(GN)} non reconnue. Vérifie le jeu choisi, puis reprends la photo bien à plat, nette et sans reflet, la carte remplissant le cadre.<br><small>Lu : ${esc(seenTxt)}</small></p>`;return}
+  // une carte se détache : on l'ouvre directement ; sinon, seulement les quelques cartes vraiment possibles
+  const best=res[0],gap=best.sc-(res[1]?.sc??-99),sure=res.length===1||gap>=2||best.sc>=9&&gap>=1;
+  SRES=sure?[best]:res.filter(c=>c.sc>=best.sc-1.5).slice(0,4);PAGE.search=0;searchQ='';const q=$('#q');if(q)q.value='';
+  sx.hidden=false;sx.innerHTML=sure?`<span class="note">Carte reconnue · lu : <b>${esc(seenTxt)}</b></span>`:`<span class="note">${SRES.length} cartes très proches : touche la tienne · lu : <b>${esc(seenTxt)}</b></span>`;
   SCANRES=true;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),{mode:'card',ratio:88/63,extra:18,gap:6});
   if(sure)openCard(SRES,0);
  }catch(e){sr.innerHTML='<p class="empty">Lecture impossible pour le moment (connexion ?).</p>'}}
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 /* recherche vide : grand bouton pour scanner une carte */
-const scanHero=()=>`<div class="shero"><label class="scanbig">${I.cam}<b>Scanner votre carte</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
+const scanHero=()=>`<div class="shero"><div class="seg scang" role="group" aria-label="Jeu de la carte à scanner">${myTcgs().map(k=>`<button data-act="scang" data-k="${k}" aria-pressed="${scanGame()===k}" title="${esc(TCG[k].n)}">${tcgIc(k)}</button>`).join('')}</div><label class="scanbig">${I.cam}<b>Scanner une carte ${esc(TCG[scanGame()].n)}</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
 async function globalSearch(q,my,sx,sr,opt){

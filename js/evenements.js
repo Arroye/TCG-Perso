@@ -83,6 +83,7 @@ document.addEventListener('click',ev=>{
  else if(a==='bkok')restoreBackup(id);
  else if(a==='discord')discordAuth(false);
  else if(a==='apple')appleAuth();
+ else if(a==='scang'){SCANG=el.dataset.k;LS.set('ctcg-scang',SCANG);const h=document.querySelector('.shero');if(h)h.outerHTML=scanHero()}
  else if(a==='dlink')discordAuth(true);
  else if(a==='logout'){sbInit().then(c=>c.auth.signOut()).then(()=>{toast('Déconnecté.');render()})}
  else if(a==='facc'||a==='fref'||a==='fdel')friendAct(a,id);
