@@ -15,9 +15,7 @@
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#e9d3ae",
-    "limitsNavigationsToAppBoundDomains": true,
-    "scheme": "Classeur TCG"
+    "backgroundColor": "#e9d3ae"
   },
   "plugins": {
     "SplashScreen": {

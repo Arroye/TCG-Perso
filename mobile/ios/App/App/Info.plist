@@ -45,13 +45,6 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>WKAppBoundDomains</key>
-	<array>
-		<string>arroye.github.io</string>
-		<string>vuavolwsmiknzyooatnv.supabase.co</string>
-		<string>discord.com</string>
-		<string>appleid.apple.com</string>
-	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>L’appareil photo sert à scanner tes cartes pour les retrouver et les ajouter à ta collection.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
