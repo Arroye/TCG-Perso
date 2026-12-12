@@ -255,3 +255,93 @@ html.zen .seg.scang img.tic{width:30px;height:30px;object-fit:contain}
 #scv.nocam .scvi{font-weight:700;text-decoration:underline}
 #scv.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:scvfl .25s ease-out forwards}
 @keyframes scvfl{from{opacity:.8}to{opacity:0}}
+/* ---------- mini tuto : carte flottante avec une animation ---------- */
+#tuto{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(env(safe-area-inset-bottom) + 96px);background:rgba(45,41,38,.28);animation:tuin .3s ease-out}
+#tuto.out{animation:tuout .25s ease-in forwards}
+@keyframes tuin{from{opacity:0}}@keyframes tuout{to{opacity:0}}
+#tuto .tuto-c{width:min(100%,380px);background:#f6ead2;border-radius:22px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(45,41,38,.35),inset 1px 1px 0 rgba(255,255,255,.7);color:#2d2926;animation:tucard .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tucard{from{transform:translateY(30px) scale(.96);opacity:0}}
+#tuto h3{font-family:"Shippori Mincho B1",serif;font-size:20px;margin:12px 0 4px}
+#tuto p{margin:0;font-size:15px;line-height:1.45;color:#4a433d}
+#tuto .tuto-d{display:flex;gap:6px;justify-content:center;margin:12px 0 2px}
+#tuto .tuto-d i{width:7px;height:7px;border-radius:50%;background:rgba(45,41,38,.22)}
+#tuto .tuto-d i.on{background:#2d2926;width:18px;border-radius:4px}
+#tuto .tuto-b{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+#tuto .tuto-skip{background:none;border:0;font:inherit;font-size:15px;color:#6b625a;padding:10px 4px;min-height:44px;cursor:pointer}
+#tuto .tuto-ok{margin-left:auto;min-height:44px;padding:0 20px;border-radius:999px;background:#2d2926!important;color:#f6ead2!important;border:0;font-weight:700;font-size:15px}
+#tuto .tuto-a{position:relative;height:150px;border-radius:16px;background:radial-gradient(120% 90% at 30% 20%,#fbf3e2,#eddcbb);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(45,41,38,.08)}
+/* éléments communs : carte, doigt, +1 */
+#tuto .tc{position:absolute;display:block;width:44px;height:61px;border-radius:5px;background:linear-gradient(160deg,#f7f0e1 0 22%,#c9a46a 22% 58%,#f2e6cc 58%);box-shadow:0 2px 6px rgba(45,41,38,.25),inset 0 0 0 2px #2d2926}
+#tuto .tf{position:absolute;width:30px;height:30px;border-radius:50%;background:rgba(45,41,38,.18);border:2.5px solid #2d2926;box-shadow:0 0 0 0 rgba(184,50,42,.5)}
+#tuto .tp{position:absolute;font-style:normal;font-weight:800;color:#b8322a;font-size:18px;opacity:0}
+/* accueil : tuiles + doigt */
+.ta-home{position:absolute;inset:18px 30px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ta-home .tt{display:block;border-radius:12px;background:rgba(255,255,255,.55);box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(45,41,38,.12),0 2px 6px rgba(45,41,38,.12)}
+.ta-home .tt-a{background:radial-gradient(circle at 50% 45%,#b8322a 0 14px,#fff 15px 17px,rgba(255,255,255,.55) 18px)}
+.ta-home .tf{left:28%;top:30%;animation:tftap 3s infinite}
+.ta-home .tt-a{animation:ttpress 3s infinite}
+@keyframes tftap{0%{transform:translate(90px,70px);opacity:0}25%{opacity:1}45%{transform:translate(0,0)}55%{transform:translate(0,0) scale(.85);box-shadow:0 0 0 10px rgba(184,50,42,0)}70%,100%{transform:translate(0,0);opacity:0}}
+@keyframes ttpress{0%,48%,62%,100%{transform:none}55%{transform:scale(.94)}}
+/* accueil : barre du bas */
+.ta-dock{position:absolute;left:18px;right:18px;bottom:22px;height:56px;border-radius:20px;background:rgba(255,255,255,.6);display:flex;justify-content:space-around;align-items:center;box-shadow:0 4px 12px rgba(45,41,38,.15)}
+.ta-dock .td{display:block;width:22px;height:22px;border-radius:7px;border:2.5px solid #2d2926;animation:tdpop 3.5s infinite}
+.ta-dock .td-1{border-radius:4px;animation-delay:.3s}.ta-dock .td-2{border-radius:50% 50% 50% 0;transform:rotate(-45deg);animation-delay:.6s}.ta-dock .td-3{border-radius:50%;animation-delay:.9s}.ta-dock .td-4{border-radius:50%;border-style:dotted;animation-delay:1.2s}
+.ta-dock .tf{display:none}
+@keyframes tdpop{0%,30%,100%{translate:0 0}12%{translate:0 -12px;border-color:#b8322a}}
+/* accueil : valeur */
+.ta-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ta-val .tv{font-family:"Shippori Mincho B1",serif;font-size:26px;font-weight:800}
+.ta-val svg{width:150px;height:56px;fill:none;stroke:#2d2926;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ta-val path{stroke-dasharray:160;animation:tvdraw 3s infinite}
+.ta-val .tf{left:calc(50% + 20px);top:24px;animation:tftap 3s infinite}
+@keyframes tvdraw{0%,20%{stroke-dashoffset:160}70%,100%{stroke-dashoffset:0}}
+/* scanner */
+.ta-scan .ts-ph{position:absolute;left:50%;top:12px;width:96px;height:126px;margin-left:-48px;border-radius:16px;background:#2d2926;overflow:hidden}
+.ta-scan .ts-fr{position:absolute;left:24px;top:22px;width:48px;height:66px;border-radius:5px;box-shadow:0 0 0 2px #f6ead2,0 0 0 99px rgba(0,0,0,.35);z-index:2}
+.ta-scan .ts-card{left:26px;top:24px;animation:tsin 3.2s infinite}
+.ta-scan .ts-fl{position:absolute;inset:0;background:#fff;opacity:0;z-index:3;animation:tsfl 3.2s infinite}
+.ta-scan .ts-bt{position:absolute;left:50%;top:104px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#f6ead2;z-index:4;animation:tsbt 3.2s infinite}
+@keyframes tsin{0%{transform:translate(70px,40px) rotate(18deg);opacity:0}15%{opacity:1}45%,100%{transform:none}}
+@keyframes tsfl{0%,58%{opacity:0}62%{opacity:.85}75%,100%{opacity:0}}
+@keyframes tsbt{0%,52%,66%,100%{transform:none}58%{transform:scale(.75)}}
+/* résultat */
+.ta-res .tr-card{left:50%;top:22px;margin-left:-86px;width:76px;height:106px;animation:trpop 3.4s infinite}
+.ta-res .tr-info{position:absolute;left:calc(50% + 4px);top:34px;display:grid;gap:8px;animation:trinfo 3.4s infinite}
+.ta-res .tr-info i{display:block;height:9px;width:84px;border-radius:5px;background:rgba(45,41,38,.25)}.ta-res .tr-info i+i{width:60px}
+.ta-res .tr-info span{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:20px;color:#b8322a}
+@keyframes trpop{0%{transform:scale(.6);opacity:0}20%,100%{transform:none;opacity:1}}
+@keyframes trinfo{0%,25%{opacity:0;transform:translateX(-8px)}45%,100%{opacity:1;transform:none}}
+/* cartes : grille */
+.ta-grid{position:absolute;left:50%;top:18px;width:212px;margin-left:-106px;height:118px}
+#tuto .ta-grid .tg{position:relative;display:inline-block;vertical-align:top;margin:0 3px 6px;width:44px;height:56px;filter:grayscale(1);opacity:.45}
+#tuto .ta-grid .tg-1{animation:tgown 3s infinite}
+.ta-grid .tf{left:62px;top:16px;animation:tftap 3s infinite}
+.ta-grid .tp{left:70px;top:-2px;animation:tpup 3s infinite}
+@keyframes tgown{0%,52%{filter:grayscale(1);opacity:.45}60%,100%{filter:none;opacity:1}}
+@keyframes tpup{0%,52%{opacity:0;transform:none}62%{opacity:1}90%,100%{opacity:0;transform:translateY(-16px)}}
+/* saisie rapide */
+.ta-quick .tq{position:absolute;right:22px;top:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#2d2926;color:#f6ead2;font-size:18px;animation:tqon 3s infinite}
+.ta-grid.sm{top:44px;width:212px}
+#tuto .ta-quick .ta-grid .tg{animation:tgown 3s infinite}.ta-quick .ta-grid .tg-q0{animation-delay:-1.2s}.ta-quick .ta-grid .tg-q2{animation-delay:-.4s}
+.ta-quick .tf{left:44%;top:60px;animation:tftap 1.5s infinite}
+.ta-quick .tp{left:52%;top:40px;animation:tpup 1.5s infinite}
+@keyframes tqon{0%,100%{box-shadow:0 0 0 0 rgba(184,50,42,.5)}50%{box-shadow:0 0 0 8px rgba(184,50,42,0)}}
+/* boosters */
+.ta-pack .tk-plus{position:absolute;right:24px;top:14px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#2d2926;color:#f6ead2;font-size:24px;line-height:1;animation:tqon 2s infinite}
+.ta-pack .tk{position:absolute;left:50%;top:26px;width:58px;height:92px;margin-left:-60px;border-radius:6px 6px 4px 4px;background:repeating-linear-gradient(180deg,#2d2926 0 3px,transparent 3px 6px) top/100% 8px no-repeat,repeating-linear-gradient(180deg,#2d2926 0 3px,transparent 3px 6px) bottom/100% 8px no-repeat,linear-gradient(160deg,#c9a46a,#b8322a);box-shadow:inset 0 0 0 2px #2d2926,0 4px 10px rgba(45,41,38,.25);animation:tkdrop 3.2s infinite}
+.ta-pack .tk-2{margin-left:4px;animation-delay:.5s}
+.ta-pack .tk-p{position:absolute;left:calc(50% + 70px);top:96px;font-family:"Shippori Mincho B1",serif;font-weight:800;color:#b8322a;font-size:18px;animation:trinfo 3.2s infinite}
+@keyframes tkdrop{0%{transform:translateY(-120px) rotate(-8deg);opacity:0}30%,100%{transform:none;opacity:1}}
+/* souhaits */
+.ta-wish .tw-card{left:50%;top:18px;margin-left:-38px;width:76px;height:106px}
+.ta-wish .tw-h{position:absolute;left:calc(50% + 20px);top:10px;width:34px;height:34px;fill:transparent;stroke:#2d2926;stroke-width:2;animation:twh 3s infinite}
+.ta-wish .tw-b{position:absolute;left:calc(50% + 46px);top:84px;padding:4px 8px;border-radius:999px;background:#2d2926;color:#f6ead2;font-size:12px;font-weight:700;animation:trinfo 3s infinite;animation-delay:.4s}
+@keyframes twh{0%,30%{fill:transparent;transform:none}40%{fill:#b8322a;stroke:#b8322a;transform:scale(1.3)}55%,100%{fill:#b8322a;stroke:#b8322a;transform:none}}
+/* amis */
+.ta-amis .ta-av{position:absolute;top:50px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-family:"Shippori Mincho B1",serif;background:#fff8ea;box-shadow:inset 0 0 0 2.5px #2d2926;font-size:18px}
+.ta-amis .ta-a1{left:16%}.ta-amis .ta-a2{right:16%}
+.ta-amis .tc{top:44px;left:50%;margin-left:-22px;width:40px;height:56px}
+.ta-amis .ta-c1{animation:tac1 3.4s infinite}.ta-amis .ta-c2{animation:tac2 3.4s infinite;background:linear-gradient(160deg,#f7f0e1 0 22%,#8fa7b3 22% 58%,#f2e6cc 58%)}
+@keyframes tac1{0%,10%{transform:translateX(-70px);opacity:0}25%{opacity:1}55%,70%{transform:translateX(66px);opacity:1}85%,100%{transform:translateX(66px);opacity:0}}
+@keyframes tac2{0%,10%{transform:translateX(70px);opacity:0}25%{opacity:1}55%,70%{transform:translateX(-66px);opacity:1}85%,100%{transform:translateX(-66px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#tuto *,#tuto{animation:none!important}#tuto .tp,#tuto .tr-info,#tuto .tk-p,#tuto .tw-b{opacity:1}}
