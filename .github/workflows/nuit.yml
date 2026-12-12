@@ -32,8 +32,17 @@ jobs:
           VALOTCG_KEY: ${{ secrets.VALOTCG_KEY }}
           SUPABASE_URL: https://vuavolwsmiknzyooatnv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           DEBUG_OP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node scripts/nuit.mjs ${{ github.event.schedule == '2 8 * * *' && 'push' || inputs.mode || 'all' }}
+      # copie chiffrée de la base (illisible sans BACKUP_KEY), gardée 30 jours
+      - name: Sauvegarde externe chiffrée
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ github.run_id }}
+          path: /tmp/sauvegarde/*.bin
+          retention-days: 30
+          if-no-files-found: ignore
       - name: Enregistrer les listes de cartes
         run: |
           git config user.name "Relevé de nuit"

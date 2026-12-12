@@ -955,6 +955,24 @@ if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') {
     catch (e) { report.push(`${lab} : ${/42883|Could not find|PGRST202/.test(e.message) ? 'script SQL pas encore installé' : 'erreur ' + e.message}`); }
   }
 }
+/* ---------- sauvegarde externe : copie chiffrée de toute la base, gardée 30 jours dans les artefacts GitHub ----------
+   Chiffrement AES-256-GCM avec le secret BACKUP_KEY (connu seulement d'Adrien) : sans lui, le fichier est illisible,
+   même pour quelqu'un qui le téléchargerait. Restauration : node scripts/restaurer.mjs fichier.bin (voir ce script). */
+async function offsiteBackup() {
+  const KEY = process.env.BACKUP_KEY || '';
+  if (!KEY) { report.push('Sauvegarde externe : ajoute le secret BACKUP_KEY pour l’activer'); return; }
+  const { createCipheriv, randomBytes, scryptSync } = await import('node:crypto'), { gzipSync } = await import('node:zlib');
+  const all = async t => { const out = []; for (let o = 0; ; o += 1000) { const r = await sb(`${t}?select=*&order=${t === 'collections' ? 'user_id' : t === 'friendships' ? 'id' : t === 'notif_prefs' ? 'user_id' : 'id'}&limit=1000&offset=${o}`, { headers: { Prefer: '' } }) || []; out.push(...r); if (r.length < 1000) return out; } };
+  const dump = { at: new Date().toISOString(), tables: {} };
+  for (const t of ['profiles', 'collections', 'friendships', 'notif_prefs']) { try { dump.tables[t] = await all(t); } catch (e) { dump.tables[t] = { erreur: e.message }; } }
+  const salt = randomBytes(16), iv = randomBytes(12), key = scryptSync(KEY, salt, 32), c = createCipheriv('aes-256-gcm', key, iv);
+  const enc = Buffer.concat([c.update(gzipSync(Buffer.from(JSON.stringify(dump)))), c.final()]);
+  const f = `/tmp/sauvegarde/classeur-tcg-${ymd()}.bin`; await fs.mkdir(path.dirname(f), { recursive: true });
+  await fs.writeFile(f, Buffer.concat([Buffer.from('CTCG1'), salt, iv, c.getAuthTag(), enc]));
+  report.push(`Sauvegarde externe : ${dump.tables.collections?.length ?? 0} collections, ${Math.round(enc.length / 1024)} Ko chiffrés`);
+}
+if (SB_URL && SB_SVC && !/^sb_publishable_/.test(SB_SVC) && only === 'all') await offsiteBackup().catch(e => report.push('Sauvegarde externe : erreur ' + e.message));
+
 /* ---------- notifications sur le téléphone : mises en file maintenant, envoyées à 9 h ---------- */
 async function pushNight() {
   const enq = (u, kind, key, title, body, url) => sb('rpc/push_enqueue', { method: 'POST', headers: { Prefer: '' }, body: JSON.stringify({ p_user: u, p_kind: kind, p_key: key, p_title: title, p_body: body, p_url: url }) }).catch(() => false);
