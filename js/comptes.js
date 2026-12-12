@@ -77,7 +77,7 @@ function accountPanel(){
 async function deleteAccount(d){
  if(String(d.conf||'').trim().toLowerCase()!==String(PROF?.pseudo||'').toLowerCase()){toast('Le pseudo ne correspond pas.');return}
  try{await sbInit();const {error}=await SBC.rpc('delete_my_account');if(error)throw error;
-  await SBC.auth.signOut().catch(()=>{});toast('Ton compte a été supprimé.');setUser(null);go('reglages')}
+  await SBC.auth.signOut().catch(()=>{});Drive.clearLocal();toast('Ton compte a été supprimé.');setUser(null);go('reglages')}
  catch(e){toast(/delete_my_account|PGRST202|not find/i.test(String(e?.message||e?.code))?'La suppression de compte n’est pas encore activée sur le serveur.':'Suppression impossible : '+(e?.message||e))}}
 async function authSubmit(d){
  try{await sbInit();

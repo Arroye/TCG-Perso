@@ -91,11 +91,18 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
   if(FRIEND)return;
   if(!this.cid()){go('reglages');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
-  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
-   await this.push();this.err='';S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
+  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
+   const own=LS.get('ctcg-owner',null);if(ME&&own&&own!==ME.id){S=Object.assign(blank(),remote);changed=true}else S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
+   else if(ME&&LS.get('ctcg-owner',null)&&LS.get('ctcg-owner',null)!==ME.id){S=blank();changed=true;LS.set('ctcg-state',S)}
+   await this.push();if(ME)LS.set('ctcg-owner',ME.id);this.err='';S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
   }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':e.message==='cloud'?'Synchro du compte impossible pour le moment.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
  },
+ /* déconnexion : on envoie d'abord les derniers changements, puis la collection quitte le téléphone (elle reste sur le compte) */
+ async logout(){if(ME){this.again=false;for(let k=0;this.busy&&k<60;k++)await new Promise(r=>setTimeout(r,250));await this.sync();
+   if(this.st!=='ok'){toast('Synchro impossible : reconnecte-toi à internet avant de te déconnecter, sinon tes derniers ajouts seraient perdus.');return false}}
+  clearTimeout(this.t);await sbInit().then(c=>c.auth.signOut()).catch(()=>{});this.clearLocal();return true},
+ clearLocal(){S=blank();LS.set('ctcg-state',S);LS.set('ctcg-owner',null);this.show('off')},
  schedule(){if(!this.cid())return;clearTimeout(this.t);this.show('need');this.t=setTimeout(()=>this.sync(),2000)}
 };
 function mergeList(a=[],b=[]){const m={};for(const x of[...a,...b]){const o=m[x.id];if(!o||(x.u||0)>(o.u||0))m[x.id]=x}return Object.values(m)}
