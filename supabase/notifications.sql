@@ -62,9 +62,12 @@ create table if not exists private.push_queue(
 );
 create index if not exists push_queue_todo on private.push_queue(send_after) where sent_at is null;
 
--- 9 h du matin (heure de Paris) aujourd'hui, ou tout de suite s'il est déjà plus tard
+-- 9 h du matin (heure de Paris) : aujourd'hui avant 9 h, tout de suite entre 9 h et 21 h, demain 9 h après 21 h
+-- (GitHub lance parfois le relevé de nuit avec des heures de retard : pas de notification en pleine nuit)
 create or replace function private.push_morning() returns timestamptz language sql stable as $$
-  select greatest(now(), (date_trunc('day', now() at time zone 'Europe/Paris') + interval '9 hours') at time zone 'Europe/Paris');
+  select case when extract(hour from now() at time zone 'Europe/Paris') >= 21
+              then (date_trunc('day', now() at time zone 'Europe/Paris') + interval '1 day 9 hours') at time zone 'Europe/Paris'
+              else greatest(now(), (date_trunc('day', now() at time zone 'Europe/Paris') + interval '9 hours') at time zone 'Europe/Paris') end;
 $$;
 
 -- mise en file (relevé de nuit ou fonctions ci-dessous) : rien si le joueur a coupé ce type ou n'a aucun appareil.
