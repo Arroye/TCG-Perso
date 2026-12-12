@@ -71,6 +71,8 @@ async function loadGist() {
 
 /* ---------- Riftbound : RiftHunt (gratuit, sans clé) ---------- */
 const RH = 'https://api.rifthunt.com';
+// noms des extensions en version française (la galerie officielle et RiftHunt ne donnent que l'anglais)
+const RBFR = { ogn: 'Origines', sfd: 'Armes Spirituelles', unl: 'Déchaînement', ven: 'Vendetta', rad: 'Radiance', ogs: 'Premiers Pas' };
 function rhCard(c, set) {
   const im = c.images || c.image_uris || {};
   const cm = c.cardmarket_prices || c.cardmarket || {};
@@ -110,8 +112,8 @@ async function riftbound() {
     if (!cards.length) continue;
     cards.sort((a, b) => a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
     const art = cards.find(c => /showcase|epic/i.test(c.rar) && c.img) || cards.find(c => c.img);
-    await writeJSON(path.join(dir, code + '.json'), { id: code, tcg: 'riftbound', name: s.name, updated: ymd(), cards });
-    out.push({ id: code, name: s.name, date: s.released_at || s.release_date || '', total: cards.length, art: art?.img || '' });
+    await writeJSON(path.join(dir, code + '.json'), { id: code, tcg: 'riftbound', name: RBFR[code] || s.name, updated: ymd(), cards });
+    out.push({ id: code, name: RBFR[code] || s.name, date: s.released_at || s.release_date || '', total: cards.length, art: art?.img || '' });
   }
   out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'RiftHunt', sets: out });
@@ -137,13 +139,12 @@ async function riftOfficial() {
   const img = c => c.cardImage?.url ? c.cardImage.url.replace(/\?.*$/, '') + '?w=480&fm=webp' : '';
   let added = 0, filled = 0, renamed = 0;
   for (const [code, list] of Object.entries(by)) {
-    const fr = list[0].set.value.label || sets?.find(x => x.id.toLowerCase() === code)?.name || code.toUpperCase();
+    const fr = RBFR[code] || list[0].set.value.label || sets?.find(x => x.id.toLowerCase() === code)?.name || code.toUpperCase();
     const meta = idx.sets.find(x => x.id === code);
     if (meta) {
       const f = path.join(dir, code + '.json'), j = await readJSON(f, null);
       if (!j) continue;
-      // appli centrée sur les cartes françaises : nom et visuel de la galerie officielle française pour chaque carte trouvée
-      // (RiftHunt ne fournit que l'anglais ; ses prix Cardmarket sont gardés)
+      // visuels officiels (meilleure qualité que RiftHunt) ; la galerie ne publie pour l'instant que la version anglaise des cartes
       const m2 = {}, mn = {}; for (const c of list) { const k = lidOf(c); m2[k] ||= img(c); if (c.name) mn[k] ||= c.name; }
       for (const c of j.cards) {
         const k = c.lid, base = String(k).replace(/-\d+$/, '');
@@ -167,7 +168,7 @@ async function riftOfficial() {
   idx.sets.sort((a, b) => String(b.date || '9999').localeCompare(String(a.date || '9999')));
   idx.source = 'RiftHunt + galerie officielle';
   await writeJSON(path.join(dir, 'sets.json'), idx);
-  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${filled} visuel(s) passés en français`);
+  report.push(`Riftbound (galerie officielle) : ${items.length} cartes lues, ${added} extension(s) ajoutée(s), ${filled} visuel(s) officiels`);
 }
 
 /* ---------- Naruto Mythos : galerie officielle (flux JSON public, images FR) ---------- */
@@ -594,7 +595,7 @@ async function releases() {
   try {
     for (const x of listOf(await getJSON(RH + '/sets'))) {
       const d = String(x.released_at || x.release_date || '').slice(0, 10);
-      if (d >= today) out.push({ id: 'auto:riftbound:' + (x.code || x.id), tcg: 'riftbound', name: x.name, date: d });
+      if (d >= today) out.push({ id: 'auto:riftbound:' + (x.code || x.id), tcg: 'riftbound', name: RBFR[String(x.code || x.id).toLowerCase()] || x.name, date: d });
     }
   } catch (e) { log('  ! sorties Riftbound', e.message); }
   // One Piece : pages produits du site officiel français
