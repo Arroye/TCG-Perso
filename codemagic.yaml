@@ -28,10 +28,11 @@ workflows:
           sed -i '' 's/\.iOS(\.v14)/.iOS(.v15)/' ios/App/CapApp-SPM/Package.swift
       - name: Certificats et profil de signature
         script: xcode-project use-profiles
-      - name: Numéro de build (un de plus que le dernier envoyé)
+      - name: Numéro de build (date et heure, toujours plus grand que le précédent, même après un build annulé)
         script: |
-          LAST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $((LAST + 1));/g" mobile/ios/App/App.xcodeproj/project.pbxproj
+          N=$(date -u +%y%m%d%H%M)
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $N;/g" mobile/ios/App/App.xcodeproj/project.pbxproj
+          echo "Numéro de build : $N"
       - name: Fabriquer l'appli (.ipa)
         script: |
           xcode-project build-ipa \
