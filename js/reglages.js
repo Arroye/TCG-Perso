@@ -12,30 +12,15 @@ async function cloudState(){const el=$('#cst');if(!el||!ME)return;try{const {dat
  el.textContent=(Drive.err?'Dernière erreur : '+Drive.err.slice(0,120)+' · ':'')+(data?'Sauvegarde du compte : '+new Date(data.updated_at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Sauvegarde du compte : pas encore faite (touche l’icône de synchro).')}catch(e){el.textContent='Sauvegarde du compte : erreur ('+String(e.message||e).slice(0,80)+')'}}
 function vSettings(){
  title('Réglages');
- const tok=LS.get('ctcg-tok','');
  const th=(()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})();
  app.innerHTML=`<div class="view scroll reg" style="gap:12px">
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p><button class="btn alt" data-act="wcust" style="width:100%">Widgets de l’accueil et du tableau de bord</button><button class="tog" data-act="tilt" aria-pressed="${tiltOn()}">Reflet holo qui suit l’inclinaison<i></i></button><p class="note" style="margin:0">Sinon, le reflet suit ton doigt sur la carte. Activé, le téléphone demande l’autorisation « mouvement et orientation » à chaque lancement de l’appli.</p></div>
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Fond des tuiles de l’accueil</h2><p class="note" style="margin:0 0 8px">La carte de ton choix s’affiche en transparence derrière le logo de chaque jeu.</p><div class="form">${Object.entries(TCG).map(([k,v])=>{const b=bgOf(k);return `<button class="btn alt bgt" data-act="bgpick" data-k="${k}">${tileBgHTML(k)}<span>${esc(v.n)}${b?'':' · aucun fond'}</span></button>`}).join('')}</div></div>
 ${accountPanel()}
-${ME?'<details class="panel"><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--hd)">Ancienne synchro GitHub (secours)</summary>':''}<div class="${ME?'':'panel'}" style="display:grid;gap:10px">${ME?'':`<h2 style="font-size:18px">${SB_URL?'Ancienne synchro GitHub (secours)':'Synchronisation (GitHub)'}</h2>`}
-  <p style="margin:0">État : <b id="dst">${esc(Drive.label())}</b>${S.lastSync?` · ${esc(new Date(S.lastSync).toLocaleString('fr-FR'))}`:''}</p>
-  <form id="cidf" class="form"><label class="full">Jeton GitHub<input name="cid" type="password" value="${esc(tok)}" placeholder="ghp_…" autocomplete="off"></label>
-   <button class="btn full" type="submit">Enregistrer et synchroniser</button>${tok?'<button class="btn alt full" type="button" data-act="disc">Déconnecter cet appareil</button>':''}</form>
-  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Créer le jeton (une fois, 2 min)</summary>
-  <ol class="steps"><li>Sur github.com, avatar › <b>Settings</b> › <b>Developer settings</b> › <b>Personal access tokens</b> › <b>Tokens (classic)</b>.</li>
-   <li><b>Generate new token (classic)</b> : nom « Classeur TCG », expiration « No expiration », coche uniquement <b>gist</b>.</li>
-   <li>Copie le jeton (il commence par <code>ghp_</code>) et colle-le ici, sur le PC et sur le téléphone.</li></ol>
-  <p class="note">Ta collection est enregistrée dans un gist secret de ton compte GitHub (fichier <code>classeur-tcg.json</code>). Le jeton ne donne accès qu’à tes gists.</p></details></div>${ME?'</details>':''}
- <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Relevé de nuit</h2>
-  <p style="margin:0">${S.night?`Dernier passage : <b>${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</b> · ${S.night.cards} prix de cartes, ${S.night.packs} booster${S.night.packs>1?'s':''}`:'Pas encore lancé.'}</p>
-  <p class="note" style="margin:0">Chaque nuit, GitHub relève les prix Cardmarket de tes cartes et boosters, met à jour les listes One Piece et Riftbound, et ajoute un point à tes courbes, même si tu n’ouvres pas l’appli.</p>
-  <details><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Mise en route (une fois)</summary>
-  <ol class="steps"><li>Sur github.com, ouvre ton dépôt TCG-Perso › <b>Settings</b> › <b>Secrets and variables</b> › <b>Actions</b> › <b>New repository secret</b>.</li>
-   <li>Nom <code>GIST_TOKEN</code>, valeur : ton jeton GitHub (le même que ci-dessus).</li>
-   <li>Pour One Piece : crée une clé gratuite sur <a href="https://pokewallet.io" target="_blank" rel="noopener">pokewallet.io</a>, puis un second secret nommé <code>POKEWALLET_KEY</code>.</li>
-   <li>Onglet <b>Actions</b> du dépôt › <b>Relevé de nuit</b> › <b>Run workflow</b> pour le lancer une première fois.</li></ol></details></div>
+ <div class="panel" style="display:grid;gap:6px"><h2 style="font-size:18px">Prix</h2>
+  <p style="margin:0">${S.night?`Mis à jour chaque nuit. Dernier relevé : <b>${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</b>`:'Les prix de tes cartes et boosters sont mis à jour chaque nuit.'}</p>
+  <p class="note" style="margin:0">Prix de référence du marché européen, relevés même quand tu n’ouvres pas l’appli, pour tracer tes courbes.</p></div>
  <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
  <div class="panel row"><button class="btn alt" data-act="export">Sauvegarde (.json)</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
  <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
@@ -71,6 +56,8 @@ function cutOldLogos(){let todo=Object.entries(S.logos||{}).filter(([,v])=>v?.d&
 
 /* ---------- synchronisation GitHub (gist secret) ---------- */
 const GH='https://api.github.com',FN='classeur-tcg.json';
+/* ancienne synchro par gist GitHub retirée : on efface le jeton GitHub qui restait dans l'appareil (la collection passe par le compte) */
+try{localStorage.removeItem('ctcg-tok');localStorage.removeItem('ctcg-gid')}catch(e){}
 const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  label(){return{off:'non configurée',busy:'synchronisation…',ok:'à jour',err:'erreur, touche le nuage pour réessayer',need:'à synchroniser'}[this.st]||this.st},
  show(s){if(s)this.st=s;$('#sync').dataset.s=this.st;const s2=$('#sync2');if(s2)s2.dataset.s=this.st;const d=$('#dst');if(d)d.textContent=this.label()},
