@@ -409,6 +409,33 @@ async function opVis(max = 1500, game = 'onepiece', label = 'One Piece') {
   report.push(`Empreintes ${label} : ${Object.keys(V.d).length} cartes (+${n} cette nuit${ko ? `, ${ko} images injoignables` : ''}${todo.length > max ? `, ${todo.length - max} restantes` : ''})`);
 }
 
+/* ---------- Pokémon : empreintes visuelles de toutes les cartes françaises (images TCGdex, anglaises à défaut) ----------
+   Même empreinte 8×11 en couleur que les autres jeux, mais chaque valeur est réduite à 4 bits (2 par octet)
+   pour que le fichier reste léger malgré les ~20 000 cartes. Calcul progressif : seules les cartes nouvelles sont traitées. */
+async function pkVis(max = 4000) {
+  const sharp = (await import('sharp').catch(() => null))?.default; if (!sharp) { report.push('Empreintes Pokémon : sharp absent'); return; }
+  const dir = path.join(ROOT, 'pokemon'); await fs.mkdir(dir, { recursive: true });
+  const vf = path.join(dir, 'vis.json'), sf = path.join(dir, 'vis-src.json');
+  const V = await readJSON(vf, { w: 8, h: 11, q: 4, d: {} }), SRC = await readJSON(sf, {});
+  const [fr, en] = await Promise.all(['fr', 'en'].map(l => getJSON(`https://api.tcgdex.net/v2/${l}/cards`).catch(() => [])));
+  if (!fr.length) { report.push('Empreintes Pokémon : liste TCGdex injoignable'); return; }
+  const enImg = new Map(en.filter(c => c.image).map(c => [c.id, c.image]));
+  const live = new Set(), todo = [];
+  for (const c of fr) { const img = c.image || enImg.get(c.id); if (!img) continue; live.add(c.id); if (SRC[c.id] !== img) todo.push({ id: c.id, img }); }
+  for (const id of Object.keys(V.d)) if (!live.has(id)) { delete V.d[id]; delete SRC[id]; }
+  let n = 0, ko = 0;
+  await pool(todo.slice(0, max), 10, async c => {
+    try {
+      const buf = Buffer.from(await (await fetch(c.img + '/low.png', { headers: { 'User-Agent': UA } }).then(r => { if (!r.ok) throw new Error(r.status); return r; })).arrayBuffer());
+      const px = await sharp(buf).removeAlpha().resize(64, 88, { fit: 'fill' }).raw().toBuffer(), v = visBox(px, 3), b = Buffer.alloc(132);
+      for (let k = 0; k < 132; k++) b[k] = (Math.min(15, v[2 * k] >> 4) << 4) | Math.min(15, v[2 * k + 1] >> 4);
+      V.d[c.id] = b.toString('base64'); SRC[c.id] = c.img; n++;
+    } catch (e) { ko++; }
+  });
+  V.q = 4; await writeJSON(vf, V); await writeJSON(sf, SRC);
+  report.push(`Empreintes Pokémon : ${Object.keys(V.d).length} cartes (+${n} cette nuit${ko ? `, ${ko} images injoignables` : ''}${todo.length > max ? `, ${todo.length - max} restantes` : ''})`);
+}
+
 /* ---------- One Piece : guide des prix public de Cardmarket (gratuit, sans clé, mis à jour chaque nuit) ----------
    Fichiers du jeu 18 : liste des produits (le nom contient le numéro, ex. « Roronoa Zoro (OP01-001) »), prix et produits scellés.
    Cardmarket range à part les éditions asiatiques (« Non-English ») : on les écarte. Dans l'extension de la carte,
@@ -874,7 +901,7 @@ if (g && only === 'logos-set') {
   }
   await gh('/gists/' + g.id, { method: 'PATCH', body: JSON.stringify({ files: { [FN]: { content: JSON.stringify(cur) } } }) });
 }
-if (only === 'vis') { await opDon().catch(e => report.push('DON!! : erreur ' + e.message)); await opVis(5000).catch(e => report.push('Empreintes : erreur ' + e.message)); await opVis(5000, 'naruto', 'Naruto').catch(e => report.push('Empreintes Naruto : erreur ' + e.message)); await opVis(5000, 'riftbound', 'Riftbound').catch(e => report.push('Empreintes Riftbound : erreur ' + e.message)); }
+if (only === 'vis') { await opDon().catch(e => report.push('DON!! : erreur ' + e.message)); await opVis(5000).catch(e => report.push('Empreintes : erreur ' + e.message)); await opVis(5000, 'naruto', 'Naruto').catch(e => report.push('Empreintes Naruto : erreur ' + e.message)); await opVis(5000, 'riftbound', 'Riftbound').catch(e => report.push('Empreintes Riftbound : erreur ' + e.message)); await pkVis(25000).catch(e => report.push('Empreintes Pokémon : erreur ' + e.message)); }
 if (only === 'all' || only === 'data') {
   await releases().catch(e => report.push('Sorties : erreur ' + e.message));
   if (!skip.has('riftbound')) await riftbound().catch(e => report.push('Riftbound : erreur ' + e.message));
@@ -886,6 +913,7 @@ if (only === 'all' || only === 'data') {
   // empreintes visuelles pour le scan : Naruto et Riftbound aussi (après la mise à jour de leurs listes)
   await opVis(3000, 'naruto', 'Naruto').catch(e => report.push('Empreintes Naruto : erreur ' + e.message));
   await opVis(3000, 'riftbound', 'Riftbound').catch(e => report.push('Empreintes Riftbound : erreur ' + e.message));
+  await pkVis(4000).catch(e => report.push('Empreintes Pokémon : erreur ' + e.message));
 }
 if (only === 'all' || only === 'data' || only === 'prices') {
   const want = new Set(); for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const [id, e] of Object.entries(S.cards || {})) if (id.startsWith('naruto:') && (qty(e) > 0 || e.w)) want.add(id);

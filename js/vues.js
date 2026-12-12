@@ -219,7 +219,7 @@ function visNorm(v){for(let c=0;c<3;c++){const o=c*88;let m=0,q=0;for(let k=0;k<
 function visBox(px,ch){const v=new Float32Array(264);for(let gy=0;gy<11;gy++)for(let gx=0;gx<8;gx++){const s=[0,0,0];for(let y=0;y<8;y++)for(let i=0;i<8;i++){const p=((gy*8+y)*64+gx*8+i)*ch;s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2]}for(let c=0;c<3;c++)v[c*88+gy*8+gx]=s[c]/64}return v}
 const VISG={};
 async function visLoad(g='onepiece'){if(VISG[g])return VISG[g];const j=await fetch('data/'+g+'/vis.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),ids=Object.keys(j.d||{}),M=new Float32Array(ids.length*264);
- ids.forEach((id,i)=>{const b=atob(j.d[id]),v=new Float32Array(264);for(let k=0;k<264;k++)v[k]=b.charCodeAt(k);M.set(visNorm(v),i*264)});const ix=new Map(ids.map((id,i)=>[id,i]));return VISG[g]={ids,M,ix}}
+ ids.forEach((id,i)=>{const b=atob(j.d[id]),v=new Float32Array(264);if(j.q===4)for(let k=0;k<132;k++){const o=b.charCodeAt(k);v[2*k]=(o>>4)*16+8;v[2*k+1]=(o&15)*16+8}else for(let k=0;k<264;k++)v[k]=b.charCodeAt(k);M.set(visNorm(v),i*264)});const ix=new Map(ids.map((id,i)=>[id,i]));return VISG[g]={ids,M,ix}}
 /* descripteurs de la photo (deux recadrages), calculés une fois par scan */
 const photoDescs=bm=>[.03,.06].map(ins=>visDesc(bm,ins));
 const corr=(d,M,o)=>{let s=0;for(let k=0;k<264;k++)s+=d[k]*M[o+k];return s/264};
@@ -229,8 +229,8 @@ async function imgDescOf(url){if(!url)return null;if(IMGD.has(url))return IMGD.g
 function visDesc(src,inset){const c=document.createElement('canvas');c.width=64;c.height=88;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
  const ix=src.width*inset,iy=src.height*inset;x.drawImage(src,ix,iy,src.width-2*ix,src.height-2*iy,0,0,64,88);return visNorm(visBox(x.getImageData(0,0,64,88).data,4))}
 // meilleures ressemblances (corrélation de 0 à 1), en essayant les 4 sens et deux recadrages
-async function visMatch(bm,top=6,g='onepiece'){const V=await visLoad(g),n=V.ids.length,best=new Float32Array(n).fill(-1);
- for(const deg of [0,180,90,270]){const r=deg?rot(bm,deg):bm;if(r.width>r.height*1.1)continue;
+async function visMatch(bm,top=6,g='onepiece',framed=false){const V=await visLoad(g),n=V.ids.length,best=new Float32Array(n).fill(-1);
+ for(const deg of framed?[0]:[0,180,90,270]){const r=deg?rot(bm,deg):bm;if(r.width>r.height*1.1)continue;
   for(const ins of [.03,.06]){const d=visDesc(r,ins);for(let i=0;i<n;i++){let s=0;const o=i*264;for(let k=0;k<264;k++)s+=d[k]*V.M[o+k];s/=264;if(s>best[i])best[i]=s}}}
  return [...best].map((s,i)=>[V.ids[i],s]).sort((a,b)=>b[1]-a[1]).slice(0,top)}
 function rot(bm,deg){const c=document.createElement('canvas'),q=deg%180!==0;c.width=q?bm.height:bm.width;c.height=q?bm.width:bm.height;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);return c}
@@ -248,10 +248,10 @@ let SCANG=LS.get('ctcg-scang',null);
 const scanGame=()=>SCANG&&TCG[SCANG]?SCANG:(myTcgs()[0]||'pokemon');
 async function scanCard(file,next){if(!next)SCANN=new Set();
  const g=scanGame(),sr=$('#sr'),sx=$('#sx');if(!sr)return;sx.hidden=true;scanMsg(OCRW?'Lecture de la carte…':'Préparation de la lecture… (la première fois, l’outil se télécharge)');
- try{let bm=cardCrop(await loadPhoto(file));const w=await ocr();scanMsg('Lecture de la carte…');
+ try{const framed=!!file.framed;let bm=framed?await createImageBitmap(file):cardCrop(await loadPhoto(file));const w=await ocr();scanMsg('Lecture de la carte…');
   // sens de la photo : on garde celui où la lecture est la plus sûre (mots lus avec une bonne confiance)
   const readFull=async r=>{await w.setParameters({tessedit_pageseg_mode:'11'});try{const d=(await w.recognize(crop2(r,2400))).data;return{t:d.text,good:(d.words||[]).filter(x=>x.confidence>75&&/[A-Za-zÀ-ÿ]{3,}/.test(x.text)).length}}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}};
-  const order=bm.width>bm.height*1.05?[90,270,0,180]:[0,90,270,180];let ori=null;
+  const order=framed?[0,180]:bm.width>bm.height*1.05?[90,270,0,180]:[0,90,270,180];let ori=null;
   for(const deg of order){if(ori&&ori.good>=8)break;if(deg!==order[0])scanMsg('Lecture de la carte… (photo tournée)');const r=deg?rot(bm,deg):bm,f=await readFull(r);if(!ori||f.good>ori.good)ori={...f,r}}
   bm=ori.r;
   await w.setParameters({tessedit_pageseg_mode:'11'});let zone='';try{zone=(await w.recognize(cropZ(bm,0,.5,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,.5,1,.86,1,1600))).data.text+'\n'+(await w.recognize(cropZ(bm,0,1,.7,1,2000))).data.text}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
@@ -307,9 +307,12 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   // ressemblance visuelle : départage les cartes au même numéro ou au même nom (versions parallèles, illustrations alternatives),
   // et sert de recherche à elle seule quand rien n'est lisible (cartes sans texte, DON!!)
   scanMsg('Comparaison avec les images des cartes…');
-  const D=photoDescs(bm),V=g==='pokemon'?null:await visLoad(g).catch(()=>null);
+  const D=photoDescs(bm),V=await visLoad(g).catch(()=>null);
   const vscore=async c=>{if(V){const i=V.ix.get(c.id);if(i!=null)return Math.max(...D.map(d=>corr(d,V.M,i*264)))}if(g==='pokemon'){const r=await imgDescOf(c.img);if(r)return Math.max(...D.map(d=>{let s=0;for(let k=0;k<264;k++)s+=d[k]*r[k];return s/264}))}return null};
-  if(!found.size&&V){const R=await visMatch(bm,6,g),byId=new Map((await xIndex(g).catch(()=>[])).map(c=>[c.id,c]));R.forEach(([id,r])=>{const c=byId.get(id);if(c&&r>.45)add(c,2)})}
+  // recherche par l'image dans toutes les cartes du jeu : les plus ressemblantes rejoignent les candidates (toujours pour Pokémon, dont la lecture est la moins sûre)
+  if(V&&(!found.size||g==='pokemon')){const R=(await visMatch(bm,g==='pokemon'?6:6,g,framed)).filter(([,r])=>r>.45);
+   if(g==='pokemon')await Promise.all(R.map(async([id,r])=>{if(found.has(id))return;try{const d=await api('/cards/'+encodeURIComponent(id));const x=id.slice(0,id.lastIndexOf('-'));const c={id:d.id,lid:d.localId,name:d.name,img:d.image||offUrl(x,d.localId)||pkImg({id:d.id,localId:d.localId})};if(energyOk(c))add(c,(topHit(c)?4:0)+3*nameFrac(c))}catch(e){}}));
+   else{const byId=new Map((await xIndex(g).catch(()=>[])).map(c=>[c.id,c]));R.forEach(([id])=>{const c=byId.get(id);if(c&&!found.has(id))add(c,2)})}}
   let res=[...found.values()].sort((a,b)=>b.sc-a.sc).slice(0,g==='pokemon'?8:16);
   await Promise.all(res.map(async c=>{const r=await vscore(c);if(r!=null){c.vis=r;c.sc+=Math.max(0,r-.3)*8}}));
   res.sort((a,b)=>b.sc-a.sc||rankC(a)-rankC(b));
@@ -326,6 +329,30 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
 /* recherche globale : les 4 jeux d'un coup, tes cartes d'abord, puis tes souhaits */
 /* recherche vide : grand bouton pour scanner une carte */
 const scanHero=()=>`<div class="shero"><div class="seg scang" role="group" aria-label="Jeu de la carte à scanner">${Object.keys(TCG).map(k=>`<button data-act="scang" data-k="${k}" aria-pressed="${scanGame()===k}" title="${esc(TCG[k].n)}">${tcgIc(k)}</button>`).join('')}</div><label class="scanbig">${I.cam}<b>Scanner une carte ${esc(TCG[scanGame()].n)}</b><small>Bien à plat, nette et sans reflet</small><input type="file" accept="image/*" capture="environment" id="scanf" hidden></label><p class="note">ou tape le nom d’une carte, d’un personnage ou un numéro</p></div>`;
+/* viseur de scan (comme les applis de scan du commerce) : la caméra en direct avec un cadre à la forme d'une carte.
+   La photo est recadrée exactement sur le cadre : plus besoin de deviner où est la carte ni dans quel sens elle est. */
+async function scanLive(done){
+ const ov=document.createElement('div');ov.id='scv';
+ const chips=()=>Object.keys(TCG).map(k=>`<button data-k="${k}" aria-pressed="${scanGame()===k}" title="${esc(TCG[k].n)}">${tcgIc(k)}</button>`).join('');
+ ov.innerHTML=`<video playsinline autoplay muted></video><div class="scvm"><div class="scvf"><i></i><i></i><i></i><i></i></div></div>
+  <div class="scvt"><div class="seg scang scvg" role="group" aria-label="Jeu de la carte">${chips()}</div><p class="scvh"></p></div>
+  <div class="scvb"><button class="scvx" type="button">Fermer</button><button class="scvc" type="button" aria-label="Prendre la photo"></button><label class="scvi">Importer<input type="file" accept="image/*" hidden></label></div>`;
+ document.body.appendChild(ov);
+ const hint=t=>{ov.querySelector('.scvh').textContent=t||`Place la carte ${TCG[scanGame()].n} dans le cadre, bien à plat`};hint();
+ let st=null;const stop=()=>{if(st)st.getTracks().forEach(t=>t.stop());ov.remove()};
+ ov.querySelector('.scvx').onclick=stop;
+ ov.querySelector('.scvg').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;SCANG=b.dataset.k;LS.set('ctcg-scang',SCANG);ov.querySelector('.scvg').innerHTML=chips();hint();const h=document.querySelector('.shero');if(h)h.outerHTML=scanHero()};
+ ov.querySelector('.scvi input').onchange=e=>{const f=e.target.files[0];if(!f)return;stop();done(f)};
+ const v=ov.querySelector('video');
+ try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}});v.srcObject=st;await v.play().catch(()=>{})}
+ catch(e){ov.classList.add('nocam');hint('Caméra indisponible : autorise-la dans les réglages du téléphone, ou importe une photo.');return}
+ ov.querySelector('.scvc').onclick=async()=>{const W=v.videoWidth,H=v.videoHeight;if(!W)return;
+  const fr=ov.querySelector('.scvf').getBoundingClientRect(),vr=v.getBoundingClientRect(),k=Math.max(vr.width/W,vr.height/H),ox=vr.left+(vr.width-W*k)/2,oy=vr.top+(vr.height-H*k)/2;
+  // un peu de marge autour du cadre : la carte n'y est jamais placée au pixel près
+  const m=.02*fr.width,sx=Math.max(0,(fr.left-m-ox)/k),sy=Math.max(0,(fr.top-m-oy)/k),sw=Math.min(W-sx,(fr.width+2*m)/k),sh=Math.min(H-sy,(fr.height+2*m)/k);
+  const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
+  ov.classList.add('flash');const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));stop();if(!b)return;const f=new File([b],'scan.jpg',{type:'image/jpeg'});f.framed=true;done(f)};
+}
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
 async function globalSearch(q,my,sx,sr,opt){
