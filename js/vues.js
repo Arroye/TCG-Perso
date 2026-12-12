@@ -267,6 +267,10 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
   // part du nom de la carte retrouvée dans la photo (0 à 1)
   const nameFrac=c=>{const p=norm(c.name||'').split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex');return p.length?p.filter(partHit).length/p.length:0};
   const nameHit=c=>nameFrac(c)===1?1:0;
+  const TW=[...new Set(norm(top2).split(/[^a-z0-9]+/).filter(x=>x.length>=3))];
+  const topHit=c=>{const p=norm(c.name||'').split(/[^a-z0-9]+/).filter(x=>x.length>=3&&x!=='mega'&&x!=='ex'&&x!=='de');return p.length&&p.every(q=>TW.some(w=>w===q||w.length>=5&&q.startsWith(w)||q.length>=6&&w.includes(q)))?1:0};
+  // une carte Énergie n'est retenue que si « Énergie » est lu en haut de la carte (le mot apparaît dans le texte de nombreuses attaques)
+  const energyOk=c=>!/^(energie|energy)\b/.test(norm(c.name||''))||/\b(energie|energy)\b/.test(norm(top2));
   const found=new Map(),add=(c,sc)=>{const o=found.get(c.id);if(o)o.sc=Math.max(o.sc,sc);else found.set(c.id,{...c,sc})};
   const lidNum=c=>+String(c.lid||'').replace(/^[A-Z]*\d*-/i,'').replace(/\D.*$/,'');
   let m=null;
@@ -279,7 +283,8 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
    for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
     for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nf=nameFrac(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nf===1||nm&&n)add(c,4*nf+(nm?3:0)+2)}}catch(e){}}
    // rien par le numéro : le nom, dans les cartes françaises
-   if(!found.size&&words.length){const hits=await Promise.all(words.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
+   const tw=[...new Set((top2.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]{2,}/g)||[]).map(x=>x.replace(/[.’'-]+$/,'')).filter(x=>x.length>=4&&!SCANSTOP.has(norm(x))))],qw=[...tw,...words.filter(x=>!tw.includes(x))];
+   if(!found.size&&qw.length){const hits=await Promise.all(qw.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
     for(const L of hits)for(const x of (L||[]).slice(0,80)){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||pkImg(x)};if(nameHit(c))add(c,2+(nums.has(+String(x.localId).replace(/\D/g,''))?3:0))}}
    // même nom dans plusieurs extensions : attaques, talents et PV lus départagent
    const top=[...found.values()].sort((a,b)=>b.sc-a.sc).slice(0,16);
@@ -298,6 +303,7 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
     for(const c of L){const nf=nameFrac(c),nm=n&&lidNum(c)===+n[1];if(nm||nf===1)add(c,(nm?6:0)+4*nf+(nm&&nf>0?1:0))}
    }
   }
+  for(const [id,c] of found){if(!energyOk(c)){found.delete(id);continue}if(topHit(c))c.sc+=4}
   // ressemblance visuelle : départage les cartes au même numéro ou au même nom (versions parallèles, illustrations alternatives),
   // et sert de recherche à elle seule quand rien n'est lisible (cartes sans texte, DON!!)
   scanMsg('Comparaison avec les images des cartes…');
