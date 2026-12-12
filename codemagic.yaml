@@ -22,7 +22,10 @@ workflows:
       - name: Dépendances
         script: cd mobile && npm ci
       - name: Préparer le projet iOS
-        script: cd mobile && npx cap sync ios
+        script: |
+          cd mobile && npx cap sync ios
+          # Xcode récent : iOS 15 minimum (Capacitor génère encore iOS 14 dans ce fichier à chaque synchronisation)
+          sed -i '' 's/\.iOS(\.v14)/.iOS(.v15)/' ios/App/CapApp-SPM/Package.swift
       - name: Certificats et profil de signature
         script: xcode-project use-profiles
       - name: Numéro de build (un de plus que le dernier envoyé)
