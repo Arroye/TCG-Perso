@@ -1,14 +1,15 @@
 {
-  "name": "classeur-tcg-ios",
+  "name": "classeur-tcg-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Classeur TCG — appli iOS (Capacitor) qui affiche l'appli web publiée",
+  "description": "Classeur TCG — appli iOS et Android (Capacitor) qui affiche l'appli web publiée",
   "license": "UNLICENSED",
   "scripts": {
-    "sync": "cap sync ios"
+    "sync": "cap sync"
   },
   "dependencies": {
     "@capacitor-community/apple-sign-in": "^7.1.0",
+    "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",
     "@capacitor/splash-screen": "^7.0.5",

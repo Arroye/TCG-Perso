@@ -31,7 +31,7 @@ async function loadProf(){if(!ME||!SBC)return null;const {data}=await SBC.from('
 /* connexion avec Apple (obligatoire sur l'App Store dès qu'une autre connexion externe, ici Discord, est proposée) */
 async function appleAuth(){try{await sbInit();
  /* appli iPhone : fenêtre native d'Apple (Face ID), puis jeton transmis à Supabase ; ailleurs : connexion web classique */
- const NA=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.Plugins?.SignInWithApple;
+ const NA=window.Capacitor?.getPlatform?.()==='ios'&&window.Capacitor?.Plugins?.SignInWithApple;
  if(NA){const raw=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
   let r;try{r=await NA.authorize({clientId:'fr.arroye.classeurtcg',redirectURI:APPURL(),scopes:'email name',nonce:hash})}catch(e){if(/cancel|1001/i.test(String(e?.message||e)))return;throw e}

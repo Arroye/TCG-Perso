@@ -1,4 +1,4 @@
-# Classeur TCG — fabrication de l'appli iOS dans le cloud (Codemagic), sans Mac.
+# Classeur TCG — fabrication des applis iOS et Android dans le cloud (Codemagic), sans Mac ni Android Studio.
 # Lancement à la main depuis codemagic.io (bouton « Start new build ») : rien ne part tout seul à chaque modification.
 # L'appli iOS affiche l'appli web publiée (https://arroye.github.io/TCG-Perso/) : les changements de l'appli web
 # arrivent donc sur l'iPhone sans repasser par l'App Store. Il ne faut refaire un build que si on change
@@ -45,3 +45,46 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+
+  # Une seule fois : fabrique la clé de signature Android (« clé d'importation ») sans installer Java sur ton PC.
+  # Avant : Codemagic › Teams › Global variables, groupe « cle_android » avec la variable secrète CLE_MDP (ton mot de passe).
+  # Après : télécharge classeur-tcg.keystore dans les artefacts, garde-le précieusement, puis ajoute-le dans
+  # codemagic.yaml settings › Code signing identities › Android keystores avec la référence « classeur_tcg ».
+  android-cle:
+    name: Android · créer la clé de signature (une seule fois)
+    max_build_duration: 10
+    instance_type: linux_x2
+    environment:
+      groups:
+        - cle_android
+    scripts:
+      - name: Clé de signature
+        script: |
+          keytool -genkeypair -v -keystore classeur-tcg.keystore -alias classeur_tcg \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$CLE_MDP" -keypass "$CLE_MDP" \
+            -dname "CN=Adrien Arroyo, O=Classeur TCG, C=FR"
+    artifacts:
+      - classeur-tcg.keystore
+
+  android-play:
+    name: Android · Google Play (fichier .aab)
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      node: 22
+      java: 21
+      android_signing:
+        - classeur_tcg                            # référence de la clé dans Code signing identities
+    scripts:
+      - name: Dépendances
+        script: cd mobile && npm ci
+      - name: Préparer le projet Android
+        script: cd mobile && npx cap sync android
+      - name: Fabriquer l'appli (.aab)
+        script: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+    artifacts:
+      - mobile/android/app/build/outputs/bundle/release/*.aab

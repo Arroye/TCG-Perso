@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Classeur TCG</string>
+    <string name="title_activity_main">Classeur TCG</string>
+    <string name="package_name">fr.arroye.classeurtcg</string>
+    <string name="custom_url_scheme">fr.arroye.classeurtcg</string>
+</resources>

@@ -29,5 +29,9 @@
       "style": "LIGHT",
       "overlaysWebView": true
     }
+  },
+  "android": {
+    "backgroundColor": "#e9d3ae",
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }
