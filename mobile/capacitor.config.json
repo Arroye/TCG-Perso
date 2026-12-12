@@ -4,7 +4,14 @@
   "webDir": "www",
   "server": {
     "url": "https://arroye.github.io/TCG-Perso/",
-    "errorPath": "hors-ligne.html"
+    "errorPath": "hors-ligne.html",
+    "allowNavigation": [
+      "vuavolwsmiknzyooatnv.supabase.co",
+      "appleid.apple.com",
+      "*.apple.com",
+      "discord.com",
+      "*.discord.com"
+    ]
   },
   "ios": {
     "contentInset": "never",
