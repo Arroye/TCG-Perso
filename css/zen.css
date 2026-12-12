@@ -345,3 +345,10 @@ html.zen .seg.scang img.tic{width:30px;height:30px;object-fit:contain}
 @keyframes tac1{0%,10%{transform:translateX(-70px);opacity:0}25%{opacity:1}55%,70%{transform:translateX(66px);opacity:1}85%,100%{transform:translateX(66px);opacity:0}}
 @keyframes tac2{0%,10%{transform:translateX(70px);opacity:0}25%{opacity:1}55%,70%{transform:translateX(-66px);opacity:1}85%,100%{transform:translateX(-66px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#tuto *,#tuto{animation:none!important}#tuto .tp,#tuto .tr-info,#tuto .tk-p,#tuto .tw-b{opacity:1}}
+/* boutons de connexion : enfoncement au toucher et roue pendant la connexion */
+html.zen .btn.dsc,html.zen .btn.apl{transition:transform .12s ease,filter .12s ease,opacity .2s}
+html.zen .btn.dsc:active,html.zen .btn.apl:active{transform:scale(.96);filter:brightness(.88)}
+html.zen .btn.busy{pointer-events:none;opacity:.85;transform:scale(.98)}
+html.zen .btn.busy svg{display:none}
+html.zen .btn.busy::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:btspin .7s linear infinite}
+@keyframes btspin{to{transform:rotate(360deg)}}

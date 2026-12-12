@@ -81,11 +81,11 @@ document.addEventListener('click',ev=>{
  else if(a==='amode'){AUTHMODE=id;render()}
  else if(a==='bksel'){BKSEL=id||'';loadBackups()}
  else if(a==='bkok')restoreBackup(id);
- else if(a==='discord')discordAuth(false);
- else if(a==='apple')appleAuth();
+ else if(a==='discord'){authBusy(el);discordAuth(false)}
+ else if(a==='apple'){authBusy(el);Promise.resolve(appleAuth()).finally(()=>authBusy(el,false))}
  else if(a==='tutoreset'){ev.preventDefault();tutoReset()}
  else if(a==='scang'){SCANG=el.dataset.k;LS.set('ctcg-scang',SCANG);const h=document.querySelector('.shero');if(h)h.outerHTML=scanHero()}
- else if(a==='dlink')discordAuth(true);
+ else if(a==='dlink'){authBusy(el);discordAuth(true)}
  else if(a==='logout'&&el.dataset.ok!=='1'){
   // première touche : on explique ce qui va se passer et on demande de confirmer (le bouton revient à la normale après 6 s)
   el.dataset.ok='1';el.textContent='Confirmer la déconnexion';el.classList.remove('alt');
@@ -129,6 +129,11 @@ document.addEventListener('submit',ev=>{
  else if(f.id==='curf'){const s=S.sealed.find(x=>x.id===f.dataset.id),c=parseFloat(d.cur);if(s&&!isNaN(c)){setCur(s,c);delete s.auto;s.u=Date.now();save();sealSheet(s);render();toast('Prix relevé.')}}
  else if(f.id==='cidf'){LS.set('ctcg-tok',d.cid.trim());Drive.fid=null;LS.set('ctcg-gid',null);if(d.cid.trim())Drive.sync();else Drive.show('off')}
 });
+/* connexion Discord / Apple : le bouton montre tout de suite qu'il a été touché (roue qui tourne, « Connexion… »)
+   jusqu'à l'ouverture de la page de connexion ou la réponse d'Apple ; il revient à la normale au bout de 15 s au plus */
+function authBusy(el,on=true){if(!el)return;if(on){if(el.classList.contains('busy'))return;el.classList.add('busy');el.setAttribute('aria-busy','true');el.dataset.lbl=el.lastChild?.textContent||'';if(el.lastChild?.nodeType===3)el.lastChild.textContent=' Connexion…';clearTimeout(el._bt);el._bt=setTimeout(()=>authBusy(el,false),15000)}
+ else{clearTimeout(el._bt);el.classList.remove('busy');el.removeAttribute('aria-busy');if(el.dataset.lbl&&el.lastChild?.nodeType===3)el.lastChild.textContent=el.dataset.lbl}}
+window.addEventListener('pageshow',e=>{if(e.persisted)document.querySelectorAll('.btn.busy').forEach(b=>authBusy(b,false))});
 /* boutons de scan : le viseur caméra quand le téléphone le permet, sinon l'appareil photo classique */
 const SCANIN={
  scanf:f=>scanCard(f),scanf0:f=>scanCard(f),
