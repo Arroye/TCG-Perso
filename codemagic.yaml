@@ -17,7 +17,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: fr.arroye.classeurtcg
       vars:
-        APP_STORE_APPLE_ID: 0                  # à remplacer par l'« Apple ID » de l'appli (App Store Connect › Informations sur l'app)
+        APP_STORE_APPLE_ID: 6846387813         # « Identifiant Apple » de l'appli (App Store Connect › Informations sur l'app)
     scripts:
       - name: Dépendances
         script: cd mobile && npm ci
