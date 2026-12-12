@@ -181,7 +181,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 addEventListener('offline',()=>toast('Hors ligne : tu consultes les données enregistrées.'));
 /* retour visuel d'appui sur tout ce qui se touche : le bouton s'enfonce légèrement.
    Géré en JS (classe .prs) parce que :active d'iOS est capricieux, et gardé au moins 140 ms pour qu'un toucher rapide se voie. */
-{const SELP='button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label';
+{document.addEventListener('touchstart',()=>{},{passive:true});   // sans ça, iOS n'applique pas :active
+ const SELP='button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label';
  let cur=null,t0=0,tm=null;
  const off=()=>{if(!cur)return;const el=cur;cur=null;clearTimeout(tm);tm=setTimeout(()=>el.classList.remove('prs'),Math.max(0,140-(Date.now()-t0)))};
  document.addEventListener('pointerdown',e=>{const el=e.target.closest(SELP);if(!el||el.disabled||el.closest('#scv,input,select,textarea'))return;

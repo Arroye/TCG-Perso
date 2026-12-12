@@ -26,7 +26,7 @@ ${notifPanel()}
  <div class="panel row"><button class="btn alt" data-act="export">Sauvegarde (.json)</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
  <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
  <p class="note">Classeur TCG est une application de fan, non officielle, sans lien avec The Pokémon Company, Nintendo, Bandai, Shūeisha, Riot Games ni Cardmarket. Les noms, logos et visuels des cartes appartiennent à leurs propriétaires respectifs.</p>
- <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p></div>`;
+ <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`;
  cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});
 }
 function readImg(file,max,cb){

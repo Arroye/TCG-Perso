@@ -358,5 +358,5 @@ html.zen .btn.busy::before{content:"";display:inline-block;width:16px;height:16p
 #npan .nrow{font-weight:600;font-size:15px;text-align:left;line-height:1.3;padding:6px 4px}
 /* appui : léger enfoncement (propriété « scale », séparée des transform déjà utilisés par les tuiles) */
 html.zen :is(button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label){transition:scale .14s cubic-bezier(.2,.8,.3,1.2),filter .14s ease}
-html.zen .prs{scale:.96;filter:brightness(.9)}
+html.zen .prs,html.zen :is(button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label):active{scale:.96;filter:brightness(.9)}
 html.zen :is(.tcg,.rel,.brow,.rw,.bcase,.panel,.wg).prs{scale:.97}
