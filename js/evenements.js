@@ -179,3 +179,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  $('#updb').addEventListener('click',()=>{const w=REG?.waiting;$('#updb').disabled=true;$('#updb').textContent='Mise à jour…';if(w)w.postMessage('maj');else location.reload();setTimeout(()=>location.reload(),4000)});
  SW.addEventListener('controllerchange',()=>{if(rl||!hadCtl)return;rl=true;location.reload()})}
 addEventListener('offline',()=>toast('Hors ligne : tu consultes les données enregistrées.'));
+/* retour visuel d'appui sur tout ce qui se touche : le bouton s'enfonce légèrement.
+   Géré en JS (classe .prs) parce que :active d'iOS est capricieux, et gardé au moins 140 ms pour qu'un toucher rapide se voie. */
+{const SELP='button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label';
+ let cur=null,t0=0,tm=null;
+ const off=()=>{if(!cur)return;const el=cur;cur=null;clearTimeout(tm);tm=setTimeout(()=>el.classList.remove('prs'),Math.max(0,140-(Date.now()-t0)))};
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest(SELP);if(!el||el.disabled||el.closest('#scv,input,select,textarea'))return;
+  if(cur)cur.classList.remove('prs');clearTimeout(tm);cur=el;t0=Date.now();el.classList.add('prs')},{passive:true});
+ ['pointerup','pointercancel','pointerleave'].forEach(n=>document.addEventListener(n,off,{passive:true}));
+ // un défilement n'est pas un appui
+ document.addEventListener('scroll',()=>{if(cur){cur.classList.remove('prs');cur=null}},{passive:true,capture:true})}
