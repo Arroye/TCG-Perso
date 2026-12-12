@@ -21,7 +21,7 @@
 <body>
 <div class="zsb" aria-hidden="true"></div>
 <div id="zsplash" aria-hidden="true"><div class="zs"><img src="icon-512.png?v=3" alt=""><b>Classeur TCG</b></div></div>
-<script>/* filet de sécurité : si le script du thème ne se charge pas, on retire l'écran de lancement au bout de 6 s */setTimeout(function(){document.documentElement.classList.remove("zboot");var z=document.getElementById("zsplash");if(z)z.remove()},6000)</script>
+<script>/* filet de sécurité : si le script du thème ne se charge pas, on retire l'écran de lancement au bout de 6 s */setTimeout(function(){document.documentElement.classList.remove("zboot");var z=document.getElementById("zsplash");if(z)z.remove();try{window.Capacitor.Plugins.SplashScreen.hide()}catch(e){}},6000)</script>
 <header class="top">
   <button class="ib" id="back" data-act="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1 id="ttl">Classeur TCG</h1>

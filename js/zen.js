@@ -17,7 +17,11 @@
  setInterval(go,1000);go()})();
 
 /* écran de lancement : le sceau sur papier, affiché au moins 2 s, puis effacé en fondu une fois la première page, les polices et l'effet verre prêts (au plus 5 s) */
-(()=>{const sp=document.getElementById('zsplash');if(!sp){document.documentElement.classList.remove('zboot');return}const t0=performance.now();let done=false;
+(()=>{const sp=document.getElementById('zsplash');if(!sp){document.documentElement.classList.remove('zboot');return}
+ /* appli iPhone (App Store) : l'écran de lancement natif reste affiché jusqu'à ce que l'appli soit prête, sans second écran par-dessus */
+ const NS=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.Plugins?.SplashScreen;
+ if(NS){sp.remove();const t0=performance.now();let ok=false;const fin=()=>{if(ok)return;ok=true;setTimeout(()=>{document.documentElement.classList.remove('zboot');requestAnimationFrame(()=>NS.hide({fadeOutDuration:400}).catch(()=>{}))},Math.max(0,1200-(performance.now()-t0)))};
+  const iv=setInterval(()=>{if(document.querySelector('#app .view')){clearInterval(iv);(document.fonts?.ready||Promise.resolve()).then(fin)}},100);setTimeout(()=>{clearInterval(iv);fin()},5000);return}const t0=performance.now();let done=false;
  /* le fond beige couvre tout l'écran dès le départ ; le sceau apparaît en fondu une fois la hauteur réelle de l'écran connue (l'iPhone la corrige juste après l'ouverture) */
  const zs=sp.querySelector('.zs');setTimeout(()=>{if(zs){zs.style.height=innerHeight+'px';requestAnimationFrame(()=>zs.classList.add('on'))}},300);
  const hide=()=>{if(done)return;done=true;setTimeout(()=>{document.documentElement.classList.remove('zboot');sp.classList.add('out');setTimeout(()=>sp.remove(),500)},Math.max(0,2300-(performance.now()-t0)))};
