@@ -190,3 +190,15 @@ addEventListener('offline',()=>toast('Hors ligne : tu consultes les données enr
  ['pointerup','pointercancel','pointerleave'].forEach(n=>document.addEventListener(n,off,{passive:true}));
  // un défilement n'est pas un appui
  document.addEventListener('scroll',()=>{if(cur){cur.classList.remove('prs');cur=null}},{passive:true,capture:true})}
+/* champs de recherche : croix ⊗ pour tout effacer d'un coup (comme dans les champs de recherche d'iOS) */
+{const add=inp=>{if(inp.parentElement?.classList.contains('sclw'))return;
+  const w=document.createElement('span');w.className='sclw';if(inp.style.flex){w.style.flex=inp.style.flex;inp.style.flex=''}
+  inp.before(w);w.append(inp);
+  const b=document.createElement('button');b.type='button';b.className='sclr';b.setAttribute('aria-label','Effacer');b.tabIndex=-1;
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8.5 8.5 7 7m0-7-7 7"/></svg>';w.append(b);
+  const sync=()=>w.classList.toggle('on',!!inp.value);sync();inp.addEventListener('input',sync);
+  // pointerdown + preventDefault : le clavier reste ouvert
+  b.addEventListener('pointerdown',e=>e.preventDefault());
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));sync();inp.focus()})};
+ const scan=()=>document.querySelectorAll('input[type=search]').forEach(add);
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()}

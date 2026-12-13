@@ -360,3 +360,12 @@ html.zen .btn.busy::before{content:"";display:inline-block;width:16px;height:16p
 html.zen :is(button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label){transition:scale .14s cubic-bezier(.2,.8,.3,1.2),filter .14s ease}
 html.zen .prs,html.zen :is(button,[data-act],a.btn,label.scanbig,label.btn,.tcg,.hs,.rel,.brow,.rw,.bcase,summary,.gdock a,.gdock label):active{scale:.96;filter:brightness(.9)}
 html.zen :is(.tcg,.rel,.brow,.rw,.bcase,.panel,.wg).prs{scale:.97}
+/* croix d'effacement des champs de recherche */
+.sclw{position:relative;display:block;flex:1 1 auto;min-width:0;width:100%}
+.sclw>input{width:100%;padding-right:46px!important}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.sclw>.sclr{position:absolute;right:6px;top:50%;translate:0 -50%;width:36px;height:36px;border:0;background:none;padding:6px;display:none;cursor:pointer;color:#2d2926;opacity:.45;scale:1}
+.sclw.on>.sclr{display:block}
+.sclw>.sclr svg{width:100%;height:100%;fill:currentColor}
+.sclw>.sclr svg path{stroke:#f3e6cc;stroke-width:2.2;stroke-linecap:round;fill:none}
+html.zen .sclw>.sclr.prs,html.zen .sclw>.sclr:active{scale:.85;filter:none;opacity:.7}
