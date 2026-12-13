@@ -481,7 +481,7 @@ async function cmOnePiece() {
   // booster à l'unité de chaque extension (pas la boîte ni le carton)
   const gz = {}; for (const x of G.priceGuides || []) gz[x.idProduct] = x;
   for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null)
-    for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], 18) };
+    for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], 18), dbg: [gz[x.idProduct]?.trend, gz[x.idProduct]?.low, boxOf(N, x) ? first(gz[boxOf(N, x).idProduct]?.trend, gz[boxOf(N, x).idProduct]?.low) : null] };
   const dir = path.join(ROOT, 'onepiece'); let ok = 0, tot = 0;
   for (const f of (await fs.readdir(dir)).filter(f => f.endsWith('.json') && !/^(sets|images|don|vis|vis-src)\.json$/.test(f))) {
     const j = await readJSON(path.join(dir, f), null); if (!j?.cards) continue;
@@ -694,7 +694,7 @@ async function cmBoosters(gid) {
     const m = /^(.*?)\s+Booster(?:\s*\((French)\))?$/i.exec(n); if (!m) continue;
     if (/sleeved|jumbo|promo|prize|participation|replacement|commemorative|nexus night|\bset [ab]\b|id\/th|\bjp\b|chinese|japanese|korean|^[a-z]{1,3}\d*[a-z]?:/i.test(n)) continue;
     const k = norm(m[1]), fr = !!m[2];
-    if (!out[k] || (fr && !out[k].fr) || (fr === out[k].fr && x.idProduct > out[k].id)) out[k] = { pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], gid), fr, id: x.idProduct, name: n };
+    if (!out[k] || (fr && !out[k].fr) || (fr === out[k].fr && x.idProduct > out[k].id)) out[k] = { pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], gid), fr, id: x.idProduct, name: n, dbg: [gz[x.idProduct]?.trend, gz[x.idProduct]?.low, boxOf(N, x) ? first(gz[boxOf(N, x).idProduct]?.trend, gz[boxOf(N, x).idProduct]?.low) : null] };
   }
   return (CMB[gid] = out);
 }
@@ -915,6 +915,14 @@ if (only === 'pack-probe') {   // diagnostic : tous les boosters One Piece, Pok�
     for (const x of L) { const g = gz[x.idProduct], b = gz[boxOf(N, x)?.idProduct];
       report.push(`  [${gid}] ${x.name} : tendance ${g.trend} · basse ${g.low} · moy7 ${g.avg7} · moy30 ${g.avg30} · boîte ${b ? first(b.trend, b.low) : '-'} → retenu ${packPz(g, b, gid)}`); }
   }
+}
+if (only === 'pack-audit') {   // diagnostic : chaque booster connu de l'appli, le produit Cardmarket retenu et son prix
+  await cmOnePiece().catch(() => {});
+  const NOPACK = /^(PR(?!E$|C$)|MEE$|MEP$|SVE$|SVP$)/, todo = [];
+  for (const code of Object.keys(await pcdx())) if (!NOPACK.test(code)) todo.push({ tcg: 'pokemon', sid: code, ext: (await pcdx())[code].name });
+  for (const k of ['onepiece', 'riftbound']) for (const x of (await readJSON(path.join(ROOT, k, 'sets.json'), { sets: [] })).sets) todo.push({ tcg: k, sid: x.id, ext: x.name });
+  for (const s of todo) { const p = await packPrice(s, true).catch(e => ({ err: e.message }));
+    report.push(`AUDIT|${s.tcg}|${s.sid}|${s.ext}|${p?.name || ''}|${p?.pn ?? ''}|${(p?.dbg || []).join('|')}`); }
 }
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
