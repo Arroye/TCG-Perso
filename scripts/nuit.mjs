@@ -877,6 +877,14 @@ if (only === 'don-probe') {
     report.push(`image : ${im.status} ${im.headers.get('content-type')} ${(await im.arrayBuffer()).byteLength}`);
   } catch (e) { report.push('PokéWallet : ' + e.message); }
 }
+if (only === 'op-pack-probe') {   // produits scellés d'une extension One Piece et leurs prix (diagnostic)
+  const [P, G, N] = await Promise.all(['productList/products_singles_18.json', 'priceGuide/price_guide_18.json', 'productList/products_nonsingles_18.json'].map(f => getJSON(CMS + f)));
+  const pz = {}, gz = {}; for (const x of G.priceGuides || []) { pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg); gz[x.idProduct] = x; }
+  const ex = {}; for (const x of P.products || []) { const m = /\((OP18|OP-18|OP17|OP-17)-?\d{3}\)/.exec(x.name.replace('OP18-', 'OP18-')); if (/\(OP18-\d{3}\)/.test(x.name)) ex[x.idExpansion] = (ex[x.idExpansion] || 0) + 1; }
+  report.push('Extensions des cartes OP18 : ' + JSON.stringify(ex));
+  for (const x of (N.products || []).filter(x => ex[x.idExpansion] || /OP-?18|dominance|domination/i.test(x.name)))
+    report.push(`  ${x.idProduct} exp${x.idExpansion} ${x.name} [${x.categoryName}] → ${pz[x.idProduct] ?? '-'} € (trend ${gz[x.idProduct]?.trend} low ${gz[x.idProduct]?.low} avg7 ${gz[x.idProduct]?.avg7} avg30 ${gz[x.idProduct]?.avg30})`);
+}
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
     const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
