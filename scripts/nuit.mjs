@@ -443,7 +443,7 @@ async function pkVis(max = 4000) {
    les produits d'un même numéro sont dans l'ordre de sortie : normale, puis parallèles 1, 2… comme sur le site officiel. */
 const CMS = 'https://downloads.s3.cardmarket.com/productCatalog/';
 /* prix d'un booster à l'unité à partir du guide Cardmarket.
-   1. jamais sous l'offre la moins chère du moment ;
+   1. jamais sous l'offre la moins chère du moment (sauf si elle dépasse la tendance de moitié : annonce isolée hors de prix) ;
    2. si le prix tombe sous la moitié du prix d'un booster acheté en boîte (boîte ÷ nombre de boosters), la tendance
       n'est pas fiable (trop peu de ventes, annonces douteuses) : on prend le prix en boîte. Exemple OP-18 : tendance
       2,06 €, boîte 134,61 € soit 5,61 € par booster, alors qu'il se vend 5,99 € en boutique. Un booster seul se vend
@@ -452,7 +452,7 @@ const PER_BOX = { 18: 24, 22: 24 };   // pas Pokémon : un vieux booster seul va
 function packPz(g, boxG, gid) {
   if (!g) return null;
   let t = first(g.trend, g.avg7, g.avg30, g.avg); if (t == null) return null;
-  const low = num(g.low); if (low != null && t < low) t = low;
+  const low = num(g.low); if (low != null && t < low && low < t * 1.5) t = low;   // une seule annonce hors de prix (vieux boosters) ne compte pas
   const box = boxG ? first(boxG.trend, boxG.low) : null, per = box != null && PER_BOX[gid] ? box / PER_BOX[gid] : null;
   if (per != null && t < per / 2) t = per;
   return Math.round(t * 100) / 100;
