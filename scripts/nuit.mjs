@@ -906,6 +906,15 @@ if (only === 'op-pack-probe') {   // produits scellés d'une extension One Piece
   for (const x of (N.products || []).filter(x => ex[x.idExpansion] || /OP-?18|dominance|domination/i.test(x.name)))
     report.push(`  ${x.idProduct} exp${x.idExpansion} ${x.name} [${x.categoryName}] → ${pz[x.idProduct] ?? '-'} € (trend ${gz[x.idProduct]?.trend} low ${gz[x.idProduct]?.low} avg7 ${gz[x.idProduct]?.avg7} avg30 ${gz[x.idProduct]?.avg30})`);
 }
+if (only === 'pack-probe') {   // diagnostic : tous les boosters One Piece, Pokémon, Riftbound avec tendance, offre la plus basse, moyennes et boîte
+  for (const gid of [18, 6, 22]) {
+    const [N, G] = await Promise.all([`productList/products_nonsingles_${gid}.json`, `priceGuide/price_guide_${gid}.json`].map(f => getJSON(CMS + f)));
+    const gz = {}; for (const x of G.priceGuides || []) gz[x.idProduct] = x;
+    const L = (N.products || []).filter(x => /\sBooster(\s*\(French\))?$/i.test(x.name.trim()) && !/asia|sleeved|jumbo/i.test(x.name) && gz[x.idProduct]).sort((a, b) => b.idProduct - a.idProduct).slice(0, gid === 6 ? 25 : 18);
+    for (const x of L) { const g = gz[x.idProduct], b = gz[boxOf(N, x)?.idProduct];
+      report.push(`  [${gid}] ${x.name} : tendance ${g.trend} · basse ${g.low} · moy7 ${g.avg7} · moy30 ${g.avg30} · boîte ${b ? first(b.trend, b.low) : '-'} → retenu ${packPz(g, b, gid)}`); }
+  }
+}
 if (only === 'cm-probe') {
   for (const S of [g?.S, ...accounts.map(a => a.data)].filter(Boolean)) for (const s of [...(S.sealed || []), ...(S.wpacks || [])].filter(s => !s.del)) {
     const p = await packPrice(s).catch(e => ({ err: e.message })); report.push(`booster ${s.tcg} (${s.sid || '-'}) → ${p ? (p.err || `${p.name} ${p.pn} €`) : 'rien'}`);
