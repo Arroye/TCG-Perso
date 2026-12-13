@@ -441,15 +441,19 @@ async function pkVis(max = 4000) {
    Cardmarket range à part les éditions asiatiques (« Non-English ») : on les écarte. Dans l'extension de la carte,
    les produits d'un même numéro sont dans l'ordre de sortie : normale, puis parallèles 1, 2… comme sur le site officiel. */
 const CMS = 'https://downloads.s3.cardmarket.com/productCatalog/';
-/* prix d'un booster à l'unité à partir du guide Cardmarket. La tendance d'une extension récente peut tomber sous
-   l'offre la moins chère (OP-18 : tendance 2,06 €, offre la plus basse 2,75 €) : on ne descend jamais sous cette offre.
-   (Le guide ne donne pas de moyennes 7 / 30 jours pour les produits scellés, et un booster seul se vend normalement
-   moins cher que la boîte ÷ 24 : la boîte ne sert qu'au diagnostic.) */
+/* prix d'un booster à l'unité à partir du guide Cardmarket.
+   1. jamais sous l'offre la moins chère du moment ;
+   2. si le prix tombe sous la moitié du prix d'un booster acheté en boîte (boîte ÷ nombre de boosters), la tendance
+      n'est pas fiable (trop peu de ventes, annonces douteuses) : on prend le prix en boîte. Exemple OP-18 : tendance
+      2,06 €, boîte 134,61 € soit 5,61 € par booster, alors qu'il se vend 5,99 € en boutique. Un booster seul se vend
+      d'habitude 55 à 100 % du prix en boîte : ces cas-là ne sont pas touchés. */
 const PER_BOX = { 18: 24, 22: 24, 6: 36 };
 function packPz(g, boxG, gid) {
   if (!g) return null;
   let t = first(g.trend, g.avg7, g.avg30, g.avg); if (t == null) return null;
   const low = num(g.low); if (low != null && t < low) t = low;
+  const box = boxG ? first(boxG.trend, boxG.low) : null, per = box != null && PER_BOX[gid] ? box / PER_BOX[gid] : null;
+  if (per != null && t < per / 2) t = per;
   return Math.round(t * 100) / 100;
 }
 // boîte d'une extension (pas le carton, pas l'édition asiatique) pour chaque booster
