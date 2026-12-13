@@ -369,3 +369,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .sclw>.sclr svg{width:100%;height:100%;fill:currentColor}
 .sclw>.sclr svg path{stroke:#f3e6cc;stroke-width:2.2;stroke-linecap:round;fill:none}
 html.zen .sclw>.sclr.prs,html.zen .sclw>.sclr:active{scale:.85;filter:none;opacity:.7}
+/* pastille du cœur (souhaits sous leur prix cible) */
+#dkw{position:relative}
+#dkw .dkb{position:absolute;top:2px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#b8322a;color:#fff;font:700 11.5px/19px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #f6ead2;z-index:2;animation:dkbin .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes dkbin{from{scale:0}}

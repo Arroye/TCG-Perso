@@ -52,7 +52,9 @@ function title(t){const h=$('#ttl');if(XMAS&&t==='Classeur TCG')h.innerHTML='Cla
 function render(){
  route=location.hash.slice(1)||'accueil';
  {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
-  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
+  // pastille sur le cœur du bas : nombre de souhaits sous leur prix cible
+  {const w=$('#dkw'),n=FRIEND?0:Object.values(S.cards||{}).filter(alertHit).length+(S.wpacks||[]).filter(wpHit).length;if(w){let b=w.querySelector('.dkb');if(n){if(!b){b=document.createElement('b');b.className='dkb';w.append(b)}b.textContent=n>9?'9+':n;w.setAttribute('aria-label',`Souhaits, ${n} sous ton prix cible`)}else{b?.remove();w.removeAttribute('aria-label')}}}}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
  friendBar();
  $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
@@ -100,7 +102,7 @@ function vHome(){cutOldLogos();
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2><span class="note">${T.n} carte${T.n>1?'s':''} · <b class="htot" data-go="tableau" role="button" title="Tableau de bord">${FRIEND?.hide?'valeur masquée':eur(T.cv)}</b></span></div>
   ${FRIEND?'':homeStrip()}
   <div class="tcgs n${FRIEND?Object.keys(TCG).length:myTcgs().length}">${(FRIEND?Object.keys(TCG):myTcgs()).map(tile).join('')}</div>
-  ${hits&&!FRIEND?`<button class="alrt" data-go="souhaits">${I.bell}<span><b>${hits} souhait${hits>1?'s':''}</b> sous ton prix cible</span><span class="chev">${I.chev}</span></button>`:''}
+
   ${FRIEND?(()=>{const wc=Object.values(S.cards).filter(e=>e?.w).length,wb=(S.wpacks||[]).filter(p=>!p.del).length;return `<button class="rel fw" data-go="souhaits"><span class="l"><span class="lab">${I.heart}Souhaits de ${esc(FRIEND.pseudo)}</span><span>Voir ›</span></span><span class="rch"><span class="note">${wc||wb?`${wc} carte${wc>1?'s':''}${wb?` · ${wb} booster${wb>1?'s':''}`:''}`:'Aucun souhait pour le moment.'}</span></span></button>`})():`<button class="rel" data-go="journal"><span class="l"><span class="lab">Prochaines sorties</span><span>Tout voir ›</span></span>
    <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>`}
   ${FRIEND?'':`<button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>`}
