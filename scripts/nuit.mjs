@@ -441,6 +441,26 @@ async function pkVis(max = 4000) {
    Cardmarket range à part les éditions asiatiques (« Non-English ») : on les écarte. Dans l'extension de la carte,
    les produits d'un même numéro sont dans l'ordre de sortie : normale, puis parallèles 1, 2… comme sur le site officiel. */
 const CMS = 'https://downloads.s3.cardmarket.com/productCatalog/';
+/* prix d'un booster à l'unité à partir du guide Cardmarket. La tendance peut être absurde sur une extension récente
+   (quelques ventes à peine : OP-18 affichait 2,06 € alors que la moins chère des offres était à 2,75 € et la boîte à 134 €).
+   Règles : jamais sous l'offre la moins chère ; et tant qu'il n'y a pas de moyenne sur 7 ou 30 jours, pas sous le prix
+   d'un booster acheté en boîte (prix de la boîte ÷ nombre de boosters). */
+const PER_BOX = { 18: 24, 22: 24, 6: 36 };
+function packPz(g, boxG, gid) {
+  if (!g) return null;
+  let t = first(g.trend, g.avg7, g.avg30, g.avg); if (t == null) return null;
+  const low = num(g.low); if (low != null && t < low) t = low;
+  const thin = num(g.avg7) == null && num(g.avg30) == null;
+  const box = boxG ? first(boxG.trend, boxG.avg7, boxG.avg30, boxG.low) : null;
+  if (thin && box != null && PER_BOX[gid]) t = Math.max(t, box / PER_BOX[gid]);
+  return Math.round(t * 100) / 100;
+}
+// boîte d'une extension (pas le carton, pas l'édition asiatique) pour chaque booster
+function boxOf(N, x) {
+  const base = x.name.trim().replace(/\s+Booster(\s*\(French\))?$/i, '');
+  return (N.products || []).find(b => b.idExpansion === x.idExpansion && new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+(Booster Box|Display)' + (/\(French\)/i.test(x.name) ? '\\s*\\(French\\)' : '') + '$', 'i').test(b.name.trim()));
+}
+
 const CMPACK = {};
 const opPrefix = code => { const m = /^([A-Z]+)-?(\d*)/.exec(String(code).toUpperCase()); return m ? m[1] + m[2] : ''; };
 async function cmOnePiece() {
@@ -458,8 +478,9 @@ async function cmOnePiece() {
   for (const k in by) by[k].sort((a, b) => a.id - b.id);
   const home = {}; for (const [pf, c] of Object.entries(cnt)) home[pf] = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
   // booster à l'unité de chaque extension (pas la boîte ni le carton)
+  const gz = {}; for (const x of G.priceGuides || []) gz[x.idProduct] = x;
   for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null)
-    for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: pz[x.idProduct] };
+    for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], 18) };
   const dir = path.join(ROOT, 'onepiece'); let ok = 0, tot = 0;
   for (const f of (await fs.readdir(dir)).filter(f => f.endsWith('.json') && !/^(sets|images|don|vis|vis-src)\.json$/.test(f))) {
     const j = await readJSON(path.join(dir, f), null); if (!j?.cards) continue;
@@ -665,14 +686,14 @@ const CMB = {};
 async function cmBoosters(gid) {
   if (CMB[gid]) return CMB[gid];
   const [N, G] = await Promise.all([`productList/products_nonsingles_${gid}.json`, `priceGuide/price_guide_${gid}.json`].map(f => getJSON(CMS + f)));
-  const pz = {}; for (const x of G.priceGuides || []) pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg);
+  const pz = {}, gz = {}; for (const x of G.priceGuides || []) { pz[x.idProduct] = first(x.trend, x.avg7, x.avg30, x.avg); gz[x.idProduct] = x; }
   const out = {};
   for (const x of N.products || []) {
     const n = x.name.trim(); if (!/booster/i.test(x.categoryName || '') || pz[x.idProduct] == null) continue;
     const m = /^(.*?)\s+Booster(?:\s*\((French)\))?$/i.exec(n); if (!m) continue;
     if (/sleeved|jumbo|promo|prize|participation|replacement|commemorative|nexus night|\bset [ab]\b|id\/th|\bjp\b|chinese|japanese|korean|^[a-z]{1,3}\d*[a-z]?:/i.test(n)) continue;
     const k = norm(m[1]), fr = !!m[2];
-    if (!out[k] || (fr && !out[k].fr) || (fr === out[k].fr && x.idProduct > out[k].id)) out[k] = { pn: pz[x.idProduct], fr, id: x.idProduct, name: n };
+    if (!out[k] || (fr && !out[k].fr) || (fr === out[k].fr && x.idProduct > out[k].id)) out[k] = { pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], gid), fr, id: x.idProduct, name: n };
   }
   return (CMB[gid] = out);
 }
