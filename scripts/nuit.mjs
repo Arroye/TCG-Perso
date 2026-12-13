@@ -72,6 +72,7 @@ async function loadGist() {
 /* ---------- Riftbound : RiftHunt (gratuit, sans clé) ---------- */
 const RH = 'https://api.rifthunt.com';
 // noms des extensions en version française (la galerie officielle et RiftHunt ne donnent que l'anglais)
+const RBEN = { ogn: 'Origins', sfd: 'Spiritforged', unl: 'Unleashed', ven: 'Vendetta', rad: 'Radiance', ogs: 'Proving Grounds' };
 const RBFR = { ogn: 'Origines', sfd: 'Armes Spirituelles', unl: 'Déchaînement', ven: 'Vendetta', rad: 'Radiance', ogs: 'Premiers Pas' };
 function rhCard(c, set) {
   const im = c.images || c.image_uris || {};
@@ -447,7 +448,7 @@ const CMS = 'https://downloads.s3.cardmarket.com/productCatalog/';
       n'est pas fiable (trop peu de ventes, annonces douteuses) : on prend le prix en boîte. Exemple OP-18 : tendance
       2,06 €, boîte 134,61 € soit 5,61 € par booster, alors qu'il se vend 5,99 € en boutique. Un booster seul se vend
       d'habitude 55 à 100 % du prix en boîte : ces cas-là ne sont pas touchés. */
-const PER_BOX = { 18: 24, 22: 24, 6: 36 };
+const PER_BOX = { 18: 24, 22: 24 };   // pas Pokémon : un vieux booster seul vaut bien moins que sa part d'une boîte scellée
 function packPz(g, boxG, gid) {
   if (!g) return null;
   let t = first(g.trend, g.avg7, g.avg30, g.avg); if (t == null) return null;
@@ -462,7 +463,8 @@ function boxOf(N, x) {
   return (N.products || []).find(b => b.idExpansion === x.idExpansion && new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+(Booster Box|Display)' + (/\(French\)/i.test(x.name) ? '\\s*\\(French\\)' : '') + '$', 'i').test(b.name.trim()));
 }
 
-const CMPACK = {};
+const CMPACK = {}, CMPACK_EN = {};
+const OPEN = { 'PRB-01': 'The Best Booster' };   // extensions dont les cartes ne permettent pas de retrouver le booster
 const opPrefix = code => { const m = /^([A-Z]+)-?(\d*)/.exec(String(code).toUpperCase()); return m ? m[1] + m[2] : ''; };
 async function cmOnePiece() {
   const [P, G, N] = await Promise.all(['productList/products_singles_18.json', 'priceGuide/price_guide_18.json', 'productList/products_nonsingles_18.json'].map(f => getJSON(CMS + f)));
@@ -480,6 +482,7 @@ async function cmOnePiece() {
   const home = {}; for (const [pf, c] of Object.entries(cnt)) home[pf] = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
   // booster à l'unité de chaque extension (pas la boîte ni le carton)
   const gz = {}; for (const x of G.priceGuides || []) gz[x.idProduct] = x;
+  for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null) CMPACK_EN[x.name.trim()] ??= { name: x.name, pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], 18) };
   for (const x of N.products || []) if (!asian(x.idExpansion) && /booster$/i.test(x.name.trim()) && pz[x.idProduct] != null)
     for (const [pf, e] of Object.entries(home)) if (e === x.idExpansion && !(pf in CMPACK)) CMPACK[pf] = { name: x.name, pn: packPz(gz[x.idProduct], gz[boxOf(N, x)?.idProduct], 18), dbg: [gz[x.idProduct]?.trend, gz[x.idProduct]?.low, boxOf(N, x) ? first(gz[boxOf(N, x).idProduct]?.trend, gz[boxOf(N, x).idProduct]?.low) : null] };
   const dir = path.join(ROOT, 'onepiece'); let ok = 0, tot = 0;
@@ -712,19 +715,19 @@ async function packPrice(s, noPW = false) {
   if (s.tcg === 'pokemon') {
     const P = await pcdx(), e = P[s.sid] || Object.values(P).find(p => norm(p.name) === norm(s.ext)); if (!e) return null;
     const B = await cmBoosters(6);
-    for (const id of e.ids) { const en = await enSetName(id); const hit = en && (B[norm(en)] || B[norm(en.replace(/^[^—–:]+[—–:]\s*/, ''))]); if (hit) return hit; }
+    for (const id of e.ids) { const en = await enSetName(id); const hit = en && (B[norm(en)] || B[norm(en.replace(/^[^—–:]+[—–:]\s*/, ''))] || B[norm('EX ' + en)]); if (hit) return hit; }
     return null;
   }
   if (s.tcg === 'riftbound') {
     const sets = (await readJSON(path.join(ROOT, 'riftbound', 'sets.json'), { sets: [] })).sets, m = sets.find(x => x.id === s.sid || norm(x.name) === norm(s.ext));
-    const B = await cmBoosters(22); return B[norm(m?.name || s.ext)] || null;
+    const B = await cmBoosters(22); return B[norm(RBEN[m?.id || s.sid] || '')] || B[norm(m?.name || s.ext)] || null;
   }
   if (s.tcg === 'onepiece') {
     const sets = (await readJSON(path.join(ROOT, 'onepiece', 'sets.json'), { sets: [] })).sets;
     const m = sets.find(x => s.sid === x.id || norm(s.ext) === norm(x.name) || norm(s.ext).includes(norm(x.id)));
-    if (!m) return null;
+    if (!m || /^ST/i.test(m.id)) return null;   // deck de démarrage : ce n'est pas un booster
     const cm = /^(OP|EB|PRB|ST)-?(\d+)/i.exec(m.id || '');
-    let pack = CMPACK[opPrefix(m.id)] || null;
+    let pack = CMPACK[opPrefix(m.id)] || (CMPACK_EN[OPEN[m.id]] ?? null);
     if (!pack && !noPW && PW_KEY && PW_LEFT > 3) {
       const j = await getJSON(`${PW}/search?q=${encodeURIComponent((cm ? cm[1].toUpperCase() + cm[2].padStart(2, '0') : m.name) + ' booster pack')}&limit=20`, { 'X-API-Key': PW_KEY }); PW_LEFT--;
       const hit = listOf(j).find(c => ((c.card_info || c).product_type === 'sealed') && /booster pack/i.test((c.card_info || c).name) && !/box|case|display/i.test((c.card_info || c).name));
