@@ -39,11 +39,11 @@ function vSettings(sub){
  app.innerHTML=`<div class="view scroll reg regm">
  <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
  <div class="ghd">Communauté</div>
- <div class="grp"><button class="gr" data-go="amis"><span class="gi" style="background:#b8322a">${ICX.users}</span>Amis${fp?`<b class="gbdg">${fp}</b>`:''}${fa?`<small>${fa} ami${fa>1?'s':''}</small>`:''}<span class="chev">${ICX.chev}</span></button><a class="gr" href="https://discord.gg/vhRTmKnsK" target="_blank" rel="noopener"><span class="gi" style="background:#5865f2">${I.discord||ICX.users}</span>Serveur Discord<small>échanger, partager</small><span class="chev">${ICX.chev}</span></a></div>
+ <div class="grp"><button class="gr" data-go="amis"><span class="gi" style="background:#b8322a">${ICX.users}</span>Amis${fp?`<b class="gbdg">${fp}</b>`:''}${fa?`<small>${fa} ami${fa>1?'s':''}</small>`:''}<span class="chev">${ICX.chev}</span></button><a class="gr" href="https://discord.gg/vhRTmKnsK" target="_blank" rel="noopener"><span class="gi" style="background:#5865f2">${I.discord||ICX.users}</span>Serveur Discord<span class="chev">${ICX.chev}</span></a></div>
  <div class="ghd">Collection</div>
  <div class="grp">${row('jeux','grid','#8a6a3c','Mes TCG',String(myTcgs().length))}${row('rangements','box','#a0683a','Rangements',nr?String(nr):'')}<button class="gr" data-go="achats"><span class="gi" style="background:#4f6b5a">${ICX.swap}</span>Achats et ventes<span class="chev">${ICX.chev}</span></button></div>
  <div class="ghd">Appli</div>
- <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','Excel, PDF, sauvegarde')}</div>
+ <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
  <p class="note" style="text-align:center;margin:0">Prix mis à jour chaque nuit${S.night?` · dernier relevé le ${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`:''}.</p>
  <p class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;
