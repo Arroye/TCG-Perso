@@ -191,9 +191,14 @@ document.addEventListener('submit',ev=>{const f=ev.target;
 /* ---------- mode « construction » : on parcourt les classeurs, un toucher ajoute la carte au deck ---------- */
 let DKPICK=null,DKUNDO=[];
 function dkBrowse(){const d=deckOf(route.slice(6));if(!d)return;DKPICK=d.id;DKUNDO=[];DKEDIT=false;go(d.tcg==='pokemon'?'pokemon':'tcg-'+d.tcg);setTimeout(dkBar,60);toast('Touche une carte pour l’ajouter au deck. Appui long : voir la fiche.')}
+let BACKHTML=null;
+function dkBack(){const bk=$('#back');if(!bk)return;if(BACKHTML==null)BACKHTML=bk.innerHTML;const d=DKPICK&&deckOf(DKPICK),r=decodeURIComponent(route||'');
+ const root=d&&(r==='pokemon'||r==='tcg-'+d.tcg);bk.classList.toggle('dkx',!!root);
+ if(root){bk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';bk.setAttribute('aria-label','Quitter l’ajout au deck');bk.hidden=false}
+ else if(bk.innerHTML!==BACKHTML){bk.innerHTML=BACKHTML;bk.setAttribute('aria-label','Retour')}}
 function dkBar(){let b=$('#dkbar');const d=DKPICK&&deckOf(DKPICK);
- if(!d||/^decks/.test(decodeURIComponent(route))){b?.remove();if(!d)DKPICK=null;document.body.classList.remove('dkpick');return}
- document.body.classList.add('dkpick');
+ if(!d||/^decks/.test(decodeURIComponent(route))){b?.remove();if(!d)DKPICK=null;document.body.classList.remove('dkpick');dkBack();return}
+ document.body.classList.add('dkpick');dkBack();
  if(!b){b=document.createElement('div');b.id='dkbar';document.body.append(b)}
  const n=d.cards.reduce((a,c)=>a+c.q,0);
  b.innerHTML=`<span class="ic">${ICD.deck}</span><span class="t"><b>${esc(d.name)}</b><small>${n}${DSIZE[d.tcg]?' / '+DSIZE[d.tcg]:''}</small></span><button class="ok" data-act="dkdone">Terminé</button>`;dkPlace();dkMarks()}
@@ -216,6 +221,7 @@ document.addEventListener('click',ev=>{
  const a=ev.target.closest('[data-act]')?.dataset.act;
  if(a==='dkbrowse'){ev.stopImmediatePropagation();ev.preventDefault();dkBrowse();return}
  if(DKPICK&&(ev.target.closest('#dock')||ev.target.closest('[data-go="accueil"],[data-go="tableau"],[data-go="reglages"],[data-go="souhaits"],[data-go="recherche"],[data-go="decks"]'))&&!ev.target.closest('#dkbar')){ev.stopImmediatePropagation();ev.preventDefault();toast('Touche « Terminé » pour quitter l’ajout au deck.');return}
+ if(a==='back'&&DKPICK&&$('#back')?.classList.contains('dkx')){ev.stopImmediatePropagation();ev.preventDefault();const id=DKPICK;DKPICK=null;document.body.classList.remove('dkpick');go('decks-'+id);setTimeout(dkBar,60);return}
  if(a==='dkdone'){ev.stopImmediatePropagation();const id=DKPICK;DKPICK=null;document.body.classList.remove('dkpick');go('decks-'+id);setTimeout(dkBar,60);return}
  if(a==='dkundo'){ev.stopImmediatePropagation();const d=deckOf(DKPICK),k=DKUNDO.pop(),x=d?.cards.find(y=>y.k===k);if(x){x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x);d.u=Date.now();save()}dkBar();return}
  if(!DKPICK)return;const m=ev.target.closest('#app .dkm');if(m){ev.stopImmediatePropagation();ev.preventDefault();dkMinus(m.dataset.dkm);return}

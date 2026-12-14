@@ -832,3 +832,4 @@ body.dkpick #dock{visibility:hidden}
 .slot .dkm{position:absolute;left:4px;top:4px;z-index:5;width:28px;height:28px;border-radius:50%;background:#fbf6ec!important;box-shadow:0 2px 6px rgba(0,0,0,.35)!important;display:grid;place-items:center;border:0;padding:0}
 .slot .dkm b{display:block;width:12px;height:3px;border-radius:2px;background:#c8102e}
 .slot .dkm:active{scale:.9}
+#back.dkx{color:#c8102e!important}#back.dkx svg{filter:none!important}
