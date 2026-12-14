@@ -102,7 +102,7 @@ async function dSetFor(k,lid){const S2=(await xSets(k).catch(()=>null))?.sets||[
 async function dkRead(){const P=DKP;const f=$('#dkpf');P.txt=f.txt.value;if(!P.txt.trim()){toast('Colle d’abord une liste.');return}
  P.tcg=P.tcg||dkGuess(P.txt);if(!P.tcg){toast('Choisis le jeu de cette liste.');return}
  P.busy='Recherche des cartes…';dkPasteDraw();
- const lines=P.txt.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!/^(pok[ée]mon|dresseur|trainer|[ée]nergie|energy|total|leader|character|event|stage|deck|sideboard)\b.*[:：]\s*\d*\s*$/i.test(l)&&!/^\/\//.test(l));
+ let side=false;const lines=P.txt.split(/\r?\n/).map(l=>l.trim()).filter(l=>{if(/^(sideboard|side deck|réserve)\b/i.test(l))side=true;return !side}).filter(l=>!/^[A-Za-zÀ-ÿ !]+\s*(\(\d+\))?\s*:\s*\d*$/.test(l)&&!/^#/.test(l)).filter(l=>l&&!/^(pok[ée]mon|dresseur|trainer|[ée]nergie|energy|total|leader|character|event|stage|deck|sideboard)\b.*[:：]\s*\d*\s*$/i.test(l)&&!/^\/\//.test(l));
  const out=[],bad=[];
  const add=(c,q,chk)=>{const o=out.find(x=>x.k===c.k);if(o)o.q+=q;else out.push(Object.assign(c,{q,chk:chk||undefined}))};
  for(const l of lines){
@@ -130,7 +130,7 @@ async function dResX(k,rest){const m=rest.match(/\b([A-Za-z]{2,4}\d{0,2})-(\d{3}
   if(k==='onepiece'){await dLoadAll(k);for(const[key,v]of Object.entries(XF))if(key.startsWith(k+'/')){const L=(v.cards||[]).filter(c=>c.lid.toUpperCase()===lid);const b=L.find(c=>!/_p\d/.test(c.id)&&!/parall/i.test(c.name)),c=b||L[0];if(c)return {k:k+':'+c.lid,id:c.id,lid:c.lid,name:c.name.replace(/\s*\((parall[eè]le|r[ée]impression)[^)]*\)/i,''),img:c.img,cat:c.cat||'',p:b?(b.pn??null):null,np:b?undefined:1}}}
   // inconnue de la base : gardée avec son numéro (on sait quand même si tu l'as)
   return {k:k+':'+lid,id:k+':'+lid,lid,name:lid,img:'',cat:'',p:null,unk:1}}
- const nm=norm(rest.replace(/\b[A-Za-z]{2,4}\d{0,2}-\d{3}[a-z]?\b/,'').trim());if(!nm)return null;
+ const nm=norm(rest.replace(/\b[A-Za-z]{2,4}\d{0,2}-\d{3}[a-z]?\b/,'').trim());if(!nm)return null;if(k!=='onepiece')await dLoadAll(k);
  for(const[key,v]of Object.entries(XF))if(key.startsWith(k+'/'))for(const c of v.cards||[])if(norm(c.name)===nm)return {k:k+':'+c.lid,id:c.id,lid:c.lid,name:c.name,img:c.img,cat:c.cat||'',p:c.pn??null};
  return null}
 function dkCreate(f){const P=DKP;if(!P?.res)return;if(P.into){const d=deckOf(P.into);if(d){for(const c of P.res.cards){const x=d.cards.find(y=>y.k===c.k);if(x)x.q+=c.q;else d.cards.push(c)}d.u=Date.now();save()}DKP=null;closeSheet();render();toast('Liste ajoutée au deck.');return}const name=(new FormData(f).get('name')||'').trim()||'Mon deck';
