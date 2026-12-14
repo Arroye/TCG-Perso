@@ -509,8 +509,14 @@ function filterSheet(){
 }
 
 /* ---------- fenêtres ---------- */
-function sheet(html){$('#sheet').innerHTML=html;$('#sheetw').hidden=false}
-function closeSheet(){$('#sheetw').hidden=true}
+const SHGRAB='<button class="shgrab" data-act="sclose" aria-label="Fermer (ou glisse vers le bas)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>';
+function sheet(html){const sh=$('#sheet');sh.style.transform='';sh.innerHTML=SHGRAB+html;$('#sheetw').hidden=false}
+function closeSheet(){$('#sheetw').hidden=true;$('#sheet').style.transform=''}
+/* fermer une fenêtre du bas en la faisant glisser vers le bas (depuis la flèche, ou depuis le haut quand elle n'est pas défilée) */
+(()=>{let y0=null,dy=0,grab=false;const sh=()=>$('#sheet');
+ document.addEventListener('touchstart',e=>{const s=sh();if(!s||$('#sheetw').hidden||!e.target.closest('#sheet'))return;grab=!!e.target.closest('.shgrab');if(!grab&&s.scrollTop>0){y0=null;return}if(e.target.closest('input,textarea,select,.xchs,.dtabs,.dsort,.pkcar'))if(!grab){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0==null)return;const s=sh();dy=e.touches[0].clientY-y0;if(dy<=0){s.style.transform='';return}if(!grab&&s.scrollTop>0){y0=null;s.style.transform='';return}if(e.cancelable)e.preventDefault();s.style.transition='none';s.style.transform=`translateY(${dy}px)`},{passive:false});
+ document.addEventListener('touchend',()=>{if(y0==null)return;const s=sh();y0=null;s.style.transition='transform .2s ease';if(dy>90){s.style.transform='translateY(100%)';setTimeout(()=>{closeSheet();s.style.transition=''},180)}else{s.style.transform='';setTimeout(()=>s.style.transition='',220)}dy=0},{passive:true})})();
 $('#sheetw').addEventListener('click',e=>{if(e.target.id==='sheetw')closeSheet()});
 let M=null;
 /* reflet holo : suit l'inclinaison du téléphone (ou le doigt / la souris) */

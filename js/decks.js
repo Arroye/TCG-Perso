@@ -156,7 +156,7 @@ function deckBtnHTML(c,e){if(FRIEND)return '';const n=deckList().filter(d=>d.tcg
 
 /* ---------- carte vitrine du deck ---------- */
 function dkCover(){const d=deckOf(route.slice(6));if(!d||!d.cards.length)return;
- sheet(`<h2>Carte vitrine</h2><p class="hint" style="margin:-4px 0 4px">Choisis la carte qui représente « ${esc(d.name)} » dans ta liste de decks.</p>
+ sheet(`<h2>Carte vitrine</h2>
  <div class="covg">${d.cards.map((c,i)=>`<button data-act="dkcovset" data-i="${i}" aria-pressed="${d.cover===c.k}" aria-label="${esc(c.name)}"><img alt="" loading="lazy" src="${esc(cImg(c.id,c.img,'low'))}"><small>${esc(c.name)}</small></button>`).join('')}</div>
  ${d.cover?'<button class="btn alt" data-act="dkcovset" data-i="-1">Choix automatique</button>':''}`)}
 
@@ -201,10 +201,10 @@ function dkBar(){let b=$('#dkbar');const d=DKPICK&&deckOf(DKPICK);
 function dkPlace(){const b=$('#dkbar'),k=$('#dock');if(!b||!k)return;const r=k.getBoundingClientRect();if(!r.height)return;Object.assign(b.style,{left:r.left+'px',width:r.width+'px',top:r.top+'px',height:r.height+'px',bottom:'auto',right:'auto'})}
 addEventListener('resize',()=>DKPICK&&dkPlace());
 function dkKey(d,c){return d.tcg==='pokemon'?c.id:d.tcg+':'+(DET[c.id]?.lid||c.lid||'')}
-function dkMarks(){const d=DKPICK&&deckOf(DKPICK);document.querySelectorAll('#app [data-open]').forEach(el=>{const o=el.querySelector('.dkc');const L=el.dataset.ctx==='s'?SRES:el.dataset.ctx==='v'?VIEW:null,c=d&&L?.[+el.dataset.open];
+function dkMarks(){const d=DKPICK&&deckOf(DKPICK);document.querySelectorAll('#app [data-open]').forEach(el=>{const o=el.querySelector('.dkc'),om=el.querySelector('.dkm');const L=el.dataset.ctx==='s'?SRES:el.dataset.ctx==='v'?VIEW:null,c=d&&L?.[+el.dataset.open];
  const k=c&&dkKey(d,c),x=k&&d.cards.find(y=>y.k===k),sig=x?k+'|'+x.q:'';
  if((o?.dataset.sig||'')===sig)return;/* rien ne change : on ne touche pas au DOM (sinon l'observateur relance sans fin) */
- o?.remove();if(x)el.querySelector('.slot')?.insertAdjacentHTML('beforeend',`<span class="dkc" data-sig="${esc(sig)}"><button class="dkm" data-dkm="${esc(k)}" aria-label="Retirer une carte du deck">−</button><i>×${x.q}</i></span>`)})}
+ o?.remove();om?.remove();if(x)el.querySelector('.slot')?.insertAdjacentHTML('beforeend',`<span class="dkc" data-sig="${esc(sig)}"><i>×${x.q}</i></span><button class="dkm" data-sig="${esc(sig)}" data-dkm="${esc(k)}" aria-label="Retirer une carte du deck"><b></b></button>`)})}
 function dkMinus(k){const d=deckOf(DKPICK),x=d?.cards.find(y=>y.k===k);if(!x)return;x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x);d.u=Date.now();save(true);Drive?.schedule?.();dkBar()}
 function dkPickAdd(c){const d=deckOf(DKPICK);if(!d)return;const t=tcgOf(c.id,S.cards[c.id]);if(t!==d.tcg){toast(`Ce deck est un deck ${TCG[d.tcg]?.n||d.tcg}.`);return}
  const dc=dCardOf(c);let x=d.cards.find(y=>y.k===dc.k);if(!x){x=Object.assign(dc,{q:0});d.cards.push(x)}x.q++;d.u=Date.now();DKUNDO.push(dc.k);save(true);Drive?.schedule?.();

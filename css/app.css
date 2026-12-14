@@ -823,3 +823,12 @@ body.dkpick #dock{visibility:hidden}
 .view.regm>*,.view.dkw>*,.view.avw>*,.view.rgw>*,.view.reg>*{flex:none}
 .grp>*{flex:none}
 .dbtns.d3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* poignée des fenêtres du bas */
+.shgrab{justify-self:center;display:grid;place-items:center;width:56px;height:26px;margin:-12px auto -6px;border-radius:13px;color:#1f1c1a;background:none;touch-action:none}
+:root[data-theme=dark] .shgrab{color:var(--hd)}
+.sheet{touch-action:pan-y}
+/* construction de deck : − rouge en haut à gauche, nombre en haut à droite */
+.slot .dkc{gap:0}.slot .dkc i{padding:0 9px!important}
+.slot .dkm{position:absolute;left:4px;top:4px;z-index:5;width:28px;height:28px;border-radius:50%;background:#fbf6ec!important;box-shadow:0 2px 6px rgba(0,0,0,.35)!important;display:grid;place-items:center;border:0;padding:0}
+.slot .dkm b{display:block;width:12px;height:3px;border-radius:2px;background:#c8102e}
+.slot .dkm:active{scale:.9}
