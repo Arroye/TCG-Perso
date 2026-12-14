@@ -23,7 +23,7 @@ function dPrice(c){if(c.np)return null;
 function dStats(d){let tot=0,have=0,miss=0,val=0,unk=0;
  for(const c of d.cards){const h=Math.min(c.q,dOwned(d,c)),p=dPrice(c);tot+=c.q;have+=h;if(p!=null){val+=p*c.q;miss+=p*(c.q-h)}else if(c.q>h)unk++}
  return {tot,have,miss,val,unk,pct:tot?Math.floor(have/tot*100):0}}
-function dHero(d){const L=d.cards.find(c=>/leader|légende|legend/i.test(c.cat||''))||[...d.cards].sort((a,b)=>(dPrice(b)||0)-(dPrice(a)||0))[0];return L?cImg(L.id,L.img,'low'):''}
+function dHero(d){const V=d.cover&&d.cards.find(c=>c.k===d.cover);if(V)return cImg(V.id,V.img,'low');const L=d.cards.find(c=>/leader|légende|legend/i.test(c.cat||''))||[...d.cards].sort((a,b)=>(dPrice(b)||0)-(dPrice(a)||0))[0];return L?cImg(L.id,L.img,'low'):''}
 
 /* ---------- page « Mes decks » ---------- */
 function vDecks(sub){if(sub){deckPage(sub);return}
@@ -46,7 +46,7 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   const groups={};for(const r of ok){const g=r.c.cat||'Cartes';(groups[g]=groups[g]||[]).push(r)}
   const row=r=>{const p=dPrice(r.c),m=r.h<r.c.q;return `<div class="cr2${m?' miss':''}"><button class="ci" data-act="dkcard" data-k="${esc(r.c.k)}"><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"></button><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}${r.c.chk?' · à vérifier':''}</small></span>${DKEDIT?`<span class="dstep"><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="-1" aria-label="Retirer">−</button><b>${r.c.q}</b><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="1" aria-label="Ajouter">+</button></span>`:`<span class="q${m?' no':''}">${r.h}/${r.c.q}</span><span class="p${m?'':' ok'}">${p!=null?eur(m?p*(r.c.q-r.h):p):'—'}</span>`}</div>`};
   app.innerHTML=`<div class="view scroll dkw">
-  <div class="dhero">${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}<div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.tot} cartes${DSIZE[d.tcg]&&s.tot!==DSIZE[d.tcg]?` (un deck en compte ${DSIZE[d.tcg]})`:''}</div>
+  <div class="dhero"><button class="dcov" data-act="dkcov" aria-label="Choisir la carte vitrine du deck"${d.cards.length?'':' disabled'}>${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}${d.cards.length?'<i>Vitrine</i>':''}</button><div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.tot} cartes${DSIZE[d.tcg]&&s.tot!==DSIZE[d.tcg]?` (un deck en compte ${DSIZE[d.tcg]})`:''}</div>
    ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
   ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkdel">Supprimer le deck</button></div>`
    :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkwish"${miss.length?'':' disabled'}>${ICD.heart}Manquantes en souhaits</button><button class="btn alt" data-act="dkshare">${ICD.share}Partager</button></div>`}
@@ -150,6 +150,12 @@ function dkAq(id,dd){const d=deckOf(id),c=curCard();if(!d||!c)return;const dc=dC
 function deckBtnHTML(c,e){if(FRIEND)return '';const n=deckList().filter(d=>d.tcg===tcgOf(c.id,e)&&d.cards.some(x=>x.id===c.id||(x.lid&&x.lid===(DET[c.id]?.lid||e.lid)&&d.tcg!=='pokemon'))).length;
  return `<button class="btn alt dkb" data-act="dkadd">${ICD.deck}Ajouter à un deck${n?` <small>· dans ${n} deck${n>1?'s':''}</small>`:''}</button>`}
 
+/* ---------- carte vitrine du deck ---------- */
+function dkCover(){const d=deckOf(route.slice(6));if(!d||!d.cards.length)return;
+ sheet(`<h2>Carte vitrine</h2><p class="hint" style="margin:-4px 0 4px">Choisis la carte qui représente « ${esc(d.name)} » dans ta liste de decks.</p>
+ <div class="covg">${d.cards.map((c,i)=>`<button data-act="dkcovset" data-i="${i}" aria-pressed="${d.cover===c.k}" aria-label="${esc(c.name)}"><img alt="" loading="lazy" src="${esc(cImg(c.id,c.img,'low'))}"><small>${esc(c.name)}</small></button>`).join('')}</div>
+ ${d.cover?'<button class="btn alt" data-act="dkcovset" data-i="-1">Choix automatique</button>':''}`)}
+
 /* ---------- actions ---------- */
 function dkWish(){const d=deckOf(route.slice(6));if(!d)return;let n=0;
  for(const c of d.cards)if(dOwned(d,c)<c.q){const e=entry({id:c.id,name:c.name,lid:c.lid,img:c.img});if(!e.w){e.w=true;e.u=Date.now();n++}}
@@ -169,7 +175,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');
   dkdel:()=>dkDel(el),dkwish:()=>dkWish(),dkshare:()=>dkShare(),
   dkq:()=>{const d=deckOf(route.slice(6)),x=d?.cards.find(c=>c.k===el.dataset.k);if(!x)return;x.q+=+el.dataset.d;if(x.q<=0)d.cards=d.cards.filter(c=>c!==x);d.u=Date.now();save();render()},
   dkcard:()=>{const d=deckOf(route.slice(6)),L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)openCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i)},
-  dkadd:()=>dkAddSheet(),dkradd:()=>dkrAdd(+el.dataset.i),dkrcard:()=>{const L=DKRES;openCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),+el.dataset.i)},dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
+  dkadd:()=>dkAddSheet(),dkcov:()=>dkCover(),dkcovset:()=>{const d=deckOf(route.slice(6));if(!d)return;const i=+el.dataset.i;d.cover=i>=0?d.cards[i]?.k:undefined;d.u=Date.now();save();closeSheet();render();toast(i>=0?'Carte vitrine choisie.':'Vitrine automatique.')},dkradd:()=>dkrAdd(+el.dataset.i),dkrcard:()=>{const L=DKRES;openCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),+el.dataset.i)},dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
  if(H[a]){ev.stopImmediatePropagation();ev.preventDefault();H[a]()}},true);
 document.addEventListener('submit',ev=>{const f=ev.target;
  if(f.id==='dkpf'){ev.preventDefault();ev.stopImmediatePropagation();if(DKP?.res)dkCreate(f);else dkRead()}
