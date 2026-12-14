@@ -10,24 +10,40 @@ async function restoreBackup(day){try{const {data,error}=await SBC.from('backups
  LS.set('ctcg-state',S);await Drive.push();BKSEL='';toast('Collection restaurée au '+fdate(day)+'.');render()}catch(e){toast('Restauration impossible pour le moment.')}}
 async function cloudState(){const el=$('#cst');if(!el||!ME)return;try{const {data,error}=await SBC.from('collections').select('updated_at').eq('user_id',ME.id).maybeSingle();if(error)throw error;
  el.textContent=(Drive.err?'Dernière erreur : '+Drive.err.slice(0,120)+' · ':'')+(data?'Sauvegarde du compte : '+new Date(data.updated_at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Sauvegarde du compte : pas encore faite (touche l’icône de synchro).')}catch(e){el.textContent='Sauvegarde du compte : erreur ('+String(e.message||e).slice(0,80)+')'}}
-function vSettings(){
- title('Réglages');
+function vSettings(sub){
  const th=(()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})();
- app.innerHTML=`<div class="view scroll reg" style="gap:12px">
- <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p><button class="btn alt" data-act="wcust" style="width:100%">Widgets de l’accueil et du tableau de bord</button><button class="tog" data-act="tilt" aria-pressed="${tiltOn()}">Reflet holo qui suit l’inclinaison<i></i></button><p class="note" style="margin:0">Sinon, le reflet suit ton doigt sur la carte. Activé, le téléphone demande l’autorisation « mouvement et orientation » à chaque lancement de l’appli.</p></div>
- <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
+ const P={
+  compte:['Mon compte',()=>`${accountPanel()}`],
+  jeux:['Mes jeux',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
  <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Fond des tuiles de l’accueil</h2><p class="note" style="margin:0 0 8px">La carte de ton choix s’affiche en transparence derrière le logo de chaque jeu.</p><div class="form">${Object.entries(TCG).map(([k,v])=>{const b=bgOf(k);return `<button class="btn alt bgt" data-act="bgpick" data-k="${k}">${tileBgHTML(k)}<span>${esc(v.n)}${b?'':' · aucun fond'}</span></button>`}).join('')}</div></div>
-${accountPanel()}
-${notifPanel()}
- <div class="panel" style="display:grid;gap:6px"><h2 style="font-size:18px">Prix</h2>
+`],
+  rangements:['Rangements',null],
+  prix:['Prix',()=>` <div class="panel" style="display:grid;gap:6px"><h2 style="font-size:18px">Prix</h2>
   <p style="margin:0">${S.night?`Mis à jour chaque nuit. Dernier relevé : <b>${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</b>`:'Les prix de tes cartes et boosters sont mis à jour chaque nuit.'}</p>
   <p class="note" style="margin:0">Prix de référence du marché européen, relevés même quand tu n’ouvres pas l’appli, pour tracer tes courbes.</p></div>
- <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
+`],
+  apparence:['Apparence',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p><button class="btn alt" data-act="wcust" style="width:100%">Widgets de l’accueil et du tableau de bord</button><button class="tog" data-act="tilt" aria-pressed="${tiltOn()}">Reflet holo qui suit l’inclinaison<i></i></button><p class="note" style="margin:0">Sinon, le reflet suit ton doigt sur la carte. Activé, le téléphone demande l’autorisation « mouvement et orientation » à chaque lancement de l’appli.</p></div>
+`],
+  notifications:['Notifications',()=>`${notifPanel()}`],
+  donnees:['Mes données',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
  <div class="panel row"><button class="btn alt" data-act="export">Sauvegarde (.json)</button><label class="btn alt">Importer<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn alt" data-act="clearcache">Vider le cache</button></div>
- <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
+`],
+  aide:['Aide et à propos',()=>`<div class="panel" style="display:grid;gap:10px"> <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
  <p class="note">Classeur TCG est une application de fan, non officielle, sans lien avec The Pokémon Company, Nintendo, Bandai, Shūeisha, Riot Games ni Cardmarket. Les noms, logos et visuels des cartes appartiennent à leurs propriétaires respectifs.</p>
- <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`;
- cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});
+ <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`]};
+ if(sub==='rangements'){rgPage();return}
+ if(P[sub]){title(P[sub][0]);app.innerHTML=`<div class="view scroll reg" style="gap:12px">${P[sub][1]()}</div>`;cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});return}
+ title('Réglages');
+ const nr=rgList().length,np=typeof NPERM!=='undefined'&&NPERM==='granted';
+ const row=(k,ic,col,lab,sm)=>`<button class="gr" data-go="reglages-${k}"><span class="gi" style="background:${col}">${ICX[ic]}</span>${esc(lab)}${sm?`<small>${esc(sm)}</small>`:''}<span class="chev">${ICX.chev}</span></button>`;
+ app.innerHTML=`<div class="view scroll reg regm">
+ <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
+ <div class="ghd">Collection</div>
+ <div class="grp">${row('jeux','grid','#b8322a','Mes jeux',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}${row('prix','eur','#4f6b5a','Prix','relevés chaque nuit')}</div>
+ <div class="ghd">Appli</div>
+ <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','Excel, PDF, sauvegarde')}</div>
+ <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
+ <p class="note" style="text-align:center;opacity:.6;margin:0">Version ${APPV}</p></div>`;
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
@@ -92,7 +108,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
   if(FRIEND)return;
   if(!this.cid()){go('reglages');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
-  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos);/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
+  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos)||['ex','led','rgs'].some(k=>JSON.stringify(remote[k]||[])!==JSON.stringify(S[k]||[]));/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
    const own=LS.get('ctcg-owner',null);if(ME&&own&&own!==ME.id){S=Object.assign(blank(),remote);changed=true}else S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
    else if(ME&&LS.get('ctcg-owner',null)&&LS.get('ctcg-owner',null)!==ME.id){S=blank();changed=true;LS.set('ctcg-state',S)}
    await this.push();if(ME)LS.set('ctcg-owner',ME.id);this.err='';S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
@@ -116,7 +132,7 @@ function merge(a,b){
   o.cards[id]=w}
  // carte vidée (retirée des souhaits, quantité à 0) : gardée 90 jours avec sa date, pour que la suppression l'emporte sur les copies plus anciennes des autres appareils
  for(const id of Object.keys(o.cards)){const e=o.cards[id];if(!qty(e)&&!e.w&&(e.u||0)<Date.now()-90*864e5)delete o.cards[id]}
- o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.ui=(b.ui?.u||0)>(a.ui?.u||0)?b.ui:a.ui;if(!o.ui)delete o.ui;o.releases=mergeList(a.releases,b.releases);
+ o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.ui=(b.ui?.u||0)>(a.ui?.u||0)?b.ui:a.ui;if(!o.ui)delete o.ui;o.releases=mergeList(a.releases,b.releases);o.ex=mergeList(a.ex,b.ex);o.led=mergeList(a.led,b.led);o.rgs=mergeList(a.rgs,b.rgs);
  for(const k of new Set([...Object.keys(a.logos||{}),...Object.keys(b.logos||{})])){const x=a.logos?.[k],y=b.logos?.[k];o.logos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}
  const mh=(p,q)=>{const m={};for(const[d,v]of[...(p||[]),...(q||[])])m[d]=v;return Object.entries(m).sort((x,y)=>x[0].localeCompare(y[0]))};
  o.hist.total=mh(a.hist?.total,b.hist?.total);o.hist.t={};for(const k of new Set([...Object.keys(a.hist?.t||{}),...Object.keys(b.hist?.t||{})]))o.hist.t[k]={cv:mh(a.hist?.t?.[k]?.cv,b.hist?.t?.[k]?.cv),sv:mh(a.hist?.t?.[k]?.sv,b.hist?.t?.[k]?.sv)};o.hist.cv=mh(a.hist?.cv,b.hist?.cv);o.hist.sv=mh(a.hist?.sv,b.hist?.sv);

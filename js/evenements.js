@@ -31,7 +31,7 @@ document.addEventListener('click',ev=>{
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
    if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
-   else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles')go('tableau');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
+   else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles'||r==='achats')go('tableau');else if(r.startsWith('reglages-'))go('reglages');else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='oset')openSet(el.dataset.k,+el.dataset.d);
  else if(a==='tcgtog')tcgToggle(el.dataset.k);
  else if(a==='npref'){const k=el.dataset.k,v=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',v);setNPref(k,v);if(v&&NPERM!=='granted')pushAsk().then(()=>{const p=$('#npan');if(p)p.outerHTML=notifPanel()})}
@@ -124,8 +124,9 @@ document.addEventListener('submit',ev=>{
   const imgs=code?packImgs(k,code):[null],pimg=imgs[SF.pick]||'',fl=v=>{const x=v===''||v==null?null:parseFloat(v);return x==null||isNaN(x)?null:x};
   if(SF.mode==='wish'){S.wpacks.push({id:uid(),tcg:k,ext:name,sid:code,pimg,cur:fl(d.cur),tg:fl(d.tg),u:Date.now()});WT=k;WK='b';toast('Booster ajouté aux souhaits.')}
   else{const q=Math.max(1,parseInt(d.qty)||1),c2=fl(d.cur),same=S.sealed.find(x=>!x.del&&x.tcg===k&&norm(x.ext)===norm(name)&&packKey(x)===packKey({tcg:k,ext:name,sid:code,pimg})&&!x.img);
-   if(same){same.qty+=q;if(c2!=null)setCur(same,c2);same.u=Date.now()}
-   else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:q,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n)}
+   let tgt=same;if(same){same.qty+=q;if(c2!=null)setCur(same,c2);same.u=Date.now()}
+   else{const n={id:uid(),tcg:k,ext:name,sid:code,pimg,qty:q,cur:null,curAt:null,u:Date.now()};if(c2!=null)setCur(n,c2);S.sealed.push(n);tgt=n}
+   packLedger(tgt,q,d,name);
    const wp=SF.wp&&S.wpacks.find(x=>x.id===SF.wp);if(wp){wp.del=true;wp.u=Date.now()}toast('Booster ajouté.')}
   SF=null;save();closeSheet();render()}
  else if(f.id==='curf'){const s=S.sealed.find(x=>x.id===f.dataset.id),c=parseFloat(d.cur);if(s&&!isNaN(c)){setCur(s,c);delete s.auto;s.u=Date.now();save();sealSheet(s);render();toast('Prix relevé.')}}

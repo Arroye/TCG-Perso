@@ -52,7 +52,7 @@ function title(t){const h=$('#ttl');if(XMAS&&t==='Classeur TCG')h.innerHTML='Cla
 function render(){
  route=location.hash.slice(1)||'accueil';
  {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
-  const top={ami:'amis',tableau:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
+  const top={ami:'amis',tableau:'accueil',achats:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
   // pastille sur le cœur du bas : nombre de souhaits sous leur prix cible
   {const w=$('#dkw'),n=FRIEND?0:Object.values(S.cards||{}).filter(alertHit).length+(S.wpacks||[]).filter(wpHit).length;if(w){let b=w.querySelector('.dkb');if(n){if(!b){b=document.createElement('b');b.className='dkb';w.append(b)}b.textContent=n>9?'9+':n;w.setAttribute('aria-label',`Souhaits, ${n} sous ton prix cible`)}else{b?.remove();w.removeAttribute('aria-label')}}}}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
@@ -71,7 +71,8 @@ function render(){
  else if(r==='souhaits')vWish();
  else if(r==='tableau')vDash();
  else if(r==='doubles')vDoubles();
- else if(r==='reglages')vSettings();
+ else if(r==='reglages'||r.startsWith('reglages-'))vSettings(r.slice(9));
+ else if(r==='achats')vAchats();
  else if(r==='amis')vFriends();
  else if(r.startsWith('ami-'))vFriend(r.slice(4));
  else if(r.startsWith('tcg-'))vXSets(r.slice(4));
@@ -419,8 +420,8 @@ function quickAdd(c){
  if(!was&&full())setTimeout(completeFx,350);
 }
 function pocket(c,i,ctx){
- const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;
- return `<button class="pk ${q?'own':'miss'}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?WSH:''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;const gq=q?gradeOf(c.id):null;
+ return `<button class="pk ${q?'own':'miss'}${gq?' gd':''}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${gq?slabHTML(gq):''}${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?WSH:''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
@@ -538,13 +539,14 @@ function modalHTML(c,t){
  const cmG={pokemon:'Pokemon',onepiece:'OnePiece',riftbound:'Riftbound'}[k];
  const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
- <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine idle':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')"></span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
+ <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${gradeOf(c.id)&&qty(e)?' gslab':''}${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine idle':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')">${qty(e)?slabHTML(gradeOf(c.id)):''}</span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>
   ${has.n?rowC('n','Normale',pz.pn):''}
   ${has.h?rowC('h',pk?'Holo':'Foil',pz.ph,`<i class="b-h">${I.star}</i>`):''}
   ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
+  ${exModalHTML(c,e)}
   ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`${t?(k==='naruto'?'<p class="note" style="margin:0">Pas encore de prix relevé pour cette carte (ValoTCG).</p>':''):'<p class="note" style="margin:0">Chargement des prix…</p>'}`}
   ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row macts"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button><button class="btn alt" data-act="cshare" aria-label="Partager la carte">${I.share}Partager</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}" aria-label="Fiche officielle">Fiche</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
   ${M.scan&&!FRIEND?`<label class="btn scnx">${I.cam}Scanner la suivante${SCANN.size?` · ${SCANN.size} ajoutée${SCANN.size>1?'s':''}`:''}<input type="file" accept="image/*" capture="environment" id="scanf2" hidden></label>`:''}
@@ -601,7 +603,7 @@ function entry(c){const t=DET[c.id];return S.cards[c.id]||(S.cards[c.id]={n:0,h:
 const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')||route.startsWith('x-'))&&CUR.cards.every(c=>c.cat==='DON!!'||qty(S.cards[c.id])));
 function bump(k,d){
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
- e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);
+ e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);if(d<0)exTrim(c.id);
  if(d>0&&M.scan&&!FRIEND){e.sc=e.sc||Date.now();SCANN.add(c.id)}
 
  save();drawModal();
@@ -660,6 +662,7 @@ function sealSheet(s){
  sheet(`<div class="sx">${packArt(s)}<div class="sxt"><span class="tag">${esc(TCG[s.tcg]?.n||s.tcg)}</span><h2>${esc(s.ext)}</h2><p class="note" style="margin:0">${x?esc(x.serieName)+' · ':''}${s.qty} en stock</p>
   <div class="sbig"><b>${s.cur!=null?eur(s.cur*s.qty):'Prix à relever'}</b></div></div></div>
   <div class="row"><button class="btn warm" data-act="open" data-id="${esc(s.id)}">J’en ouvre un</button><button class="btn alt" data-act="addmore" data-id="${esc(s.id)}">${I.plus.replace('<svg','<svg width="18" height="18"')}J’en ajoute</button></div>
+  ${FRIEND?'':`<button class="btn alt" data-act="sealsell" data-id="${esc(s.id)}">${ICX.out}J’en ai vendu, échangé ou donné</button>`}
   <div class="prices" style="grid-template-columns:1fr 1fr"><div><span>Prix actuel / booster${s.curAt?' · '+esc(sdate(s.curAt)):''}${s.auto?' · auto':''}</span><b>${s.cur!=null?eur(s.cur):'—'}</b></div><div><span>Valeur du lot</span><b>${s.cur!=null?eur(s.cur*s.qty):'—'}</b></div></div>
   <div class="chart" id="schart" style="height:110px"><svg></svg></div>
   <form class="curf" id="curf" data-id="${esc(s.id)}"><input class="sel" name="cur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Nouveau prix actuel (€/u)" required><button class="btn alt" type="submit">Relever</button></form>

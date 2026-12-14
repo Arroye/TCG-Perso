@@ -1,4 +1,4 @@
-const APPV=198;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=199;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -155,7 +155,7 @@ const DEFAULT_REL=[
  {id:'r3',tcg:'naruto',name:'Chapitre 3 – Akatsuki Tōrai',date:'2027-01-29',u:1},
  {id:'r4',tcg:'onepiece',name:'OP-19 « Come In, World »',date:'2027-03-05',u:1},
  {id:'r5',tcg:'riftbound',name:'The Reckoning',date:'2027-04-30',u:1}];
-const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{}});
+const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{},ex:[],led:[],rgs:[]});
 let S=Object.assign(blank(),LS.get('ctcg-state',{}));
 const WSH='<span class="wsh"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>';
 let FRIEND=null,ME=null;// ami consulté (lecture seule) · compte connecté
@@ -166,7 +166,7 @@ const cacheImg=id=>{id=String(id);if(id.includes(':'))return '';const set=id.sli
  // extension jamais ouverte sur ce téléphone : scan Limitless en français (cartes récentes)
  const k=setCode(set),n=id.slice(id.lastIndexOf('-')+1);return k&&/^\d+$/.test(n)?`https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${k}/${k}_${n.padStart(3,'0')}_R_FR_LG.png`:''};
 const cImg=(id,img,q)=>S.photos?.[id]?.d||imgU(img||CARDIMG[id]||cacheImg(id),q);
-function save(silent){if(FRIEND)return;S.updated=Date.now();if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
+function save(silent){if(FRIEND)return;S.updated=Date.now();if(typeof GIDX!=='undefined')GIDX=null;if(!LS.set('ctcg-state',S))toast('Mémoire du navigateur pleine : vide le cache des cartes dans Réglages.');if(!silent)Drive.schedule()}
 const qty=e=>e?(e.n||0)+(e.h||0)+(e.r||0):0;
 const val=e=>e?(e.n||0)*(e.pn||0)+(e.h||0)*(e.ph||e.pn||0)+(e.r||0)*(e.pr||e.pn||0):0;
 const alertHit=e=>!!(e&&e.w&&e.tg!=null&&e.pn!=null&&e.pn<=e.tg);
