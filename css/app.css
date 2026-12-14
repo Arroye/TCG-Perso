@@ -730,3 +730,4 @@ textarea.sel{min-height:70px;resize:none;font:inherit;padding-top:10px}
 .hpill svg{opacity:.7}
 .hpill.up{color:#1f7a4d}.hpill.dn{color:#b8322a}
 :root[data-theme=dark] .hpill{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.hpill small{font-size:12.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:currentColor;margin-left:1px}.hpill small{color:inherit}.hpill.up small,.hpill.dn small{background:none;box-shadow:inset 0 0 0 1.2px currentColor}

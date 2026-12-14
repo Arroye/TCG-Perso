@@ -93,6 +93,7 @@ function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 /* couleur de la valeur sur l'accueil : vert si elle a monté depuis une semaine, rouge si elle a baissé */
 function hTrend(v){const H=(FRIEND?null:S.hist?.cv)||[];if(!H.length||!v)return '';const lim=ymd(new Date(Date.now()-7*864e5));let o=null;for(const[d,x]of H){if(d<=lim)o=x}if(o==null)o=H[0][1];if(H.length<2&&H[0][0]===ymd())return '';return v>o*1.001?'up':v<o*.999?'dn':''}
+function hPct(v){const c=hTrend(v);if(!c)return '';const H=S.hist.cv,lim=ymd(new Date(Date.now()-7*864e5));let o=H[0][1];for(const[d,x]of H)if(d<=lim)o=x;const p=(v-o)/o*100,r=Math.abs(p)<10?Math.round(p*10)/10:Math.round(p);return `<small>${p>0?'+':'−'}${String(Math.abs(r)).replace('.',',')} %</small>`}
 function vHome(){cutOldLogos();
  title('Classeur TCG');tools(FRIEND?TB.search:TB.discord+TB.dash);const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
@@ -102,7 +103,7 @@ function vHome(){cutOldLogos();
   const bg=tileBg(k);
   return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${tileBgHTML(k)}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
  app.innerHTML=`<div class="view home">
-  <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2>${FRIEND?.hide?'<span class="note">valeur masquée</span>':`<button class="hpill ${hTrend(T.cv)}" data-go="tableau" aria-label="Valeur de la collection : ${eur(T.cv)}. Plus d’infos dans le tableau de bord">${eur(T.cv)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`}</div>
+  <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2>${FRIEND?.hide?'<span class="note">valeur masquée</span>':`<button class="hpill ${hTrend(T.cv)}" data-go="tableau" aria-label="Valeur de la collection : ${eur(T.cv)}. Plus d’infos dans le tableau de bord">${eur(T.cv)}${hPct(T.cv)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`}</div>
   ${FRIEND?'':homeStrip()}
   <div class="tcgs n${FRIEND?Object.keys(TCG).length:myTcgs().length}">${(FRIEND?Object.keys(TCG):myTcgs()).map(tile).join('')}</div>
 
