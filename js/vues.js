@@ -602,6 +602,7 @@ function lineChartM(svg,series,label){
 function entry(c){const t=DET[c.id];return S.cards[c.id]||(S.cards[c.id]={n:0,h:0,r:0,w:false,tcg:t?.tcg||tcgOf(c.id),name:c.name,lid:c.lid,img:c.img||t?.img||'',set:t?.set||(tcgOf(c.id)==='pokemon'?String(c.id).slice(0,String(c.id).lastIndexOf('-')):CUR?.id)||'',setName:t?.setName||SETC[String(c.id).slice(0,String(c.id).lastIndexOf('-'))]?.set?.name||CUR?.set?.name||''})}
 const full=()=>!!(CUR&&!CUR.loading&&CUR.cards.length&&(route.startsWith('ext-')||route.startsWith('x-'))&&CUR.cards.every(c=>c.cat==='DON!!'||qty(S.cards[c.id])));
 function bump(k,d){
+ if(d<0&&!FRIEND&&rmAsk(k))return;
  const c=M.list[M.i],t=DET[c.id],e=entry(c),was=full(),before=e[k]||0;
  e[k]=Math.max(0,before+d);e.u=Date.now();if(t)snap(t);if(d<0)exTrim(c.id);
  if(d>0&&M.scan&&!FRIEND){e.sc=e.sc||Date.now();SCANN.add(c.id)}

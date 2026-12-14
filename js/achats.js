@@ -44,6 +44,18 @@ function exTrim(cid){const e=S.cards[cid];if(!e)return;let ch=false;
   for(const x of L){if(over<=0)break;const k=Math.min(x.q,over);x.q-=k;over-=k;if(!x.q)x.del=true;x.u=Date.now();ch=true}}
  if(ch)GIDX=null;return ch}
 
+/* « − » sur la fiche : si plusieurs exemplaires différents, on demande lequel retirer */
+function rmOpts(cid,v){const e=S.cards[cid]||{},L=exOf(cid).filter(x=>x.v===v),free=(e[v]||0)-L.reduce((a,x)=>a+x.q,0);
+ return [...(free>0?[{key:'free',q:free}]:[]),...L.map(x=>({key:x.id,x,q:x.q}))]}
+function rmAsk(v){const c=curCard();if(!c)return false;exTrim(c.id);const O=rmOpts(c.id,v);if(O.length<2)return false;const e=S.cards[c.id]||{};
+ sheet(`<h2>Quelle carte retires-tu ?</h2><p class="hint" style="margin:-4px 0 4px">${esc(e.name||c.name)} · ${esc(vName(c.id,v,e))}</p>
+ <div class="exs">${O.map(o=>`<button class="exi" data-act="rmone" data-v="${v}" data-k="${esc(o.key)}"><span class="q">×${o.q}</span><span><b>${esc(vName(c.id,v,e))}${o.x?.g?` · <span class="gb" style="--c:${GCOL[o.x.g.co]}">${esc(gTxt(o.x.g))}</span>`:''}</b><small>${esc(o.x?[o.x.p!=null?'Acheté '+eur(gCost(o.x)):'',rgOf(o.x.rg)?.name,o.x.note].filter(Boolean).join(' · ')||'Avec détails':'Sans détail')}</small></span><span class="chev">${ICX.chev}</span></button>`).join('')}</div>
+ <p class="hint">Tu l’as vendue, échangée ou donnée ? Passe plutôt par « J’ai vendu » pour la garder dans ton historique.</p>
+ <button class="btn alt" data-act="exsell">${ICX.out}J’ai vendu, échangé ou donné</button>`);return true}
+function rmOne(v,key){const c=curCard(),e=c&&S.cards[c.id];if(!e)return;e[v]=Math.max(0,(e[v]||0)-1);e.u=Date.now();
+ if(key!=='free'){const x=XL('ex').find(y=>y.id===key);if(x){x.q--;if(x.q<=0)x.del=true;x.u=Date.now()}}
+ GIDX=null;save();closeSheet();drawModal();toast('Carte retirée.')}
+
 /* ---------- fiche de la carte : ligne « Mes exemplaires » + boutons ---------- */
 function exModalHTML(c,e){
  if(FRIEND)return '';const q=qty(e),L=exOf(c.id),bought=L.filter(x=>x.p!=null).reduce((a,x)=>a+x.q,0),gr=L.filter(x=>x.g);
@@ -225,7 +237,7 @@ function rgDel(el){if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent=
 
 /* ---------- clics et formulaires ---------- */
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
- const H={exlist:()=>exList(),exbuy:()=>exForm('buy'),exsell:()=>sellForm(),exedit:()=>exForm('edit',{x:el.dataset.x,v:el.dataset.v}),exset:()=>exSet(el.dataset.k,el.dataset.val),exmore:()=>{exRead();EXF.more=true;exDraw()},exrgnew:()=>exRgNew(),exforget:()=>exForget(el.dataset.x),
+ const H={rmone:()=>rmOne(el.dataset.v,el.dataset.k),exlist:()=>exList(),exbuy:()=>exForm('buy'),exsell:()=>sellForm(),exedit:()=>exForm('edit',{x:el.dataset.x,v:el.dataset.v}),exset:()=>exSet(el.dataset.k,el.dataset.val),exmore:()=>{exRead();EXF.more=true;exDraw()},exrgnew:()=>exRgNew(),exforget:()=>exForget(el.dataset.x),
   slpick:()=>{slRead();SLF.sel=el.dataset.k;SLF.vals.q=1;slDraw()},slmode:()=>{slRead();SLF.mode=el.dataset.k;slDraw()},psmode:()=>{Object.assign(SLF.vals,Object.fromEntries(new FormData($('#psf'))));SLF.mode=el.dataset.k;psDraw()},
   lottog:()=>{const f=$('#packf');if(f&&SF){const h=f.querySelector('[name=lot]');h.value=h.value==='1'?'':'1';drawPackNew()}},
   sealsell:()=>{const s=S.sealed.find(x=>x.id===el.dataset.id);if(s)packSell(s)},
