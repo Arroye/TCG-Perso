@@ -197,21 +197,29 @@ function dkBar(){let b=$('#dkbar');const d=DKPICK&&deckOf(DKPICK);
  document.body.classList.add('dkpick');
  if(!b){b=document.createElement('div');b.id='dkbar';document.body.append(b)}
  const n=d.cards.reduce((a,c)=>a+c.q,0);
- b.innerHTML=`<span class="ic">${ICD.deck}</span><span class="t"><b>${esc(d.name)}</b><small>${n}${DSIZE[d.tcg]?' / '+DSIZE[d.tcg]:''} cartes · touche une carte pour l’ajouter</small></span>${DKUNDO.length?`<button data-act="dkundo" aria-label="Annuler le dernier ajout">−1</button>`:''}<button class="ok" data-act="dkdone">Terminé</button>`;dkMarks()}
-function dkMarks(){const d=DKPICK&&deckOf(DKPICK);document.querySelectorAll('#app [data-open]').forEach(el=>{el.querySelector('.dkc')?.remove();if(!d)return;const L=el.dataset.ctx==='s'?SRES:el.dataset.ctx==='v'?VIEW:null,c=L?.[+el.dataset.open];if(!c)return;
- const k=d.tcg==='pokemon'?c.id:d.tcg+':'+(DET[c.id]?.lid||c.lid||'');const x=d.cards.find(y=>y.k===k);if(x)el.querySelector('.slot')?.insertAdjacentHTML('beforeend',`<span class="dkc">×${x.q}</span>`)})}
+ b.innerHTML=`<span class="ic">${ICD.deck}</span><span class="t"><b>${esc(d.name)}</b><small>${n}${DSIZE[d.tcg]?' / '+DSIZE[d.tcg]:''}</small></span><button class="ok" data-act="dkdone">Terminé</button>`;dkPlace();dkMarks()}
+/* la barre du deck prend la place exacte du menu du bas (masqué pendant la construction) */
+function dkPlace(){const b=$('#dkbar'),k=$('#dock');if(!b||!k)return;const r=k.getBoundingClientRect();if(!r.height)return;Object.assign(b.style,{left:r.left+'px',width:r.width+'px',top:r.top+'px',height:r.height+'px',bottom:'auto',right:'auto'})}
+addEventListener('resize',()=>DKPICK&&dkPlace());
+function dkKey(d,c){return d.tcg==='pokemon'?c.id:d.tcg+':'+(DET[c.id]?.lid||c.lid||'')}
+function dkMarks(){const d=DKPICK&&deckOf(DKPICK);document.querySelectorAll('#app [data-open]').forEach(el=>{const o=el.querySelector('.dkc');const L=el.dataset.ctx==='s'?SRES:el.dataset.ctx==='v'?VIEW:null,c=d&&L?.[+el.dataset.open];
+ const k=c&&dkKey(d,c),x=k&&d.cards.find(y=>y.k===k),sig=x?k+'|'+x.q:'';
+ if((o?.dataset.sig||'')===sig)return;/* rien ne change : on ne touche pas au DOM (sinon l'observateur relance sans fin) */
+ o?.remove();if(x)el.querySelector('.slot')?.insertAdjacentHTML('beforeend',`<span class="dkc" data-sig="${esc(sig)}"><button class="dkm" data-dkm="${esc(k)}" aria-label="Retirer une carte du deck">−</button><i>×${x.q}</i></span>`)})}
+function dkMinus(k){const d=deckOf(DKPICK),x=d?.cards.find(y=>y.k===k);if(!x)return;x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x);d.u=Date.now();save(true);Drive?.schedule?.();dkBar()}
 function dkPickAdd(c){const d=deckOf(DKPICK);if(!d)return;const t=tcgOf(c.id,S.cards[c.id]);if(t!==d.tcg){toast(`Ce deck est un deck ${TCG[d.tcg]?.n||d.tcg}.`);return}
  const dc=dCardOf(c);let x=d.cards.find(y=>y.k===dc.k);if(!x){x=Object.assign(dc,{q:0});d.cards.push(x)}x.q++;d.u=Date.now();DKUNDO.push(dc.k);save(true);Drive?.schedule?.();
  if(x.q>4&&d.tcg!=='pokemon')toast(`Attention : ${x.q} exemplaires (4 maximum en tournoi).`);dkBar()}
 let DKLP=null,DKLPd=false;
-document.addEventListener('pointerdown',e=>{if(!DKPICK)return;const b=e.target.closest('#app [data-open]');if(!b)return;DKLPd=false;clearTimeout(DKLP);DKLP=setTimeout(()=>{DKLPd=true;const L=b.dataset.ctx==='s'?SRES:VIEW;gameCard(L,+b.dataset.open,DKPICK)},480)},true);
+document.addEventListener('pointerdown',e=>{if(!DKPICK||e.target.closest('.dkm'))return;const b=e.target.closest('#app [data-open]');if(!b)return;DKLPd=false;clearTimeout(DKLP);DKLP=setTimeout(()=>{DKLPd=true;const L=b.dataset.ctx==='s'?SRES:VIEW;gameCard(L,+b.dataset.open,DKPICK)},480)},true);
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX)+Math.abs(e.movementY)<3)return;clearTimeout(DKLP)},true));
 document.addEventListener('click',ev=>{
  const a=ev.target.closest('[data-act]')?.dataset.act;
  if(a==='dkbrowse'){ev.stopImmediatePropagation();ev.preventDefault();dkBrowse();return}
  if(a==='dkdone'){ev.stopImmediatePropagation();const id=DKPICK;DKPICK=null;dkBar();go('decks-'+id);return}
  if(a==='dkundo'){ev.stopImmediatePropagation();const d=deckOf(DKPICK),k=DKUNDO.pop(),x=d?.cards.find(y=>y.k===k);if(x){x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x);d.u=Date.now();save()}dkBar();return}
- if(!DKPICK)return;const el=ev.target.closest('#app [data-open]');if(!el||!['v','s'].includes(el.dataset.ctx))return;
+ if(!DKPICK)return;const m=ev.target.closest('#app .dkm');if(m){ev.stopImmediatePropagation();ev.preventDefault();dkMinus(m.dataset.dkm);return}
+ const el=ev.target.closest('#app [data-open]');if(!el||!['v','s'].includes(el.dataset.ctx))return;
  ev.stopImmediatePropagation();ev.preventDefault();if(DKLPd){DKLPd=false;return}
  const L=el.dataset.ctx==='s'?SRES:VIEW,c=L[+el.dataset.open];if(c)dkPickAdd(c)},true);
 addEventListener('hashchange',()=>setTimeout(dkBar,50));

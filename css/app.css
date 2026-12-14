@@ -777,13 +777,15 @@ textarea.sel.paste{min-height:220px;font:14px/1.5 ui-monospace,Menlo,monospace}
 .seg .segr input:checked+span{background:var(--card);color:var(--hd);box-shadow:var(--sh)}
 .dadd{display:grid;gap:8px}.dadd .dstep b{min-width:22px}
 /* mode construction de deck */
-#dkbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:16px;background:#2d2926;color:#f6ead2;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-#dkbar .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(246,234,210,.12);flex:none}
-#dkbar .t{flex:1;min-width:0}#dkbar b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dkbar small{display:block;font-size:12px;opacity:.75}
-#dkbar button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;font-weight:800;color:#f6ead2;box-shadow:inset 0 0 0 1.5px rgba(246,234,210,.3)}
-#dkbar button.ok{background:#f6ead2;color:#2d2926;box-shadow:none}
-body.dkpick #app .view{padding-bottom:170px}
-.slot .dkc{position:absolute;right:4px;top:4px;z-index:4;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:#2d2926;color:#f6ead2;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#dkbar{position:fixed;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:31;display:flex;align-items:center;gap:10px;padding:0 8px 0 10px;border-radius:24px;background:#2d2926;color:#f6ead2;box-shadow:0 10px 22px -6px rgba(0,0,0,.4)}
+#dkbar .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:rgba(246,234,210,.12);flex:none}
+#dkbar .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}#dkbar b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#dkbar small{flex:none;font-size:13px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
+#dkbar button.ok{flex:none;min-height:38px;padding:0 16px;border-radius:16px;font-weight:800;background:#f6ead2;color:#2d2926}
+body.dkpick #dock{visibility:hidden}
+.slot .dkc{position:absolute;right:4px;top:4px;z-index:4;height:26px;display:flex;align-items:center;border-radius:13px;background:#2d2926;color:#f6ead2;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.35);overflow:hidden}
+.slot .dkc i{font-style:normal;padding:0 8px 0 4px}
+.slot .dkc .dkm{width:26px;height:26px;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0;border:0;display:grid;place-items:center;color:#f6ead2;font-size:17px;font-weight:800;line-height:1;border-right:1px solid rgba(246,234,210,.22)}
+.slot .dkc .dkm:active{background:rgba(246,234,210,.18)}
 .dcov{position:relative;padding:0;border:0;background:none;display:block}
 .dcov i{position:absolute;left:50%;bottom:-8px;translate:-50% 0;font-style:normal;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#2d2926;color:#f6ead2;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .covg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
