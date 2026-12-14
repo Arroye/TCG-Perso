@@ -39,11 +39,12 @@ function vSettings(sub){
  app.innerHTML=`<div class="view scroll reg regm">
  <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
  <div class="ghd">Collection</div>
- <div class="grp">${row('jeux','grid','#b8322a','Mes TCG',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}${row('prix','eur','#4f6b5a','Prix','relevés chaque nuit')}</div>
+ <div class="grp">${row('jeux','grid','#b8322a','Mes TCG',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}</div>
  <div class="ghd">Appli</div>
  <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','Excel, PDF, sauvegarde')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
- <p class="note" style="text-align:center;opacity:.6;margin:0">Version ${APPV}</p></div>`;
+ <p class="note" style="text-align:center;margin:0">Prix Cardmarket mis à jour chaque nuit${S.night?` · dernier relevé le ${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`:''}.</p>
+ <p class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
