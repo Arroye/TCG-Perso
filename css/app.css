@@ -775,3 +775,4 @@ textarea.sel.paste{min-height:220px;font:14px/1.5 ui-monospace,Menlo,monospace}
 .seg .segr{flex:1;display:flex;min-width:0}.seg .segr input{position:absolute;opacity:0;pointer-events:none}
 .seg .segr span{flex:1;min-height:38px;border-radius:10px;font-weight:700;font-size:13.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px}
 .seg .segr input:checked+span{background:var(--card);color:var(--hd);box-shadow:var(--sh)}
+.dadd{display:grid;gap:8px}.dadd .dstep b{min-width:22px}

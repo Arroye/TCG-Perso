@@ -5,7 +5,7 @@ const deckList=()=>DKL().filter(d=>!d.del);
 const deckOf=id=>DKL().find(d=>d.id===id&&!d.del);
 const DSIZE={pokemon:60,onepiece:51,riftbound:40,naruto:30};
 const norm2=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-let DKT='',DKEDIT=false;
+let DKT='',DKEDIT=false,DKQ='',DKSQ=0;
 const ICD={deck:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7" width="11" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/></svg>',
  heart:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
  share:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5"/></svg>'};
@@ -47,16 +47,34 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   const row=r=>{const p=dPrice(r.c),m=r.h<r.c.q;return `<div class="cr2${m?' miss':''}"><button class="ci" data-act="dkcard" data-k="${esc(r.c.k)}"><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"></button><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}${r.c.chk?' · à vérifier':''}</small></span>${DKEDIT?`<span class="dstep"><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="-1" aria-label="Retirer">−</button><b>${r.c.q}</b><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="1" aria-label="Ajouter">+</button></span>`:`<span class="q${m?' no':''}">${r.h}/${r.c.q}</span><span class="p${m?'':' ok'}">${p!=null?eur(m?p*(r.c.q-r.h):p):'—'}</span>`}</div>`};
   app.innerHTML=`<div class="view scroll dkw">
   <div class="dhero">${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}<div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.tot} cartes${DSIZE[d.tcg]&&s.tot!==DSIZE[d.tcg]?` (un deck en compte ${DSIZE[d.tcg]})`:''}</div>
-   <div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div></div></div>
-  ${DKEDIT?`<div class="dbtns"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkdel">Supprimer le deck</button></div><p class="hint">Pour ajouter une carte : ouvre sa fiche (recherche, classeur, scanner) puis « Ajouter à un deck ».</p>`
-   :`<div class="dbtns"><button class="btn" data-act="dkwish"${miss.length?'':' disabled'}>${ICD.heart}Manquantes en souhaits</button><button class="btn alt" data-act="dkshare">${ICD.share}Partager</button></div>`}
+   ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
+  ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkdel">Supprimer le deck</button></div>`
+   :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkwish"${miss.length?'':' disabled'}>${ICD.heart}Manquantes en souhaits</button><button class="btn alt" data-act="dkshare">${ICD.share}Partager</button></div>`}
+  ${(DKEDIT||!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : cherche une carte pour l’ajouter'}</div><input type="search" class="sel" id="dkq" placeholder="Nom ou numéro de carte…" autocomplete="off" value="${esc(DKQ)}"><div id="dkr" class="cl"></div></div>`:''}
   ${miss.length?`<div class="ghd">Il te manque (${miss.reduce((a,r)=>a+r.c.q-r.h,0)})</div><div class="cl">${miss.map(row).join('')}</div>`:''}
   ${Object.entries(groups).map(([g,L])=>`<div class="ghd">${esc(g.charAt(0)+g.slice(1).toLowerCase())}</div><div class="cl">${L.map(row).join('')}</div>`).join('')}
+  ${!DKEDIT&&d.cards.length?`<button class="btn alt" data-act="dkedit" style="width:100%">+ Ajouter ou retirer des cartes</button>`:''}
   ${s.unk?`<p class="hint">${s.unk} carte${s.unk>1?'s':''} sans prix connu : le manque est peut-être un peu plus élevé.</p>`:''}</div>`};
- draw();
+ draw();dkSearchBind(d);
  // prix et images : on complète en arrière-plan
- const need=d.cards.filter(c=>!DET[c.id]);if(need.length){await pool(need,6,async c=>{try{await deckDetail(d.tcg,c)}catch(e){}});let ch=false;for(const c of d.cards){const t=DET[c.id];if(t&&!c.np){const p=dPrice(c);if(p!=null&&p!==c.p){c.p=p;ch=true}if(!c.img&&t.img){c.img=t.img;ch=true}}}if(ch)save(true);draw()}}
+ const need=d.cards.filter(c=>!DET[c.id]);if(need.length){await pool(need,6,async c=>{try{await deckDetail(d.tcg,c)}catch(e){}});let ch=false;for(const c of d.cards){const t=DET[c.id];if(t&&!c.np){const p=dPrice(c);if(p!=null&&p!==c.p){c.p=p;ch=true}if(!c.img&&t.img){c.img=t.img;ch=true}}}if(ch)save(true);const f=document.activeElement?.id==='dkq';draw();dkSearchBind(d,f)}}
 async function deckDetail(k,c){if(k==='pokemon')return detail(c.id);const set=await dSetFor(k,c.lid);if(set)await xSet(k,set.id);return DET[c.id]}
+
+/* recherche dans la fiche du deck : seulement les cartes de ce jeu */
+function dkSearchBind(d,focus){const i=$('#dkq');if(!i)return;const run=()=>dkSearch(d,i.value);i.addEventListener('input',()=>{DKQ=i.value;clearTimeout(i._t);i._t=setTimeout(run,250)});if(DKQ)run();if(focus||(!d.cards.length&&!DKQ))setTimeout(()=>i.focus(),50)}
+async function dkSearch(d,q){const my=++DKSQ,box=$('#dkr');if(!box)return;const nq=norm(q.trim());if(nq.length<2){box.innerHTML='';return}
+ box.innerHTML='<p class="hint">Recherche…</p>';let L=[];
+ try{if(d.tcg==='pokemon'){if(nq.length>=3)L=((await api('/cards?name='+encodeURIComponent(q.trim())))||[]).slice(0,40).map(c=>({id:c.id,lid:c.localId,name:c.name,img:pkImg(c)}))}
+  else{const all=await xIndex(d.tcg),seen=new Set;for(const c of all){if(/^DON/i.test(c.lid)||c.cat==='DON!!')continue;if(!(norm(c.name).includes(nq)||norm(c.lid).includes(nq)))continue;const key=String(c.lid).toUpperCase();if(seen.has(key))continue;
+    const vs=all.filter(x=>String(x.lid).toUpperCase()===key),b=vs.find(x=>!/_p\d/.test(x.id)&&!/parall/i.test(x.name))||vs[0];seen.add(key);L.push(b);if(L.length>=40)break}}}catch(e){}
+ if(my!==DKSQ||!$('#dkr'))return;
+ if(!L.length){box.innerHTML=`<p class="hint">${d.tcg==='pokemon'&&nq.length<3?'Tape au moins 3 lettres.':'Aucune carte trouvée.'}</p>`;return}
+ DKRES=L;box.innerHTML=L.map((c,i)=>{const k=d.tcg==='pokemon'?c.id:d.tcg+':'+c.lid,x=d.cards.find(y=>y.k===k);
+  return `<div class="cr2"><button class="ci" data-act="dkrcard" data-i="${i}"><img alt="" loading="lazy" src="${esc(cImg(c.id,c.img,'low'))}"></button><span><b>${esc(String(c.name).replace(/\s*\((parall[eè]le|r[ée]impression)[^)]*\)/i,''))}</b><small>${esc(c.lid||'')}${dOwned(d,{name:c.name,lid:d.tcg==='pokemon'?'':c.lid})?` · j’en ai ${dOwned(d,{name:c.name,lid:d.tcg==='pokemon'?'':c.lid})}`:''}</small></span><span class="dstep"><b>${x?.q||0}</b><button data-act="dkradd" data-i="${i}" aria-label="Ajouter au deck">+</button></span></div>`}).join('')}
+let DKRES=[];
+function dkrAdd(i){const d=deckOf(route.slice(6)),c=DKRES[i];if(!d||!c)return;const dc=dCardOf(c);let x=d.cards.find(y=>y.k===dc.k);
+ if(!x){x=Object.assign(dc,{q:0});d.cards.push(x)}x.q++;d.u=Date.now();save();
+ const st=$('#dkr')?.querySelector(`[data-act=dkradd][data-i="${i}"]`)?.previousElementSibling;if(st)st.textContent=x.q;toast(`${dc.name} ×${x.q} dans le deck.`)}
 
 /* ---------- coller une liste ---------- */
 let DKP=null;
@@ -147,11 +165,11 @@ function dkDel(el){if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent=
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
  const H={dkt:()=>{DKT=el.dataset.k;render()},dknew:()=>dkNew(),dkpaste:()=>dkPaste(),dkpread:()=>dkRead(),
   dkptcg:()=>{DKP.txt=$('#dkpf [name=txt]').value;DKP.tcg=el.dataset.k;DKP.res=null;dkPasteDraw()},
-  dkedit:()=>{DKEDIT=!DKEDIT;render()},dkren:()=>{const d=deckOf(route.slice(6));const n=d&&prompt('Nouveau nom du deck',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);d.u=Date.now();save();render()}},
+  dkedit:()=>{DKEDIT=!DKEDIT;DKQ='';render();if(DKEDIT)setTimeout(()=>$('.dadd')?.scrollIntoView({block:'start',behavior:'smooth'}),60)},dkren:()=>{const d=deckOf(route.slice(6));const n=d&&prompt('Nouveau nom du deck',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);d.u=Date.now();save();render()}},
   dkdel:()=>dkDel(el),dkwish:()=>dkWish(),dkshare:()=>dkShare(),
   dkq:()=>{const d=deckOf(route.slice(6)),x=d?.cards.find(c=>c.k===el.dataset.k);if(!x)return;x.q+=+el.dataset.d;if(x.q<=0)d.cards=d.cards.filter(c=>c!==x);d.u=Date.now();save();render()},
   dkcard:()=>{const d=deckOf(route.slice(6)),L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)openCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i)},
-  dkadd:()=>dkAddSheet(),dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
+  dkadd:()=>dkAddSheet(),dkradd:()=>dkrAdd(+el.dataset.i),dkrcard:()=>{const L=DKRES;openCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),+el.dataset.i)},dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
  if(H[a]){ev.stopImmediatePropagation();ev.preventDefault();H[a]()}},true);
 document.addEventListener('submit',ev=>{const f=ev.target;
  if(f.id==='dkpf'){ev.preventDefault();ev.stopImmediatePropagation();if(DKP?.res)dkCreate(f);else dkRead()}
