@@ -50,7 +50,7 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
    ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
   ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns d3"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkshare">Partager</button><button class="btn alt" data-act="dkdel">Supprimer</button></div>`
    :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkbrowse">Ajouter +</button><button class="btn alt" data-act="dkedit">Modifier</button></div>`}
-  ${(!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><button class="btn xbig" data-act="dkbrowse" style="width:100%">${ICD.deck}Parcourir les extensions</button></div>`:''}
+  ${(!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><div class="dbtns"><button class="btn" data-act="dkbrowse">${ICD.deck}Parcourir</button><button class="btn alt" data-act="dkpastein">Coller une liste</button></div></div>`:''}
   ${d.cards.length>1?`<div class="dsort"><span>Trier par</span>${[['manque','Manquantes'],['type','Type'],['prix','Prix'],['nom','Nom'],['qte','Nombre']].map(([k,l])=>`<button data-act="dksort" data-k="${k}" aria-pressed="${DKS===k}">${l}</button>`).join('')}</div>`:''}
   ${(()=>{const sec=(h,L)=>`<div class="ghd">${h}</div><div class="cl">${L.map(row).join('')}</div>`,cap=g=>esc(g.charAt(0)+g.slice(1).toLowerCase());
    if(DKS==='type'){const G={};for(const r of rows){const g=r.c.cat||'Cartes';(G[g]=G[g]||[]).push(r)}return Object.entries(G).map(([g,L])=>sec(cap(g)+` (${L.reduce((a,r)=>a+r.c.q,0)})`,L)).join('')}
@@ -82,15 +82,15 @@ function dkrAdd(i){const d=deckOf(route.slice(6)),c=DKRES[i];if(!d||!c)return;co
 
 /* ---------- coller une liste ---------- */
 let DKP=null;
-function dkPaste(){DKP={tcg:'',txt:'',res:null,busy:false,name:''};dkPasteDraw()}
+function dkPaste(into){const d=into&&deckOf(into);DKP={tcg:d?.tcg||'',txt:'',res:null,busy:false,name:d?.name||'',into:d?.id||null};dkPasteDraw()}
 function dkPasteDraw(){const P=DKP,r=P.res;
- sheet(`<h2>Coller une liste</h2><p class="hint" style="margin:-4px 0 0">Copie une liste depuis un site de decks ou depuis Pokémon TCG Live, puis colle-la ici.</p>
+ sheet(`<h2>Coller une liste</h2>
  <form id="dkpf" class="exform">
  <textarea class="sel paste" name="txt" placeholder="4 Pikachu ex SSP 57&#10;3 Magnéton SSP 59&#10;…&#10;&#10;ou pour One Piece :&#10;1xOP05-060&#10;4xOP05-119">${esc(P.txt)}</textarea>
- <div class="fl"><span>Jeu</span><div class="seg">${Object.keys(TCG).map(k=>`<button type="button" data-act="dkptcg" data-k="${k}" aria-pressed="${P.tcg===k}">${esc(TCG[k].n.replace(' Mythos',''))}</button>`).join('')}</div></div>
+ ${P.into?'':`<div class="fl"><span>Jeu</span><div class="seg">${Object.keys(TCG).map(k=>`<button type="button" data-act="dkptcg" data-k="${k}" aria-pressed="${P.tcg===k}">${esc(TCG[k].n.replace(' Mythos',''))}</button>`).join('')}</div></div>`}
  ${P.busy?`<div class="det"><b>Lecture de la liste…</b><span>${esc(P.busy)}</span></div>`:r?`<div class="det${r.bad.length?' warn':''}"><b>${r.found} carte${r.found>1?'s':''} reconnue${r.found>1?'s':''}${r.bad.length?` · ${r.bad.length} ligne${r.bad.length>1?'s':''} non reconnue${r.bad.length>1?'s':''}`:''}</b>${r.bad.length?`<span>${r.bad.slice(0,6).map(esc).join('<br>')}${r.bad.length>6?'<br>…':''}</span>`:''}${r.unk?.length?`<span>${r.unk.length} carte${r.unk.length>1?'s':''} pas encore dans la base française (${esc(r.unk.slice(0,4).map(c=>c.lid).join(', '))}${r.unk.length>4?'…':''}) : gardée${r.unk.length>1?'s':''} avec leur numéro, sans image ni prix.</span>`:''}</div>
-  <label class="fl"><span>Nom du deck</span><input class="sel" name="name" maxlength="40" value="${esc(P.name)}" required></label>
-  <button class="btn xbig" type="submit"${r.cards.length?'':' disabled'}>Créer le deck</button>`:`<button class="btn xbig" type="button" data-act="dkpread">Lire la liste</button>`}
+  ${P.into?'':`<label class="fl"><span>Nom du deck</span><input class="sel" name="name" maxlength="40" value="${esc(P.name)}" required></label>`}
+  <button class="btn xbig" type="submit"${r.cards.length?'':' disabled'}>${P.into?'Ajouter au deck':'Créer le deck'}</button>`:`<button class="btn xbig" type="button" data-act="dkpread">Lire la liste</button>`}
  </form>`);
  $('#dkpf [name=txt]')?.addEventListener('input',e=>{P.txt=e.target.value;if(P.res){P.res=null;dkPasteDraw();const t=$('#dkpf [name=txt]');t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
 function dkGuess(txt){if(/^\s*\d+\s*x?\s*(OP|EB|ST|PRB)\d{2}-\d{3}/im.test(txt)||/\b(OP|EB|ST|PRB)\d{2}-\d{3}\b/.test(txt))return 'onepiece';
@@ -133,7 +133,7 @@ async function dResX(k,rest){const m=rest.match(/\b([A-Za-z]{2,4}\d{0,2})-(\d{3}
  const nm=norm(rest.replace(/\b[A-Za-z]{2,4}\d{0,2}-\d{3}[a-z]?\b/,'').trim());if(!nm)return null;
  for(const[key,v]of Object.entries(XF))if(key.startsWith(k+'/'))for(const c of v.cards||[])if(norm(c.name)===nm)return {k:k+':'+c.lid,id:c.id,lid:c.lid,name:c.name,img:c.img,cat:c.cat||'',p:c.pn??null};
  return null}
-function dkCreate(f){const P=DKP;if(!P?.res)return;const name=(new FormData(f).get('name')||'').trim()||'Mon deck';
+function dkCreate(f){const P=DKP;if(!P?.res)return;if(P.into){const d=deckOf(P.into);if(d){for(const c of P.res.cards){const x=d.cards.find(y=>y.k===c.k);if(x)x.q+=c.q;else d.cards.push(c)}d.u=Date.now();save()}DKP=null;closeSheet();render();toast('Liste ajoutée au deck.');return}const name=(new FormData(f).get('name')||'').trim()||'Mon deck';
  const d={id:uid(),tcg:P.tcg,name:name.slice(0,40),cards:P.res.cards,u:Date.now()};DKL().push(d);DKP=null;save();closeSheet();go('decks-'+d.id);toast('Deck créé.')}
 
 /* ---------- nouveau deck vide / depuis une carte ---------- */
@@ -173,7 +173,7 @@ function dkDel(el){if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent=
  const d=deckOf(route.slice(6));if(d){d.del=true;d.u=Date.now();save()}DKEDIT=false;go('decks');toast('Deck supprimé.')}
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
- const H={dkt:()=>{DKT=el.dataset.k;render()},dknew:()=>dkNew(),dkpaste:()=>dkPaste(),dkpread:()=>dkRead(),
+ const H={dkt:()=>{DKT=el.dataset.k;render()},dknew:()=>dkNew(),dkpaste:()=>dkPaste(),dkpastein:()=>dkPaste(route.slice(6)),dkpread:()=>dkRead(),
   dkptcg:()=>{DKP.txt=$('#dkpf [name=txt]').value;DKP.tcg=el.dataset.k;DKP.res=null;dkPasteDraw()},
   dkedit:()=>{DKEDIT=!DKEDIT;DKQ='';render()},dkren:()=>{const d=deckOf(route.slice(6));const n=d&&prompt('Nouveau nom du deck',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);d.u=Date.now();save();render()}},
   dkdel:()=>dkDel(el),dkwish:()=>dkWish(),dkshare:()=>dkShare(),
