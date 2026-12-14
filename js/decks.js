@@ -5,7 +5,7 @@ const deckList=()=>DKL().filter(d=>!d.del);
 const deckOf=id=>DKL().find(d=>d.id===id&&!d.del);
 const DSIZE={pokemon:60,onepiece:51,riftbound:40,naruto:30};
 const norm2=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-let DKT='',DKEDIT=false,DKQ='',DKSQ=0;
+let DKT='',DKEDIT=false,DKQ='',DKSQ=0,DKS='manque';
 const ICD={deck:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7" width="11" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/></svg>',
  heart:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
  share:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5"/></svg>'};
@@ -51,14 +51,19 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkdel">Supprimer le deck</button></div>`
    :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkwish"${miss.length?'':' disabled'}>${ICD.heart}Manquantes en souhaits</button><button class="btn alt" data-act="dkshare">${ICD.share}Partager</button></div>`}
   ${dRulesHTML(d)}
-  ${(DKEDIT||!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><button class="btn xbig" data-act="dkbrowse" style="width:100%">${ICD.deck}Parcourir les extensions</button><p class="hint" style="text-align:center;margin:-2px 0">ou cherche directement une carte :</p><input type="search" class="sel" id="dkq" placeholder="Nom ou numéro de carte…" autocomplete="off" value="${esc(DKQ)}"><div id="dkr" class="cl"></div></div>`:''}
-  ${miss.length?`<div class="ghd">Il te manque (${miss.reduce((a,r)=>a+r.c.q-r.h,0)})</div><div class="cl">${miss.map(row).join('')}</div>`:''}
-  ${Object.entries(groups).map(([g,L])=>`<div class="ghd">${esc(g.charAt(0)+g.slice(1).toLowerCase())}</div><div class="cl">${L.map(row).join('')}</div>`).join('')}
+  ${(DKEDIT||!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><button class="btn xbig" data-act="dkbrowse" style="width:100%">${ICD.deck}Parcourir les extensions</button></div>`:''}
+  ${d.cards.length>1?`<div class="dsort"><span>Trier par</span>${[['manque','Manquantes'],['type','Type'],['prix','Prix'],['nom','Nom'],['qte','Nombre']].map(([k,l])=>`<button data-act="dksort" data-k="${k}" aria-pressed="${DKS===k}">${l}</button>`).join('')}</div>`:''}
+  ${(()=>{const sec=(h,L)=>`<div class="ghd">${h}</div><div class="cl">${L.map(row).join('')}</div>`,cap=g=>esc(g.charAt(0)+g.slice(1).toLowerCase());
+   if(DKS==='type'){const G={};for(const r of rows){const g=r.c.cat||'Cartes';(G[g]=G[g]||[]).push(r)}return Object.entries(G).map(([g,L])=>sec(cap(g)+` (${L.reduce((a,r)=>a+r.c.q,0)})`,L)).join('')}
+   if(DKS==='prix')return sec('Du plus cher au moins cher',[...rows].sort((a,b)=>(dPrice(b.c)??-1)-(dPrice(a.c)??-1)));
+   if(DKS==='nom')return sec('De A à Z',[...rows].sort((a,b)=>a.c.name.localeCompare(b.c.name,'fr')));
+   if(DKS==='qte')return sec('Par nombre d’exemplaires',[...rows].sort((a,b)=>b.c.q-a.c.q||a.c.name.localeCompare(b.c.name,'fr')));
+   return (miss.length?sec(`Il te manque (${miss.reduce((a,r)=>a+r.c.q-r.h,0)})`,miss):'')+Object.entries(groups).map(([g,L])=>sec(cap(g),L)).join('')})()}
   ${!DKEDIT&&d.cards.length?`<button class="btn alt" data-act="dkedit" style="width:100%">+ Ajouter ou retirer des cartes</button>`:''}
   ${s.unk?`<p class="hint">${s.unk} carte${s.unk>1?'s':''} sans prix connu : le manque est peut-être un peu plus élevé.</p>`:''}</div>`};
- draw();dkSearchBind(d);
+ draw();
  // prix et images : on complète en arrière-plan
- const need=d.cards.filter(c=>!DET[c.id]||(d.tcg==='pokemon'&&!DET[c.id].g));if(need.length){await pool(need,6,async c=>{try{await deckDetail(d.tcg,c)}catch(e){}});let ch=false;for(const c of d.cards){const t=DET[c.id];if(t&&t.cat&&c.cat!==t.cat){c.cat=t.cat;ch=true}if(t&&!c.np){const p=dPrice(c);if(p!=null&&p!==c.p){c.p=p;ch=true}if(!c.img&&t.img){c.img=t.img;ch=true}}}if(ch)save(true);const f=document.activeElement?.id==='dkq';draw();dkSearchBind(d,f)}}
+ const need=d.cards.filter(c=>!DET[c.id]||(d.tcg==='pokemon'&&!DET[c.id].g));if(need.length){await pool(need,6,async c=>{try{await deckDetail(d.tcg,c)}catch(e){}});let ch=false;for(const c of d.cards){const t=DET[c.id];if(t&&t.cat&&c.cat!==t.cat){c.cat=t.cat;ch=true}if(t&&!c.np){const p=dPrice(c);if(p!=null&&p!==c.p){c.p=p;ch=true}if(!c.img&&t.img){c.img=t.img;ch=true}}}if(ch)save(true);draw()}}
 async function deckDetail(k,c){if(k==='pokemon'){if(DET[c.id]&&!DET[c.id].g)delete DET[c.id];return detail(c.id)}const set=await dSetFor(k,c.lid);if(set)await xSet(k,set.id);return DET[c.id]}
 
 /* recherche dans la fiche du deck : seulement les cartes de ce jeu */
@@ -176,7 +181,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');
   dkdel:()=>dkDel(el),dkwish:()=>dkWish(),dkshare:()=>dkShare(),
   dkq:()=>{const d=deckOf(route.slice(6)),x=d?.cards.find(c=>c.k===el.dataset.k);if(!x)return;x.q+=+el.dataset.d;if(x.q<=0)d.cards=d.cards.filter(c=>c!==x);d.u=Date.now();save();render()},
   dkcard:()=>{const d=deckOf(route.slice(6)),L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i,d.id)},
-  dkadd:()=>dkAddSheet(),dkcov:()=>dkCover(),dkcovset:()=>{const d=deckOf(route.slice(6));if(!d)return;const i=+el.dataset.i;d.cover=i>=0?d.cards[i]?.k:undefined;d.u=Date.now();save();closeSheet();render();toast(i>=0?'Carte vitrine choisie.':'Vitrine automatique.')},dkradd:()=>dkrAdd(+el.dataset.i),dkrcard:()=>{const L=DKRES;gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),+el.dataset.i,route.slice(6))},dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
+  dkadd:()=>dkAddSheet(),dksort:()=>{DKS=el.dataset.k;render()},dkcov:()=>dkCover(),dkcovset:()=>{const d=deckOf(route.slice(6));if(!d)return;const i=+el.dataset.i;d.cover=i>=0?d.cards[i]?.k:undefined;d.u=Date.now();save();closeSheet();render();toast(i>=0?'Carte vitrine choisie.':'Vitrine automatique.')},dkradd:()=>dkrAdd(+el.dataset.i),dkrcard:()=>{const L=DKRES;gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),+el.dataset.i,route.slice(6))},dkaq:()=>dkAq(el.dataset.id,+el.dataset.d),dknewc:()=>dkNew(curCard())};
  if(H[a]){ev.stopImmediatePropagation();ev.preventDefault();H[a]()}},true);
 document.addEventListener('submit',ev=>{const f=ev.target;
  if(f.id==='dkpf'){ev.preventDefault();ev.stopImmediatePropagation();if(DKP?.res)dkCreate(f);else dkRead()}
