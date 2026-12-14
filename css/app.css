@@ -814,3 +814,5 @@ body.dkpick #app .view{padding-bottom:170px}
 .dsort span{flex:none;font-size:12.5px;font-weight:700;color:var(--xmut);margin-right:2px}
 .dsort button{flex:none;min-height:32px;padding:0 10px;border-radius:999px;font-weight:700;font-size:13px;background:var(--xbg);box-shadow:inset 0 0 0 1.5px var(--xbd);color:var(--hd)}
 .dsort button[aria-pressed=true]{background:#2d2926;color:#f6ead2;box-shadow:none}
+.dpill{display:inline-flex;align-items:center;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:1px}
+.dpill.ok{background:rgba(31,122,77,.14);color:#1f7a4d}.dpill.inc{background:rgba(192,138,42,.18);color:#8a5d12}.dpill.bad{background:rgba(184,50,42,.14);color:#b8322a}
