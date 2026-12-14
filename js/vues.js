@@ -126,7 +126,7 @@ function bgSheet(k){const v=bgOf(k);
 let PAGE_KEEP=null;
 function bgBrowse(k){BGPICK=k;PAGE_KEEP=Object.assign({},PAGE);document.body.classList.add('pickbg');closeSheet();go(k==='pokemon'?'pokemon':'tcg-'+k);friendBar()}
 const pageBack=()=>{if(PAGE_KEEP){for(const k of Object.keys(PAGE))if(k.startsWith('set-'))delete PAGE[k];Object.assign(PAGE,PAGE_KEEP);PAGE_KEEP=null}};
-function bgCancel(){BGPICK=null;pageBack();document.body.classList.remove('pickbg');friendBar();go('reglages')}
+function bgCancel(){BGPICK=null;pageBack();document.body.classList.remove('pickbg');friendBar();go('reglages-apparence')}
 function pickBg(c){const k=BGPICK;BGPICK=null;pageBack();document.body.classList.remove('pickbg');if(!c)return;const e=S.cards[c.id],rar=DET[c.id]?.rar||c.rar||e?.rar||'';setBg(k,c.id,e?.img||c.img||'',e?.name||c.name,/illustration|spéciale|special|hyper|secr[eè]te|full|alt|parall|manga|gold|or\b/i.test(rar)?1:0);friendBar();go('accueil')}
 function setBg(k,id,img,name,fa){S.ui=Object.assign({},S.ui,{bg:Object.assign({},S.ui?.bg,{[k]:id?{id,img:img||'',name:name||'',fa:fa||0}:null}),u:Date.now()});save();closeSheet();render();toast(id?'Fond de la tuile enregistré.':'Fond retiré.')}
 /* bandeau de l'accueil : 3 widgets au choix (js/widgets.js) */

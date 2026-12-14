@@ -14,8 +14,7 @@ function vSettings(sub){
  const th=(()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})();
  const P={
   compte:['Mon compte',()=>`${accountPanel()}`],
-  jeux:['Mes jeux',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
- <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Fond des tuiles de l’accueil</h2><p class="note" style="margin:0 0 8px">La carte de ton choix s’affiche en transparence derrière le logo de chaque jeu.</p><div class="form">${Object.entries(TCG).map(([k,v])=>{const b=bgOf(k);return `<button class="btn alt bgt" data-act="bgpick" data-k="${k}">${tileBgHTML(k)}<span>${esc(v.n)}${b?'':' · aucun fond'}</span></button>`}).join('')}</div></div>
+  jeux:['Mes TCG',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
 `],
   rangements:['Rangements',null],
   prix:['Prix',()=>` <div class="panel" style="display:grid;gap:6px"><h2 style="font-size:18px">Prix</h2>
@@ -23,6 +22,7 @@ function vSettings(sub){
   <p class="note" style="margin:0">Prix de référence du marché européen, relevés même quand tu n’ouvres pas l’appli, pour tracer tes courbes.</p></div>
 `],
   apparence:['Apparence',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Apparence</h2><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div><p class="note" style="margin:0">« Auto » suit le réglage clair / sombre de ton téléphone.</p><button class="btn alt" data-act="wcust" style="width:100%">Widgets de l’accueil et du tableau de bord</button><button class="tog" data-act="tilt" aria-pressed="${tiltOn()}">Reflet holo qui suit l’inclinaison<i></i></button><p class="note" style="margin:0">Sinon, le reflet suit ton doigt sur la carte. Activé, le téléphone demande l’autorisation « mouvement et orientation » à chaque lancement de l’appli.</p></div>
+ <div class="panel"><h2 style="font-size:18px;margin-bottom:8px">Fond des tuiles de l’accueil</h2><p class="note" style="margin:0 0 8px">La carte de ton choix s’affiche en transparence derrière le logo de chaque jeu.</p><div class="form">${Object.entries(TCG).map(([k,v])=>{const b=bgOf(k);return `<button class="btn alt bgt" data-act="bgpick" data-k="${k}">${tileBgHTML(k)}<span>${esc(v.n)}${b?'':' · aucun fond'}</span></button>`}).join('')}</div></div>
 `],
   notifications:['Notifications',()=>`${notifPanel()}`],
   donnees:['Mes données',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Ma collection en tableau</h2><p class="note" style="margin:0">Toutes tes cartes avec leurs prix, triées par jeu et par extension : pratique pour une assurance, une revente ou pour la garder sous les yeux.</p><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="pdf">PDF</button></div></div>
@@ -39,7 +39,7 @@ function vSettings(sub){
  app.innerHTML=`<div class="view scroll reg regm">
  <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
  <div class="ghd">Collection</div>
- <div class="grp">${row('jeux','grid','#b8322a','Mes jeux',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}${row('prix','eur','#4f6b5a','Prix','relevés chaque nuit')}</div>
+ <div class="grp">${row('jeux','grid','#b8322a','Mes TCG',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}${row('prix','eur','#4f6b5a','Prix','relevés chaque nuit')}</div>
  <div class="ghd">Appli</div>
  <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','Excel, PDF, sauvegarde')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
@@ -106,7 +106,7 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  },
  async sync(){
   if(FRIEND)return;
-  if(!this.cid()){go('reglages');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
+  if(!this.cid()){go('reglages-compte');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
   try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos)||['ex','led','rgs'].some(k=>JSON.stringify(remote[k]||[])!==JSON.stringify(S[k]||[]));/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
    const own=LS.get('ctcg-owner',null);if(ME&&own&&own!==ME.id){S=Object.assign(blank(),remote);changed=true}else S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}

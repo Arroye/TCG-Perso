@@ -8,7 +8,7 @@ async function sbInit(){
  if(SBC)return SBC;if(!SB_URL)throw new Error('config');
  const L=await sbLib();
  SBC=L.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'ctcg-sb'}});
- SBC.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){RECOVER=true;setTimeout(()=>go('reglages'),0)}if(ev!=='INITIAL_SESSION')setUser(ses?.user||null)});
+ SBC.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){RECOVER=true;setTimeout(()=>go('reglages-compte'),0)}if(ev!=='INITIAL_SESSION')setUser(ses?.user||null)});
  const {data}=await SBC.auth.getSession();setUser(data?.session?.user||null);
  if(ME&&/[?&]code=/.test(location.search)){const u=await SBC.auth.getUser();if(u.data?.user){ME=u.data.user;await loadProf();if(route==='reglages')render()}}
  if(/[?&](code|error_description)=/.test(location.search)){if(!ME)toast(/error_description/.test(location.search)?'Lien expiré ou déjà utilisé : connecte-toi.':'Adresse confirmée : connecte-toi.');history.replaceState(null,'',location.pathname+location.hash)}
