@@ -1,4 +1,4 @@
-const APPV=212;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=213;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -237,7 +237,9 @@ function trim(d){
  return {id:d.id,lid:d.localId,name:d.name,img:CARDIMG[d.id]||d.image||'',rar:d.rarity||'',cat:d.category||'',ill:d.illustrator||'',
   set:d.set?.id||'',setName:d.set?.name||'',has,
   cm:cm?{trend:tr,low:cm.low??null,avg30:cm.avg30??null,avg7:cm.avg7??null,avg1:cm.avg1??null,th,upd:cm.updated||''}:null,
-  pz:{pn:tr,ph:has.n?(th??tr):tr,pr:th??tr}};
+  pz:{pn:tr,ph:has.n?(th??tr):tr,pr:th??tr},
+  g:{hp:d.hp??null,types:d.types||[],stage:d.stage||'',evo:d.evolveFrom||'',atk:(d.attacks||[]).map(x=>({c:x.cost||[],n:x.name||'',d:x.damage??'',e:x.effect||''})),abi:(d.abilities||[]).map(x=>({t:x.type||'Talent',n:x.name||'',e:x.effect||''})),
+   weak:(d.weaknesses||[]).map(x=>({t:x.type,v:x.value||''})),res:(d.resistances||[]).map(x=>({t:x.type,v:x.value||''})),ret:d.retreat??null,reg:d.regulationMark||'',std:d.legal?.standard??null,eff:d.effect||'',tt:d.trainerType||'',et:d.energyType||'',sfx:d.suffix||''}};
 }
 function snap(t){
  const e=S.cards[t.id];if(!e)return;if(t.tcg)e.tcg=t.tcg;
