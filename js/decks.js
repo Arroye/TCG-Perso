@@ -39,7 +39,7 @@ function dRow(d){const s=dStats(d),ok=s.have>=s.tot&&s.tot,img=dHero(d);
 
 /* ---------- fiche d'un deck ---------- */
 async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
- title(d.name);tools(`<button class="ib" data-act="dkedit" aria-label="Modifier le deck" aria-pressed="${DKEDIT}">${I.tune||'✎'}</button>`);
+ title(d.name);
  const draw=()=>{if(!deckOf(id)||route!=='decks-'+id)return;const s=dStats(d),img=dHero(d);
   const rows=d.cards.map(c=>({c,h:Math.min(c.q,dOwned(d,c))}));
   const miss=rows.filter(r=>r.h<r.c.q),ok=rows.filter(r=>r.h>=r.c.q);
@@ -48,9 +48,9 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   app.innerHTML=`<div class="view scroll dkw">
   <div class="dhero"><button class="dcov" data-act="dkcov" aria-label="Choisir la carte vitrine du deck"${d.cards.length?'':' disabled'}>${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}${d.cards.length?'<i>Vitrine</i>':''}</button><div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.tot}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''} cartes ${dRulesPill(d)}</div>
    ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
-  ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkdel">Supprimer le deck</button></div>`
-   :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkwish"${miss.length?'':' disabled'}>${ICD.heart}Manquantes en souhaits</button><button class="btn alt" data-act="dkshare">${ICD.share}Partager</button></div>`}
-  ${(DKEDIT||!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><button class="btn xbig" data-act="dkbrowse" style="width:100%">${ICD.deck}Parcourir les extensions</button></div>`:''}
+  ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns d3"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkshare">Partager</button><button class="btn alt" data-act="dkdel">Supprimer</button></div>`
+   :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkbrowse">Ajouter +</button><button class="btn alt" data-act="dkedit">Modifier</button></div>`}
+  ${(!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><button class="btn xbig" data-act="dkbrowse" style="width:100%">${ICD.deck}Parcourir les extensions</button></div>`:''}
   ${d.cards.length>1?`<div class="dsort"><span>Trier par</span>${[['manque','Manquantes'],['type','Type'],['prix','Prix'],['nom','Nom'],['qte','Nombre']].map(([k,l])=>`<button data-act="dksort" data-k="${k}" aria-pressed="${DKS===k}">${l}</button>`).join('')}</div>`:''}
   ${(()=>{const sec=(h,L)=>`<div class="ghd">${h}</div><div class="cl">${L.map(row).join('')}</div>`,cap=g=>esc(g.charAt(0)+g.slice(1).toLowerCase());
    if(DKS==='type'){const G={};for(const r of rows){const g=r.c.cat||'Cartes';(G[g]=G[g]||[]).push(r)}return Object.entries(G).map(([g,L])=>sec(cap(g)+` (${L.reduce((a,r)=>a+r.c.q,0)})`,L)).join('')}
@@ -58,7 +58,6 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
    if(DKS==='nom')return sec('De A à Z',[...rows].sort((a,b)=>a.c.name.localeCompare(b.c.name,'fr')));
    if(DKS==='qte')return sec('Par nombre d’exemplaires',[...rows].sort((a,b)=>b.c.q-a.c.q||a.c.name.localeCompare(b.c.name,'fr')));
    return (miss.length?sec(`Il te manque (${miss.reduce((a,r)=>a+r.c.q-r.h,0)})`,miss):'')+Object.entries(groups).map(([g,L])=>sec(cap(g),L)).join('')})()}
-  ${!DKEDIT&&d.cards.length?`<button class="btn alt" data-act="dkedit" style="width:100%">+ Ajouter ou retirer des cartes</button>`:''}
   ${s.unk?`<p class="hint">${s.unk} carte${s.unk>1?'s':''} sans prix connu : le manque est peut-être un peu plus élevé.</p>`:''}</div>`};
  draw();
  // prix et images : on complète en arrière-plan
@@ -176,7 +175,7 @@ function dkDel(el){if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent=
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
  const H={dkt:()=>{DKT=el.dataset.k;render()},dknew:()=>dkNew(),dkpaste:()=>dkPaste(),dkpread:()=>dkRead(),
   dkptcg:()=>{DKP.txt=$('#dkpf [name=txt]').value;DKP.tcg=el.dataset.k;DKP.res=null;dkPasteDraw()},
-  dkedit:()=>{DKEDIT=!DKEDIT;DKQ='';render();if(DKEDIT)setTimeout(()=>$('.dadd')?.scrollIntoView({block:'start',behavior:'smooth'}),60)},dkren:()=>{const d=deckOf(route.slice(6));const n=d&&prompt('Nouveau nom du deck',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);d.u=Date.now();save();render()}},
+  dkedit:()=>{DKEDIT=!DKEDIT;DKQ='';render()},dkren:()=>{const d=deckOf(route.slice(6));const n=d&&prompt('Nouveau nom du deck',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);d.u=Date.now();save();render()}},
   dkdel:()=>dkDel(el),dkwish:()=>dkWish(),dkshare:()=>dkShare(),
   dkq:()=>{const d=deckOf(route.slice(6)),x=d?.cards.find(c=>c.k===el.dataset.k);if(!x)return;x.q+=+el.dataset.d;if(x.q<=0)d.cards=d.cards.filter(c=>c!==x);d.u=Date.now();save();render()},
   dkcard:()=>{const d=deckOf(route.slice(6)),L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i,d.id)},
@@ -216,13 +215,17 @@ document.addEventListener('pointerdown',e=>{if(!DKPICK||e.target.closest('.dkm')
 document.addEventListener('click',ev=>{
  const a=ev.target.closest('[data-act]')?.dataset.act;
  if(a==='dkbrowse'){ev.stopImmediatePropagation();ev.preventDefault();dkBrowse();return}
- if(a==='dkdone'){ev.stopImmediatePropagation();const id=DKPICK;DKPICK=null;dkBar();go('decks-'+id);return}
+ if(DKPICK&&(ev.target.closest('#dock')||ev.target.closest('[data-go="accueil"],[data-go="tableau"],[data-go="reglages"],[data-go="souhaits"],[data-go="recherche"],[data-go="decks"]'))&&!ev.target.closest('#dkbar')){ev.stopImmediatePropagation();ev.preventDefault();toast('Touche « Terminé » pour quitter l’ajout au deck.');return}
+ if(a==='dkdone'){ev.stopImmediatePropagation();const id=DKPICK;DKPICK=null;document.body.classList.remove('dkpick');go('decks-'+id);setTimeout(dkBar,60);return}
  if(a==='dkundo'){ev.stopImmediatePropagation();const d=deckOf(DKPICK),k=DKUNDO.pop(),x=d?.cards.find(y=>y.k===k);if(x){x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x);d.u=Date.now();save()}dkBar();return}
  if(!DKPICK)return;const m=ev.target.closest('#app .dkm');if(m){ev.stopImmediatePropagation();ev.preventDefault();dkMinus(m.dataset.dkm);return}
  const el=ev.target.closest('#app [data-open]');if(!el||!['v','s'].includes(el.dataset.ctx))return;
  ev.stopImmediatePropagation();ev.preventDefault();if(DKLPd){DKLPd=false;return}
  const L=el.dataset.ctx==='s'?SRES:VIEW,c=L[+el.dataset.open];if(c)dkPickAdd(c)},true);
-addEventListener('hashchange',()=>setTimeout(dkBar,50));
+const DKOK=r=>/^(pokemon|serie-|ext-|set-|tcg-|x-)/.test(r);
+addEventListener('hashchange',()=>{if(DKPICK){const r=decodeURIComponent(location.hash.slice(1)),d=deckOf(DKPICK);
+  if(d&&!DKOK(r)&&r!=='decks-'+d.id){location.replace('#'+(d.tcg==='pokemon'?'pokemon':'tcg-'+d.tcg));toast('Touche « Terminé » pour quitter l’ajout au deck.');return}}
+ setTimeout(dkBar,50)});
 new MutationObserver(()=>{if(DKPICK){cancelAnimationFrame(dkMarks._r);dkMarks._r=requestAnimationFrame(dkMarks)}}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 
 /* ---------- fiche « jeu » (côté decks) : ce que fait la carte, sa place dans le deck ; le marché reste dans la fiche collection ---------- */

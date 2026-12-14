@@ -822,3 +822,4 @@ body.dkpick #dock{visibility:hidden}
 .view.regm,.view.dkw,.view.avw,.view.rgw{display:flex!important;flex-direction:column}
 .view.regm>*,.view.dkw>*,.view.avw>*,.view.rgw>*,.view.reg>*{flex:none}
 .grp>*{flex:none}
+.dbtns.d3{grid-template-columns:repeat(3,minmax(0,1fr))}
