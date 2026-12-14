@@ -145,6 +145,6 @@ function vSoon(k){
  title(TCG[k]?.n||'TCG');
  const n=S.sealed.filter(s=>!s.del&&s.tcg===k).reduce((a,x)=>a+x.qty,0);
  app.innerHTML=`<div class="view"><div class="empty" style="display:grid;justify-items:center;gap:12px"><span class="tcg" style="border:0;padding:0"><span class="ic" style="width:110px;height:110px">${tcgIc(k)}</span></span><h2>Classeurs ${esc(TCG[k]?.n||'')} : en préparation</h2>
- <p style="margin:0">${k==='onepiece'?'Les cartes One Piece arrivent avec le relevé de nuit, une fois la clé PokéWallet ajoutée (voir Réglages).':'Les cartes arrivent avec le prochain relevé de nuit.'} ${n} booster${n>1?'s':''} ${esc(TCG[k]?.n||'')} dans ton stock.</p><button class="btn" data-go="boosters">Voir mes boosters</button></div></div>`;
+ <p style="margin:0">${k==='onepiece'?'Les cartes One Piece arrivent avec le relevé de nuit, une fois la clé PokéWallet ajoutée (voir le menu Plus).':'Les cartes arrivent avec le prochain relevé de nuit.'} ${n} booster${n>1?'s':''} ${esc(TCG[k]?.n||'')} dans ton stock.</p><button class="btn" data-go="boosters">Voir mes boosters</button></div></div>`;
 }
 

@@ -41,14 +41,14 @@ html.zen .home .tcg .ic{transform:scale(.92)}
 html.zen body{background:url(../img/zen/art/fond3.webp) top center/100% auto no-repeat,#fff!important}
 html.zen body::after{display:none}
 /* icônes dessinées par Adrien */
-html.zen #sync svg *,html.zen .ib[data-go="tableau"] svg *,html.zen #dock [data-tab=accueil] svg *,html.zen #dock [data-tab=recherche] svg *,html.zen #dock [data-tab=amis] svg *,html.zen #dock [data-tab=reglages] svg *{display:none}
+html.zen #sync svg *,html.zen .ib[data-go="tableau"] svg *,html.zen #dock [data-tab=accueil] svg *,html.zen #dock [data-tab=recherche] svg *,html.zen #dock [data-tab=amis] svg *,html.zen #dock [data-tab=ancien-reglages] svg *{display:none}
 html.zen #sync svg,html.zen .ib[data-go="tableau"] svg,html.zen #dock svg{background:center/contain no-repeat}
 html.zen #sync svg{background-image:url(../img/zen/ic/sync.png)}
 html.zen .ib[data-go="tableau"] svg{background-image:url(../img/zen/ic/dash.png);width:30px;height:30px}
 html.zen #dock [data-tab=accueil] svg{background-image:url(../img/zen/ic/home.png)}
 html.zen #dock [data-tab=recherche] svg{background-image:url(../img/zen/ic/cam.png)}
 html.zen #dock [data-tab=amis] svg{background-image:url(../img/zen/ic/friends.png?v=2)}
-html.zen #dock [data-tab=reglages] svg{background-image:url(../img/zen/ic/settings.png)}
+html.zen #dock [data-tab=ancien-reglages] svg{background-image:url(../img/zen/ic/settings.png)}
 html.zen #dock svg{width:27px;height:27px}
 /* onglet actif : papier cerné d'encre, libellé vermillon (les icônes restent dans leurs couleurs) */
 html.zen .gdock [aria-current=page] svg{color:var(--shu)}

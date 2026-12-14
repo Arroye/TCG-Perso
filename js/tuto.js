@@ -5,7 +5,7 @@ const CARD=(c='',x='')=>`<i class="tc ${c}" ${x}></i>`;
 const TUTO={
  accueil:[
   {t:'Tes collections',p:'Touche un jeu pour ouvrir ses classeurs : séries, extensions et toutes les cartes.',a:`<div class="ta-home">${['a','b','c','d'].map(k=>`<i class="tt tt-${k}"></i>`).join('')}<b class="tf"></b></div>`},
-  {t:'La barre du bas',p:'Scanner une carte, tes souhaits, tes amis et les réglages sont toujours à portée de pouce.',a:`<div class="ta-dock">${[0,1,2,3,4].map(i=>`<i class="td td-${i}"></i>`).join('')}<b class="tf"></b></div>`},
+  {t:'La barre du bas',p:'Le scanner, tes souhaits, l’accueil au centre, tes decks, et « Plus » pour tes amis, ton compte et les réglages.',a:`<div class="ta-dock">${[0,1,2,3,4].map(i=>`<i class="td td-${i}"></i>`).join('')}<b class="tf"></b></div>`},
   {t:'La valeur de ta collection',p:'Touche le total en haut pour ouvrir le tableau de bord et suivre son évolution.',a:`<div class="ta-val"><span class="tv">1 248 €</span><svg viewBox="0 0 120 50"><path d="M4 44 L24 38 L40 40 L58 28 L76 30 L94 16 L116 8"/></svg><b class="tf"></b></div>`}],
  recherche:[
   {t:'Scanner une carte',p:'Choisis le jeu, place la carte dans le cadre, sur un fond uni, puis appuie sur le bouton.',a:`<div class="ta-scan"><div class="ts-ph"><div class="ts-fr"></div>${CARD('ts-card')}<i class="ts-fl"></i></div><b class="ts-bt"></b></div>`},
@@ -17,10 +17,12 @@ const TUTO={
   {t:'Tes boosters',p:'Ajoute tes boosters et displays avec le +. Leur prix est relevé chaque nuit.',a:`<div class="ta-pack"><b class="tk-plus">+</b><i class="tk tk-1"></i><i class="tk tk-2"></i><span class="tk-p">5,90 €</span></div>`}],
  souhaits:[
   {t:'Tes souhaits',p:'Touche le cœur sur la fiche d’une carte ou d’un booster : il arrive ici, avec une alerte quand le prix baisse.',a:`<div class="ta-wish">${CARD('tw-card')}<svg class="tw-h" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg><span class="tw-b">🔔 −15 %</span></div>`}],
+ decks:[
+  {t:'Tes decks',p:'Colle une liste trouvée sur internet, ou crée ton deck depuis la fiche des cartes : l’appli te montre ce qu’il te manque et ce que ça coûte.',a:`<div class="ta-amis">${CARD('ta-c1')}${CARD('ta-c2')}</div>`}],
  amis:[
   {t:'Tes amis',p:'Ajoute des amis par leur pseudo pour voir leurs collections et préparer des échanges.',a:`<div class="ta-amis"><i class="ta-av ta-a1">A</i>${CARD('ta-c1')}${CARD('ta-c2')}<i class="ta-av ta-a2">B</i></div>`}]
 };
-const tutoKey=r=>{r=decodeURIComponent(r||'accueil');if(r==='accueil')return 'accueil';if(r==='recherche')return 'recherche';if(/^(ext|set)-/.test(r))return 'cartes';if(r==='boosters')return 'boosters';if(r==='souhaits')return 'souhaits';if(r==='amis')return 'amis';return null};
+const tutoKey=r=>{r=decodeURIComponent(r||'accueil');if(r==='accueil')return 'accueil';if(r==='recherche')return 'recherche';if(/^(ext|set)-/.test(r))return 'cartes';if(r==='boosters')return 'boosters';if(r==='souhaits')return 'souhaits';if(r==='amis')return 'amis';if(r==='decks')return 'decks';return null};
 const tutoSeen=()=>LS.get(TUTO_LS,{})||{};
 let TUTOT=null;
 function tutoCheck(){clearTimeout(TUTOT);const k=tutoKey(location.hash.slice(1));if(!k||FRIEND||tutoSeen()[k]||document.getElementById('tuto'))return;

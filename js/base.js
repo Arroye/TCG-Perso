@@ -1,4 +1,4 @@
-const APPV=208;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=209;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -109,6 +109,7 @@ const I={
  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
  heartF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
 };
+I.deck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7" width="11" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/></svg>';I.menu='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const TCG={pokemon:{n:'Pokémon'},onepiece:{n:'One Piece'},naruto:{n:'Naruto Mythos'},riftbound:{n:'Riftbound'}};
 // noms relevés sur l'API TCGdex FR (déc. 2026) ; une rareté absente est classée la plus haute
 const RAR=['Commune','Peu Commune','Promo','Rare','Rare Holo','Holo Rare','Rare Holo LV.X','Rare Prime','LÉGENDE','Rare Holo EX','Rare Holo GX','Rare Holo V','Holo Rare V','Rare Holo VMAX','Holo Rare VMAX','Rare Holo VSTAR','Holo Rare VSTAR','Radieux Rare','Magnifique','Double rare','Rare Brillante','Brillant Rare','Rare Chromatique','Shiny rare','Chromatique rare','Ultra Rare','Chromatique ultra rare','Illustration rare','Illustration spéciale rare','Rare Secrète','Hyper rare','Rare Noir Blanc','Magnifique rare','Méga Hyper Rare','ACE SPEC Rare','HIGH-TECH rare','Sans Rareté'];
@@ -155,7 +156,7 @@ const DEFAULT_REL=[
  {id:'r3',tcg:'naruto',name:'Chapitre 3 – Akatsuki Tōrai',date:'2027-01-29',u:1},
  {id:'r4',tcg:'onepiece',name:'OP-19 « Come In, World »',date:'2027-03-05',u:1},
  {id:'r5',tcg:'riftbound',name:'The Reckoning',date:'2027-04-30',u:1}];
-const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{},ex:[],led:[],rgs:[]});
+const blank=()=>({v:1,updated:0,cards:{},sealed:[],releases:DEFAULT_REL.slice(),hist:{total:[],c:{},cv:[],sv:[]},logos:{},wpacks:[],photos:{},ex:[],led:[],rgs:[],decks:[]});
 let S=Object.assign(blank(),LS.get('ctcg-state',{}));
 const WSH='<span class="wsh"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>';
 let FRIEND=null,ME=null;// ami consulté (lecture seule) · compte connecté

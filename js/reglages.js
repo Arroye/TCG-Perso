@@ -33,13 +33,15 @@ function vSettings(sub){
  <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`]};
  if(sub==='rangements'){rgPage();return}
  if(P[sub]){title(P[sub][0]);app.innerHTML=`<div class="view scroll reg" style="gap:12px">${P[sub][1]()}</div>`;cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});return}
- title('Réglages');
- const nr=rgList().length,np=typeof NPERM!=='undefined'&&NPERM==='granted';
+ title('Plus');
+ const nr=rgList().length,np=typeof NPERM!=='undefined'&&NPERM==='granted',nf=(typeof FRIENDS!=='undefined'?FRIENDS||[]:[]),fp=nf.filter(f=>f.status==='pending'&&f.incoming).length,fa=nf.filter(f=>f.status==='accepted').length;
  const row=(k,ic,col,lab,sm)=>`<button class="gr" data-go="reglages-${k}"><span class="gi" style="background:${col}">${ICX[ic]}</span>${esc(lab)}${sm?`<small>${esc(sm)}</small>`:''}<span class="chev">${ICX.chev}</span></button>`;
  app.innerHTML=`<div class="view scroll reg regm">
  <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
+ <div class="ghd">Communauté</div>
+ <div class="grp"><button class="gr" data-go="amis"><span class="gi" style="background:#b8322a">${ICX.users}</span>Amis${fp?`<b class="gbdg">${fp}</b>`:''}${fa?`<small>${fa} ami${fa>1?'s':''}</small>`:''}<span class="chev">${ICX.chev}</span></button><a class="gr" href="https://discord.gg/vhRTmKnsK" target="_blank" rel="noopener"><span class="gi" style="background:#5865f2">${I.discord||ICX.users}</span>Serveur Discord<small>échanger, partager</small><span class="chev">${ICX.chev}</span></a></div>
  <div class="ghd">Collection</div>
- <div class="grp">${row('jeux','grid','#b8322a','Mes TCG',String(myTcgs().length))}${row('rangements','box','#8a6a3c','Rangements',nr?String(nr):'')}</div>
+ <div class="grp">${row('jeux','grid','#8a6a3c','Mes TCG',String(myTcgs().length))}${row('rangements','box','#a0683a','Rangements',nr?String(nr):'')}<button class="gr" data-go="achats"><span class="gi" style="background:#4f6b5a">${ICX.swap}</span>Achats et ventes<span class="chev">${ICX.chev}</span></button></div>
  <div class="ghd">Appli</div>
  <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','Excel, PDF, sauvegarde')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
@@ -107,13 +109,13 @@ const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
  },
  async sync(){
   if(FRIEND)return;
-  if(!this.cid()){go('reglages-compte');toast(SB_URL?'Connecte-toi à ton compte (Réglages) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
+  if(!this.cid()){go('reglages-compte');toast(SB_URL?'Connecte-toi à ton compte (menu Plus) pour synchroniser.':'Ajoute ton jeton GitHub pour synchroniser.');return}
   if(this.busy){this.again=true;return}this.busy=true;this.show('busy');
-  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos)||['ex','led','rgs'].some(k=>JSON.stringify(remote[k]||[])!==JSON.stringify(S[k]||[]));/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
+  try{const remote=await this.pull();let changed=false;if(remote){changed=JSON.stringify(remote.cards)!==JSON.stringify(S.cards)||JSON.stringify(remote.sealed)!==JSON.stringify(S.sealed)||JSON.stringify(remote.releases)!==JSON.stringify(S.releases)||JSON.stringify(remote.logos)!==JSON.stringify(S.logos)||JSON.stringify(remote.wpacks||[])!==JSON.stringify(S.wpacks)||JSON.stringify(remote.photos||{})!==JSON.stringify(S.photos)||['ex','led','rgs','decks'].some(k=>JSON.stringify(remote[k]||[])!==JSON.stringify(S[k]||[]));/* collection d'un autre compte restée sur le téléphone : on ne la mélange jamais, on prend celle du compte connecté */
    const own=LS.get('ctcg-owner',null);if(ME&&own&&own!==ME.id){S=Object.assign(blank(),remote);changed=true}else S=merge(S,remote);if(dedupSealed())changed=true;LS.set('ctcg-state',S)}
    else if(ME&&LS.get('ctcg-owner',null)&&LS.get('ctcg-owner',null)!==ME.id){S=blank();changed=true;LS.set('ctcg-state',S)}
    await this.push();if(ME)LS.set('ctcg-owner',ME.id);this.err='';S.lastSync=Date.now();LS.set('ctcg-state',S);this.show('ok');if(changed&&!M&&$('#sheetw').hidden&&route!=='recherche'&&route!=='reglages'&&!route.startsWith('ouvrir-'))render();
-  }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans Réglages.':e.message==='cloud'?'Synchro du compte impossible pour le moment.':'Synchro impossible pour le moment.')}
+  }catch(e){this.show('err');toast(e.message==='jeton'?'Jeton GitHub refusé : vérifie-le dans le menu Plus.':e.message==='cloud'?'Synchro du compte impossible pour le moment.':'Synchro impossible pour le moment.')}
   this.busy=false;if(this.again){this.again=false;this.schedule()}
  },
  /* déconnexion : on envoie d'abord les derniers changements, puis la collection quitte le téléphone (elle reste sur le compte) */
@@ -133,7 +135,7 @@ function merge(a,b){
   o.cards[id]=w}
  // carte vidée (retirée des souhaits, quantité à 0) : gardée 90 jours avec sa date, pour que la suppression l'emporte sur les copies plus anciennes des autres appareils
  for(const id of Object.keys(o.cards)){const e=o.cards[id];if(!qty(e)&&!e.w&&(e.u||0)<Date.now()-90*864e5)delete o.cards[id]}
- o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.ui=(b.ui?.u||0)>(a.ui?.u||0)?b.ui:a.ui;if(!o.ui)delete o.ui;o.releases=mergeList(a.releases,b.releases);o.ex=mergeList(a.ex,b.ex);o.led=mergeList(a.led,b.led);o.rgs=mergeList(a.rgs,b.rgs);
+ o.sealed=mergeList(a.sealed,b.sealed);o.photos={};for(const k of new Set([...Object.keys(a.photos||{}),...Object.keys(b.photos||{})])){const x=a.photos?.[k],y=b.photos?.[k];o.photos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}o.wpacks=mergeList(a.wpacks,b.wpacks);o.ui=(b.ui?.u||0)>(a.ui?.u||0)?b.ui:a.ui;if(!o.ui)delete o.ui;o.releases=mergeList(a.releases,b.releases);o.ex=mergeList(a.ex,b.ex);o.led=mergeList(a.led,b.led);o.rgs=mergeList(a.rgs,b.rgs);o.decks=mergeList(a.decks,b.decks);
  for(const k of new Set([...Object.keys(a.logos||{}),...Object.keys(b.logos||{})])){const x=a.logos?.[k],y=b.logos?.[k];o.logos[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}
  const mh=(p,q)=>{const m={};for(const[d,v]of[...(p||[]),...(q||[])])m[d]=v;return Object.entries(m).sort((x,y)=>x[0].localeCompare(y[0]))};
  o.hist.total=mh(a.hist?.total,b.hist?.total);o.hist.t={};for(const k of new Set([...Object.keys(a.hist?.t||{}),...Object.keys(b.hist?.t||{})]))o.hist.t[k]={cv:mh(a.hist?.t?.[k]?.cv,b.hist?.t?.[k]?.cv),sv:mh(a.hist?.t?.[k]?.sv,b.hist?.t?.[k]?.sv)};o.hist.cv=mh(a.hist?.cv,b.hist?.cv);o.hist.sv=mh(a.hist?.sv,b.hist?.sv);

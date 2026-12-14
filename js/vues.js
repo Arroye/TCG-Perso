@@ -51,8 +51,8 @@ if(XMAS){document.documentElement.classList.add('xmas');const g=()=>{const d=doc
 function title(t){const h=$('#ttl');if(XMAS&&t==='Classeur TCG')h.innerHTML='Classeur TC<span class="xg">G</span>';else h.textContent=t;document.title=t==='Classeur TCG'?t:t+' · Classeur TCG'}
 function render(){
  route=location.hash.slice(1)||'accueil';
- {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],amis:['users','Amis'],reglages:['gear','Réglages']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
-  const top={ami:'amis',tableau:'accueil',achats:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
+ {const D=$('#dock');if(D&&!D.dataset.ok){D.dataset.ok=1;const L={accueil:['home','Accueil'],recherche:['cam','Scanner'],souhaits:['heart','Souhaits'],decks:['deck','Decks'],reglages:['menu','Plus']};D.querySelectorAll('[data-tab]').forEach(b=>{const[i,t]=L[b.dataset.tab];b.innerHTML=I[i]+'<span>'+t+'</span>'+(b.tagName==='LABEL'?'<input type="file" accept="image/*" capture="environment" id="dockscan" hidden>':'')})}
+  const top={ami:'reglages',amis:'reglages',tableau:'accueil',achats:'accueil'}[decodeURIComponent(route).split('-')[0]]||decodeURIComponent(route).split('-')[0];D?.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===top)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
   // pastille sur le cœur du bas : nombre de souhaits sous leur prix cible
   {const w=$('#dkw'),n=FRIEND?0:Object.values(S.cards||{}).filter(alertHit).length+(S.wpacks||[]).filter(wpHit).length;if(w){let b=w.querySelector('.dkb');if(n){if(!b){b=document.createElement('b');b.className='dkb';w.append(b)}b.textContent=n>9?'9+':n;w.setAttribute('aria-label',`Souhaits, ${n} sous ton prix cible`)}else{b?.remove();w.removeAttribute('aria-label')}}}}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
@@ -73,6 +73,7 @@ function render(){
  else if(r==='doubles')vDoubles();
  else if(r==='reglages'||r.startsWith('reglages-'))vSettings(r.slice(9));
  else if(r==='achats')vAchats();
+ else if(r==='decks'||r.startsWith('decks-'))vDecks(r.slice(6));
  else if(r==='amis')vFriends();
  else if(r.startsWith('ami-'))vFriend(r.slice(4));
  else if(r.startsWith('tcg-'))vXSets(r.slice(4));
@@ -550,6 +551,7 @@ function modalHTML(c,t){
   ${has.h?rowC('h',pk?'Holo':'Foil',pz.ph,`<i class="b-h">${I.star}</i>`):''}
   ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
   ${exModalHTML(c,e)}
+  ${deckBtnHTML(c,e)}
   ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`${t?(k==='naruto'?'<p class="note" style="margin:0">Pas encore de prix relevé pour cette carte (ValoTCG).</p>':''):'<p class="note" style="margin:0">Chargement des prix…</p>'}`}
   ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}<div class="row macts"${FRIEND?' hidden':''}><button class="btn alt whb" data-act="wish" aria-pressed="${!!e.w}">${e.w?I.heartF:I.heart}${e.w?'Souhaitée':'Souhait'}</button><button class="btn alt" data-act="cshare" aria-label="Partager la carte">${I.share}Partager</button>${k==='onepiece'?`<a class="btn alt" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}" aria-label="Fiche officielle">Fiche</a>`:''}${cmG?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/${cmG}/Products/Search?searchString=${encodeURIComponent((t?.name||c.name)+(pk?' '+(t?.lid||''):''))}">Cardmarket</a>`:''}</div>
   ${M.scan&&!FRIEND?`<label class="btn scnx">${I.cam}Scanner la suivante${SCANN.size?` · ${SCANN.size} ajoutée${SCANN.size>1?'s':''}`:''}<input type="file" accept="image/*" capture="environment" id="scanf2" hidden></label>`:''}
