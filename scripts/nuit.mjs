@@ -931,7 +931,7 @@ async function meta() {
         const list = [];
         for (const c of cardsOf(a.best.x)) {
           let r;
-          if (game === 'PTCG') { r = await pkCard(c); if (!r.unk && c.cat === 'Pokémon') FRN[exless(c.name).toLowerCase()] ??= exless(r.name, 1); }
+          if (game === 'PTCG') { r = await pkCard(c); if (!r.unk && c.cat === 'Pokémon') { const k = exless(c.name).toLowerCase(), f = exless(r.name, 1); FRN[k] ??= f; FRN[k.replace(/^team /, '')] ??= f; } }
           else { const lid = `${c.set}-${c.number}`; r = { id: '', lid, name: c.name, img: '' }; }
           const o = list.find(y => (y.id && y.id === r.id) || (!r.id && y.lid === r.lid)); if (o) o.q += c.count || 1; else list.push({ ...r, q: c.count || 1, cat: c.cat });
         }
@@ -941,6 +941,7 @@ async function meta() {
       if (game === 'PTCG') for (const a of arch) { // « Dragapult Dusknoir » → « Lanssorien Noctunoir »
         const w = a.name.split(' '), out = []; let tr = false;
         for (let i = 0; i < w.length;) { let j = w.length; for (; j > i; j--) { const f = FRN[w.slice(i, j).join(' ').toLowerCase()]; if (f) { out.push(f); tr = true; break; } } if (j > i) i = j; else out.push(w[i++]); }
+        if (a.name === 'Other') { tr = true; out.splice(0, 9, 'Autres decks'); }
         if (tr) { a.en = a.name; a.name = out.join(' '); }
       }
       await writeJSON(path.join(dir, tcg + '.json'), { tcg, updated: ymd(), days: 30, decks: decks.length, tournaments: T.length, arch, cards });
