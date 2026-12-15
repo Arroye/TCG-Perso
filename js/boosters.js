@@ -115,6 +115,16 @@ async function refreshPrices(ids){
 
 /* ---------- autres TCG : extensions puis classeur ---------- */
 const xNote=(k,d)=>k==='onepiece'?'Liste française du site officiel One Piece Card Game · visuels Limitless TCG (version anglaise ou japonaise) · prix Cardmarket':k==='naruto'?`Cartes et visuels de la galerie officielle Naruto Mythos · mis à jour le ${fdate(d.updated)}`:`Cartes et prix ${d.source||''} · mis à jour le ${fdate(d.updated)}`;
+/* rangement des extensions : vraies extensions, decks, hors-séries, promos */
+const XCATS=[['ext','Extensions'],['deck','Decks'],['hs','Hors-séries'],['pr','Promos']],XTAB={};
+const RBEXT=new Set(['ogn','sfd','unl','ven','rad','lgc']);
+function xCat(k,x){const id=String(x.id).toLowerCase(),n=String(x.name||'');
+ if(k==='onepiece'){const t=String(x.kind||'').toUpperCase();return /PROMO/.test(t)||/^promo/.test(id)?'pr':/DECK/.test(t)?'deck':t==='BOOSTER'?'ext':t?'hs':/^st/.test(id)?'deck':/^(eb|prb)/.test(id)?'hs':'ext'}
+ if(k==='riftbound')return /promo/i.test(n)||['pr','opp','jdg'].includes(id)?'pr':RBEXT.has(id)||(x.total||0)>=150?'ext':'hs';
+ return 'ext'}
+/* date de sortie : extension pas encore sortie → visible (non accessible) 7 jours avant, sinon masquée */
+const xDate=(k,x)=>String((k==='onepiece'?OPDATE[x.id]:x.date)||'').slice(0,10);
+function xRel(k,x){const d=xDate(k,x);if(!/^\d{4}-\d\d-\d\d$/.test(d))return 'ok';const t=Date.parse(d+'T00:00:00'),n=Date.now();return t<=n?'ok':t-n<=7*864e5?'soon':'hide'}
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
  title(TCG[k].n);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
@@ -123,10 +133,15 @@ async function vXSets(k){
  if(!d?.sets?.length){vSoon(k);return}
  const own=ownedBySet(),vals=valBySet();
  app.innerHTML=`<div class="view"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
- const FS=FRIEND?friendSets():null,XL=xSorted(k).filter(x=>!FS||FS.has(x.id));
- pager($('#pv'),'xs-'+k,XL,x=>{const o=own[x.id]||0,t=x.total||0;
-  const ar=XART[k+':'+x.id];
-  return band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:String(x.id).toUpperCase(),logo:XLOGO[k+':'+x.id],own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`})},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte dans ce jeu.'}:{}));
+ const FS=FRIEND?friendSets():null,ALL=xSorted(k).filter(x=>!FS||FS.has(x.id)).filter(x=>xRel(k,x)!=='hide');
+ const cats=XCATS.filter(c=>ALL.some(x=>xCat(k,x)===c[0]));if(!cats.some(c=>c[0]===XTAB[k]))XTAB[k]=cats[0]?.[0]||'ext';
+ if(cats.length>1)$('#pv').insertAdjacentHTML('beforebegin',`<div class="xseg">${cats.map(([c,l])=>`<button data-act="xtab" data-k="${k}" data-c="${c}" aria-pressed="${XTAB[k]===c}">${l}</button>`).join('')}</div>`);
+ const XL=cats.length>1?ALL.filter(x=>xCat(k,x)===XTAB[k]):ALL;
+ pager($('#pv'),'xs-'+k+'-'+XTAB[k],XL,x=>{const o=own[x.id]||0,t=x.total||0;
+  const ar=XART[k+':'+x.id],lg=XLOGO[k+':'+x.id],soon=xRel(k,x)==='soon';
+  let h=band({go:'x-'+k+'-'+encodeURIComponent(x.id),name:x.name,code:lg?String(x.id).toUpperCase():x.name.replace(/\s+Bundle$/i,''),logo:lg,own:o,pct:pct(o,t),img:ar||imgU(x.art,'low'),fit:!!ar,sub:`${o} / ${t||'?'} · ${pct(o,t)} %${vtag(vals[x.id]||0)}`});
+  if(soon)h=h.replace('<button class="band','<button disabled class="band soon').replace(/ data-go="[^"]*"/,'').replace('</b><small>',`</b><span class="soonp">Sortie le ${esc(fdate(xDate(k,x)))}</span><small>`);
+  return h},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte dans ce jeu.'}:{}));
 }
 async function vXSet(k,id){
  if(!CUR||CUR.id!==id){F=FDEF()}if(BGPICK)PAGE['set-'+id]=1e9;
@@ -148,3 +163,4 @@ function vSoon(k){
  <p style="margin:0">${k==='onepiece'?'Les cartes One Piece arrivent avec le relevé de nuit, une fois la clé PokéWallet ajoutée (voir le menu Plus).':'Les cartes arrivent avec le prochain relevé de nuit.'} ${n} booster${n>1?'s':''} ${esc(TCG[k]?.n||'')} dans ton stock.</p><button class="btn" data-go="boosters">Voir mes boosters</button></div></div>`;
 }
 
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act=xtab]');if(!el)return;ev.stopImmediatePropagation();XTAB[el.dataset.k]=el.dataset.c;render()},true);
