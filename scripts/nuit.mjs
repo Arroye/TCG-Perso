@@ -950,6 +950,18 @@ async function meta() {
   }
 }
 if (only === 'meta') await meta();
+// CardNexus : vérifie seulement que la clé est acceptée (codes de réponse, aucune donnée enregistrée)
+if (only === 'cn-check') {
+  const K = process.env.CARDNEXUS_KEY;
+  if (!K) report.push('CardNexus : secret CARDNEXUS_KEY absent');
+  else {
+    report.push(`CardNexus : clé présente (${K.slice(0, 9)}…)`);
+    for (const u of ['/account/me', '/games', '/feeds/prices']) {
+      try { const r = await fetch('https://public-api.cardnexus.com/v1' + u, { headers: { Authorization: 'Bearer ' + K } }); const t = await r.text(); let c = ''; try { const j = JSON.parse(t); c = j.code || j.message || (Array.isArray(j.data) ? `${j.data.length} éléments` : Object.keys(j).slice(0, 6).join(',')); } catch { c = t.slice(0, 80).replace(/\s+/g, ' '); } report.push(`CardNexus ${u} : HTTP ${r.status} ${c}`); }
+      catch (e) { report.push(`CardNexus ${u} : erreur ${e.message}`); }
+    }
+  }
+}
 // images à télécharger une fois (liste dans data/img-get.json) → img/src-dl/, pour retouche
 if (only === 'img-get') {
   const L = await readJSON(path.join(ROOT, 'img-get.json'), []), out = path.resolve(ROOT, '..', 'img', 'src-dl'); await fs.mkdir(out, { recursive: true });

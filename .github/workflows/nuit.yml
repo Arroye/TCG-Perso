@@ -29,6 +29,7 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+          CARDNEXUS_KEY: ${{ secrets.CARDNEXUS_KEY }}
           VALOTCG_KEY: ${{ secrets.VALOTCG_KEY }}
           SUPABASE_URL: https://vuavolwsmiknzyooatnv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
