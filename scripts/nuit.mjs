@@ -950,18 +950,6 @@ async function meta() {
   }
 }
 if (only === 'meta') await meta();
-// essai : méta Riftbound sur riftdecks.com (pages enregistrées pour analyse dans data/probe-rd/)
-if (only === 'rd-probe') {
-  const out = path.join(ROOT, 'probe-rd'); await fs.mkdir(out, { recursive: true });
-  const U = ['https://riftdecks.com/legends?metagame_id=6', 'https://riftdecks.com/riftbound-metagame', 'https://riftdecks.com/riftbound-metagame/deck-draven-386320', 'https://riftdecks.com/legends', 'https://riftdecks.com/robots.txt'];
-  for (const [i, u] of U.entries()) {
-    try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept': 'text/html,application/json;q=0.9,*/*;q=0.8', 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' } });
-      const t = await r.text(); await fs.writeFile(path.join(out, `p${i}.html`), t);
-      report.push(`riftdecks ${u} : HTTP ${r.status}, ${t.length} car., ${(/<title>([^<]*)/.exec(t) || [])[1] || ''}`);
-    } catch (e) { report.push(`riftdecks ${u} : erreur ${e.message}`); }
-    await sleep(1500);
-  }
-}
 // images à télécharger une fois (liste dans data/img-get.json) → img/src-dl/, pour retouche
 if (only === 'img-get') {
   const L = await readJSON(path.join(ROOT, 'img-get.json'), []), out = path.resolve(ROOT, '..', 'img', 'src-dl'); await fs.mkdir(out, { recursive: true });
