@@ -93,7 +93,7 @@ function dkPasteDraw(){const P=DKP,r=P.res;
  sheet(`<h2>Coller une liste</h2>
  <form id="dkpf" class="exform">
  <textarea class="sel paste" name="txt" placeholder="4 Pikachu ex SSP 57&#10;3 Magnéton SSP 59&#10;…&#10;&#10;ou pour One Piece :&#10;1xOP05-060&#10;4xOP05-119">${esc(P.txt)}</textarea>
- ${P.into?'':`<div class="fl"><span>Jeu</span><div class="seg">${Object.keys(TCG).map(k=>`<button type="button" data-act="dkptcg" data-k="${k}" aria-pressed="${P.tcg===k}">${esc(TCG[k].n.replace(' Mythos',''))}</button>`).join('')}</div></div>`}
+ ${P.into?'':`<div class="fl"><span>TCG</span><div class="seg">${Object.keys(TCG).map(k=>`<button type="button" data-act="dkptcg" data-k="${k}" aria-pressed="${P.tcg===k}">${esc(TCG[k].n.replace(' Mythos',''))}</button>`).join('')}</div></div>`}
  ${P.busy?`<div class="det"><b>Lecture de la liste…</b><span>${esc(P.busy)}</span></div>`:r?`<div class="det${r.bad.length?' warn':''}"><b>${r.found} carte${r.found>1?'s':''} reconnue${r.found>1?'s':''}${r.bad.length?` · ${r.bad.length} ligne${r.bad.length>1?'s':''} non reconnue${r.bad.length>1?'s':''}`:''}</b>${r.bad.length?`<span>${r.bad.slice(0,6).map(esc).join('<br>')}${r.bad.length>6?'<br>…':''}</span>`:''}${r.unk?.length?`<span>${r.unk.length} carte${r.unk.length>1?'s':''} pas encore dans la base française (${esc(r.unk.slice(0,4).map(c=>c.lid).join(', '))}${r.unk.length>4?'…':''}) : gardée${r.unk.length>1?'s':''} avec leur numéro, sans image ni prix.</span>`:''}</div>
   ${P.into?'':`<label class="fl"><span>Nom du deck</span><input class="sel" name="name" maxlength="40" value="${esc(P.name)}" required></label>`}
   <button class="btn xbig" type="submit"${r.cards.length?'':' disabled'}>${P.into?'Ajouter au deck':'Créer le deck'}</button>`:`<button class="btn xbig" type="button" data-act="dkpread">Lire la liste</button>`}
@@ -145,7 +145,7 @@ function dkCreate(f){const P=DKP;if(!P?.res)return;if(P.into){const d=deckOf(P.i
 /* ---------- nouveau deck vide / depuis une carte ---------- */
 function dkNew(card){const k=card?tcgOf(card.id,S.cards[card.id]):(DKT||myTcgs()[0]||'pokemon');
  sheet(`<h2>Nouveau deck</h2><form id="dknf" class="exform" data-card="${card?esc(card.id):''}">
- ${card?`<p class="hint">Avec ${esc(card.name)} comme première carte.</p><input type="hidden" name="tcg" value="${k}">`:`<div class="fl"><span>Jeu</span><div class="seg">${Object.keys(TCG).map(t=>`<label class="segr"><input type="radio" name="tcg" value="${t}"${t===k?' checked':''}><span>${esc(TCG[t].n.replace(' Mythos',''))}</span></label>`).join('')}</div></div>`}
+ ${card?`<p class="hint">Avec ${esc(card.name)} comme première carte.</p><input type="hidden" name="tcg" value="${k}">`:`<div class="fl"><span>TCG</span><div class="seg">${Object.keys(TCG).map(t=>`<label class="segr"><input type="radio" name="tcg" value="${t}"${t===k?' checked':''}><span>${esc(TCG[t].n.replace(' Mythos',''))}</span></label>`).join('')}</div></div>`}
  <label class="fl"><span>Nom du deck</span><input class="sel" name="name" maxlength="40" required placeholder="ex. Pikachu ex"></label>
  <button class="btn xbig" type="submit">Créer</button>${card?'':'<p class="hint">Ensuite, ajoute des cartes depuis leur fiche avec « Ajouter à un deck ».</p>'}</form>`)}
 function dCardOf(c){const t=DET[c.id],e=S.cards[c.id]||{},k=tcgOf(c.id,e),lid=t?.lid||e.lid||c.lid||'';
@@ -243,7 +243,12 @@ new MutationObserver(()=>{if(DKPICK){cancelAnimationFrame(dkMarks._r);dkMarks._r
 /* ---------- fiche « jeu » (côté decks) : ce que fait la carte, sa place dans le deck ; le marché reste dans la fiche collection ---------- */
 const ENC={'Plante':'#3f9a4a','Feu':'#e0522c','Eau':'#3b8fd9','Électrique':'#e9b416','Psy':'#9457b3','Combat':'#c0652f','Obscurité':'#3b3b4f','Métal':'#8d979f','Dragon':'#b8931f','Fée':'#e07fae','Incolore':'#bdb6a8',
  'Grass':'#3f9a4a','Fire':'#e0522c','Water':'#3b8fd9','Lightning':'#e9b416','Psychic':'#9457b3','Fighting':'#c0652f','Darkness':'#3b3b4f','Metal':'#8d979f','Fairy':'#e07fae','Colorless':'#bdb6a8'};
-const enDot=t=>`<i class="en" style="background:${ENC[t]||'#bdb6a8'}" title="${esc(t)}" aria-label="${esc(t)}"></i>`;
+/* icônes d'énergie dessinées pour l'appli (style encre), pas les symboles officiels */
+const ENG={Plante:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Zm0 0 8-8"/>',Feu:'<path d="M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8Z"/>',Eau:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/>',
+ 'Électrique':'<path d="M13 2 5 13h6l-1 9 8-11h-6l1-9Z"/>',Psy:'<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.6"/>',Combat:'<path d="M7 11V7a1.5 1.5 0 0 1 3 0v3m0-1V6a1.5 1.5 0 0 1 3 0v4m0-2.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-7 7s-6-2-7-5l-1-3a1.5 1.5 0 0 1 2.8-1L7 13"/>',
+ 'Obscurité':'<path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3Z"/>','Métal':'<path d="M12 3 20 8v8l-8 5-8-5V8l8-5Z"/><path d="m12 8 4 2.5v5L12 18l-4-2.5v-5L12 8Z"/>',Dragon:'<path d="M4 20c3-2 4-6 4-10 3 2 4 5 4 8 1-4 4-7 8-8-3 3-4 7-4 10"/>','Fée':'<path d="M12 3l2 6 6 .5-4.6 4 1.5 6.5L12 16.5 7.1 20l1.5-6.5L4 9.5 10 9l2-6Z"/>',Incolore:'<path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3 6.3 17.7"/>'};
+const ENA={Grass:'Plante',Fire:'Feu',Water:'Eau',Lightning:'Électrique',Psychic:'Psy',Fighting:'Combat',Darkness:'Obscurité',Metal:'Métal',Fairy:'Fée',Colorless:'Incolore'};
+const enDot=t0=>{const t=ENA[t0]||t0,c=ENC[t]||'#8a8077';return `<i class="eni" style="--c:${c}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ENG[t]||ENG.Incolore}</svg></i>`};
 const enChip=(t,v)=>`<span class="enc" style="--c:${ENC[t]||'#8a8077'}">${esc(t)}${v?` ${esc(v)}`:''}</span>`;
 let GF=null;
 async function gameCard(list,i,deckId){const c=list[i];if(!c)return;GF={list,i,deckId};gfDraw();
