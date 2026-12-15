@@ -884,3 +884,19 @@ body.dkpick #dock{visibility:hidden}
 .xseg button[aria-pressed=true]{background:#2d2926;color:#f6ead2;box-shadow:none}.xseg small{font-weight:600;opacity:.6;margin-left:4px;font-size:.85em}
 .band.soon{filter:grayscale(.85);opacity:.75;cursor:default}.band.soon .tx small,.band.soon .pg{display:none}
 .band .soonp{display:inline-block;width:max-content;margin-top:4px;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:#2d2926;color:#f6ead2}
+/* Decks : Mes decks / Suggestions, filtres, Modifier et + */
+.dseg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:rgba(45,41,38,.08)}
+.dseg button{min-height:38px;border-radius:999px;font-weight:700;font-size:15px;border:0;background:none;color:#4d463f}
+.dseg button[aria-pressed=true]{background:#fbf8f1;color:#2d2926;box-shadow:0 1px 4px rgba(45,41,38,.18)}
+.dkhd{display:flex;align-items:center;gap:8px;min-height:40px}.dkhd .sp{flex:1}
+.dchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}.dchips::-webkit-scrollbar{display:none}
+.dchips button{flex:none;min-height:32px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13.5px;border:0;background:rgba(45,41,38,.07);color:#4d463f}
+.dchips button[aria-pressed=true]{background:#2d2926;color:#f6ead2}
+.dked{flex:none;border:0;background:none;font-weight:700;font-size:15px;color:#b8322a;padding:6px 4px}
+.dkplus{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#2d2926;color:#f6ead2;font-size:26px;line-height:1;display:grid;place-items:center;padding:0 0 3px}
+.dkre{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--xbg);box-shadow:inset 0 0 0 1px var(--xbd);color:var(--hd)}
+.dkre img,.dkre .ph{width:40px;height:56px;border-radius:5px;object-fit:cover;background:#e9e0cf}
+.dkre b{font-size:15.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dkre small{color:var(--xmut);font-size:13px}
+.dib{width:42px;height:42px;border-radius:12px;border:0;display:grid;place-items:center;background:rgba(45,41,38,.07);color:#2d2926}
+.dib.del{background:rgba(184,50,42,.12);color:#b8322a}
+.btn.ddel,.sheet .btn.ddel{background:#b8322a!important;color:#fff!important;box-shadow:none!important}
