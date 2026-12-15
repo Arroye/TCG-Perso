@@ -27,7 +27,7 @@ function dWhere(d,c){const by={};let tot=0;
 function prepPage(id){const d=deckOf(id);if(!d){go('decks');return}title('Préparer');d.prep=d.prep||{};
  const G={},M=[];let tot=0,done=0;
  for(const c of d.cards){const w=dWhere(d,c);for(const o of w.L){(G[o.rg]=G[o.rg]||[]).push({c,q:o.q,key:c.k+'|'+o.rg});tot+=o.q;if(d.prep[c.k+'|'+o.rg])done+=o.q}if(w.miss)M.push({c,q:w.miss})}
- const row=(r,no)=>`<button class="pr${!no&&d.prep[r.key]?' on':''}${no?' no':''}"${no?' disabled':` data-act="prck" data-k="${esc(r.key)}"`}><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}</small></span><span class="x">×${r.q}</span><span class="ck">${no?'':ICD.ck}</span></button>`;
+ const row=(r,no)=>`<button class="prp${!no&&d.prep[r.key]?' on':''}${no?' no':''}"${no?' disabled':` data-act="prck" data-k="${esc(r.key)}"`}><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}</small></span><span class="x">×${r.q}</span><span class="ck">${no?'':ICD.ck}</span></button>`;
  const n=L=>{const k=L.reduce((a,r)=>a+r.q,0);return k+' carte'+(k>1?'s':'')};
  const grp=(h,col,L,no)=>`<div class="ghd">${col?`<i class="dot" style="background:${col}"></i>`:''}${esc(h)}<span class="n">${n(L)}</span></div><div class="cl">${L.map(r=>row(r,no)).join('')}</div>`;
  const keys=Object.keys(G).filter(k=>k).sort((a,b)=>(rgOf(a)?.name||'').localeCompare(rgOf(b)?.name||'','fr'));
@@ -295,10 +295,11 @@ function gfDraw(){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},e=
  :k==='pokemon'?'<p class="hint">Chargement…</p>':''}
  ${popHTML(c)}
  <div class="ghd" id="gfvh"${VERS[gfVKey(k,c,t)]?.length>1?'':' hidden'}>Autres versions</div><div class="gfvw"><button class="gfa l" data-act="gfvs" data-d="-1" aria-label="Versions précédentes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><div class="gfv" id="gfv">${gfVersHTML(k,c,t)}</div><button class="gfa r" data-act="gfvs" data-d="1" aria-label="Versions suivantes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
- <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`);gfVersLoad(k,c,t)}
+ <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`);gfVersLoad(k,c,t);requestAnimationFrame(gfvCenter)}
 /* les autres versions de la même carte, pour choisir celle qu'on met dans le deck */
 const VERS={};
-function gfvCenter(){const g=$('#gfv'),b=g?.querySelector('[aria-pressed=true]');if(g&&b)g.scrollLeft=b.offsetLeft-(g.clientWidth-b.offsetWidth)/2}
+function gfvCenter(){const g=$('#gfv'),b=g?.querySelector('[aria-pressed=true]');if(g&&b)g.scrollLeft=b.offsetLeft-(g.clientWidth-b.offsetWidth)/2;gfvArrows()}
+function gfvArrows(){const g=$('#gfv');if(g)g.parentElement.classList.toggle('fit',g.scrollWidth<=g.clientWidth+2)}
 const gfVKey=(k,c,t)=>k+':'+(k==='onepiece'?String(t.lid||c.lid||'').toUpperCase():norm(dName(t.name||c.name)));
 function gfVersHTML(k,c,t){const L=VERS[gfVKey(k,c,t)];if(!L||L.length<2)return '';const d=GF.deckId&&deckOf(GF.deckId);
  return L.map((v,i)=>{const x=d?.cards.find(y=>y.k===dKey(k,v,v.lid)),on=v.id===c.id,own=qty(S.cards[v.id])>0;return `<button data-act="gfver" data-i="${i}" aria-pressed="${on}"${own?'':' class="no"'} aria-label="${esc(v.name)} ${esc(v.lid||'')}"><img alt="" loading="lazy" src="${esc(cImg(v.id,v.img,'low'))}">${x?`<i>×${x.q}</i>`:''}<small>${esc(v.set||v.lid||'')}</small></button>`}).join('')}
