@@ -1,4 +1,4 @@
-const APPV=232;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=233;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -109,7 +109,7 @@ const I={
  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
  heartF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
 };
-I.deck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9Z"/><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V9H4V5.5Z"/><path d="M10 12.5h4"/></svg>';I.menu='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+I.deck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="6.5" width="8" height="12" rx="1.2" transform="rotate(-14 7.5 12.5)"/><rect x="12.5" y="6.5" width="8" height="12" rx="1.2" transform="rotate(14 16.5 12.5)"/><rect x="8" y="4" width="8" height="12.5" rx="1.2" fill="currentColor"/></svg>';I.menu='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const TCG={pokemon:{n:'Pokémon'},onepiece:{n:'One Piece'},naruto:{n:'Naruto Mythos'},riftbound:{n:'Riftbound'}};
 // noms relevés sur l'API TCGdex FR (déc. 2026) ; une rareté absente est classée la plus haute
 const RAR=['Commune','Peu Commune','Promo','Rare','Rare Holo','Holo Rare','Rare Holo LV.X','Rare Prime','LÉGENDE','Rare Holo EX','Rare Holo GX','Rare Holo V','Holo Rare V','Rare Holo VMAX','Holo Rare VMAX','Rare Holo VSTAR','Holo Rare VSTAR','Radieux Rare','Magnifique','Double rare','Rare Brillante','Brillant Rare','Rare Chromatique','Shiny rare','Chromatique rare','Ultra Rare','Chromatique ultra rare','Illustration rare','Illustration spéciale rare','Rare Secrète','Hyper rare','Rare Noir Blanc','Magnifique rare','Méga Hyper Rare','ACE SPEC Rare','HIGH-TECH rare','Sans Rareté'];

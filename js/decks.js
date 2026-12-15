@@ -38,7 +38,7 @@ function vDecks(sub){if(sub){if(sub.startsWith('meta-'))metaPage(sub.slice(5));e
  app.innerHTML=`<div class="view scroll dkw">${dkViewTabs()}
  ${T.length>1?`<div class="dtabs"><button data-act="dkt" data-k="" aria-pressed="${!DKT}">Tous</button>${T.map(k=>`<button data-act="dkt" data-k="${k}" aria-pressed="${DKT===k}">${esc(TCG[k]?.n||k)}</button>`).join('')}</div>`:''}
  <div class="dbtns"><button class="btn" data-act="dknew">+ Nouveau deck</button><button class="btn alt" data-act="dkpaste">Coller une liste</button></div>
- ${V.length?V.map(dRow).join(''):`<div class="dempty">${ICD.deck}<p><b>Aucun deck pour l’instant.</b><br>Colle une liste trouvée sur internet ou dans Pokémon TCG Live, ou crée ton deck carte par carte depuis la fiche des cartes (« Ajouter à un deck »).</p></div>`}
+ ${V.length?V.map(dRow).join(''):`<div class="dempty">${I.deck}<p><b>Aucun deck pour l’instant.</b></p></div>`}
 </div>`}
 function dRow(d){const s=dStats(d),ok=s.have>=s.tot&&s.tot,img=dHero(d);
  return `<button class="dcard" data-go="decks-${esc(d.id)}"><span class="dkr">${img?`<img alt="" loading="lazy" src="${esc(img)}">`:`<span class="ph"></span>`}<span><b>${esc(d.name)}</b><small>${esc(TCG[d.tcg]?.n||d.tcg)} · ${dMain(d)}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''}</small><span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span></span><span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?'manque '+eur(s.miss):'à compléter'}</small></span></span></button>`}
