@@ -925,16 +925,23 @@ async function meta() {
       for (const d of decks) { const a = A[d.x.deck.id] ??= { id: d.x.deck.id, name: d.x.deck.name, n: 0, top8: 0, wins: 0, best: null }; a.n++; if (d.x.placing <= 8) a.top8++; if (d.x.placing === 1) a.wins++;
         const sc = (d.x.placing || 999) / Math.log2(d.t.players + 1); if (!a.best || sc < a.bestSc) { a.best = d; a.bestSc = sc; } }
       const arch = Object.values(A).sort((a, b) => b.n - a.n).slice(0, 12);
+      const FRN = {}; // nom anglais → nom français (Pokémon), appris des cartes résolues
+      const exless = (s, fr) => String(s).replace(fr ? /[-‑\s]ex\b/gi : /\s+ex\b/gi, '').replace(/\s+/g, ' ').trim();
       for (const a of arch) {
         const list = [];
         for (const c of cardsOf(a.best.x)) {
           let r;
-          if (game === 'PTCG') r = await pkCard(c);
+          if (game === 'PTCG') { r = await pkCard(c); if (!r.unk && c.cat === 'Pokémon') FRN[exless(c.name).toLowerCase()] ??= exless(r.name, 1); }
           else { const lid = `${c.set}-${c.number}`; r = { id: '', lid, name: c.name, img: '' }; }
           const o = list.find(y => (y.id && y.id === r.id) || (!r.id && y.lid === r.lid)); if (o) o.q += c.count || 1; else list.push({ ...r, q: c.count || 1, cat: c.cat });
         }
         Object.assign(a, { share: Math.round(a.n / decks.length * 1000) / 10, from: { t: a.best.t.name, date: a.best.t.date.slice(0, 10), place: a.best.x.placing, players: a.best.t.players }, list });
         delete a.best; delete a.bestSc;
+      }
+      if (game === 'PTCG') for (const a of arch) { // « Dragapult Dusknoir » → « Lanssorien Noctunoir »
+        const w = a.name.split(' '), out = []; let tr = false;
+        for (let i = 0; i < w.length;) { let j = w.length; for (; j > i; j--) { const f = FRN[w.slice(i, j).join(' ').toLowerCase()]; if (f) { out.push(f); tr = true; break; } } if (j > i) i = j; else out.push(w[i++]); }
+        if (tr) { a.en = a.name; a.name = out.join(' '); }
       }
       await writeJSON(path.join(dir, tcg + '.json'), { tcg, updated: ymd(), days: 30, decks: decks.length, tournaments: T.length, arch, cards });
       report.push(`Méta ${tcg} : ${T.length} tournois, ${decks.length} listes, ${arch.length} decks, ${Object.keys(cards).length} cartes suivies`);
