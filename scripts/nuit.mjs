@@ -880,6 +880,18 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+if (only === 'meta-probe') {
+  const L = 'https://play.limitlesstcg.com/api', cut = (o, n = 1500) => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 120 ? v.slice(0, 120) + '…' : v).slice(0, n);
+  try { const g = await getJSON(L + '/games'); report.push('Limitless · jeux : ' + cut((g || []).map(x => ({ id: x.id, name: x.name, formats: x.formats && Object.keys(x.formats).slice(0, 6) })), 2500)); } catch (e) { report.push('Limitless games : ' + e.message); }
+  for (const game of ['PTCG', 'OP', 'OPTCG', 'RB', 'RIFTBOUND']) {
+    try {
+      const T = await getJSON(`${L}/tournaments?game=${game}&limit=8`);
+      report.push(`Limitless ${game} · ${T?.length || 0} tournois : ` + cut((T || []).slice(0, 3), 900));
+      const t = (T || []).find(x => x.players >= 16) || T?.[0];
+      if (t) { const st = await getJSON(`${L}/tournaments/${t.id}/standings`); report.push(`Limitless ${game} · classement ${t.id} (${st.length}) exemple : ` + cut(st[0], 2500)); }
+    } catch (e) { report.push(`Limitless ${game} : ${e.message}`); }
+  }
+}
 if (only === 'rift-probe') {
   const html = await getText('https://playriftbound.com/fr-fr/card-gallery/'), m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html), d = JSON.parse(m[1]);
   let items = null; const walk = o => { if (!o || typeof o !== 'object' || items) return; if (Array.isArray(o)) { if (o.length > 200 && o[0]?.set?.value?.id && o[0]?.cardImage) items = o; o.forEach(walk); return; } for (const k in o) walk(o[k]); }; walk(d);
