@@ -23,6 +23,8 @@ function dPrice(c){if(c.np)return null;
  if(c.k.startsWith('onepiece:')&&c.lid){const n=Object.keys(DET).length;if(!LPC||n!==LPCn){LPC={};LPCn=n;for(const t of Object.values(DET)){if(!t?.lid||t.tcg==='pokemon'||!t.tcg||/_p\d/.test(t.id)||/parall/i.test(t.name||''))continue;const v=t.pz?.pn??t.cm?.trend;if(v==null)continue;const key=t.tcg+':'+String(t.lid).toUpperCase();if(LPC[key]==null||v<LPC[key])LPC[key]=v}}
   const v=LPC[c.k.split(':')[0]+':'+c.lid.toUpperCase()];return v??(/_p\d/.test(c.id)?null:c.p??null)}
  const t=DET[c.id];const v=t?.pz?.pn??t?.cm?.trend;return v??c.p??null}
+/* cartes qui comptent dans la taille du deck (Riftbound : sans Légende, runes ni champs de bataille) */
+function dMain(d){return d.cards.filter(c=>d.tcg!=='riftbound'||!/legend|légende|rune|battlefield|champ de bataille/i.test(DET[c.id]?.cat||c.cat||'')).reduce((a,c)=>a+c.q,0)}
 function dStats(d){let tot=0,have=0,miss=0,val=0,unk=0;
  for(const c of d.cards){const h=Math.min(c.q,dOwned(d,c)),p=dPrice(c);tot+=c.q;have+=h;if(p!=null){val+=p*c.q;miss+=p*(c.q-h)}else if(c.q>h)unk++}
  return {tot,have,miss,val,unk,pct:tot?Math.floor(have/tot*100):0}}
@@ -38,7 +40,7 @@ function vDecks(sub){if(sub){deckPage(sub);return}
  ${V.length?V.map(dRow).join(''):`<div class="dempty">${ICD.deck}<p><b>Aucun deck pour l’instant.</b><br>Colle une liste trouvée sur internet ou dans Pokémon TCG Live, ou crée ton deck carte par carte depuis la fiche des cartes (« Ajouter à un deck »).</p></div>`}
  ${V.length?'<p class="hint">Le pourcentage compte les cartes que tu as déjà dans ta collection. Le prix est celui des cartes qui manquent.</p>':''}</div>`}
 function dRow(d){const s=dStats(d),ok=s.have>=s.tot&&s.tot,img=dHero(d);
- return `<button class="dcard" data-go="decks-${esc(d.id)}"><span class="dkr">${img?`<img alt="" loading="lazy" src="${esc(img)}">`:`<span class="ph"></span>`}<span><b>${esc(d.name)}</b><small>${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.have}/${s.tot} cartes</small><span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span></span><span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?'manque '+eur(s.miss):'à compléter'}</small></span></span></button>`}
+ return `<button class="dcard" data-go="decks-${esc(d.id)}"><span class="dkr">${img?`<img alt="" loading="lazy" src="${esc(img)}">`:`<span class="ph"></span>`}<span><b>${esc(d.name)}</b><small>${esc(TCG[d.tcg]?.n||d.tcg)} · ${dMain(d)}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''}</small><span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span></span><span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?'manque '+eur(s.miss):'à compléter'}</small></span></span></button>`}
 
 /* ---------- fiche d'un deck ---------- */
 async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
@@ -50,7 +52,7 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   const groups={};for(const r of ok){const g=r.c.cat||'Cartes';(groups[g]=groups[g]||[]).push(r)}
   const row=r=>{const p=dPrice(r.c),m=r.h<r.c.q;return `<div class="cr2${m?' miss':''}"><button class="ci" data-act="dkcard" data-k="${esc(r.c.k)}"><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"></button><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}${r.c.chk?' · à vérifier':''}</small></span>${DKEDIT?`<span class="dstep"><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="-1" aria-label="Retirer">−</button><b>${r.c.q}</b><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="1" aria-label="Ajouter">+</button></span>`:`<span class="q${m?' no':''}">${r.h}/${r.c.q}</span><span class="p${m?'':' ok'}">${p!=null?eur(m?p*(r.c.q-r.h):p):'—'}</span>`}</div>`};
   app.innerHTML=`<div class="view scroll dkw">
-  <div class="dhero"><button class="dcov" data-act="dkcov" aria-label="Choisir la carte vitrine du deck"${d.cards.length?'':' disabled'}>${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}${d.cards.length?'<i>Vitrine</i>':''}</button><div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${s.tot}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''} cartes ${dRulesPill(d)}</div>
+  <div class="dhero"><button class="dcov" data-act="dkcov" aria-label="Choisir la carte vitrine du deck"${d.cards.length?'':' disabled'}>${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}${d.cards.length?'<i>Vitrine</i>':''}</button><div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${dMain(d)}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''} cartes ${dRulesPill(d)}</div>
    ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
   ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns d3"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkshare">Partager</button><button class="btn alt" data-act="dkdel">Supprimer</button></div>`
    :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkbrowse">Ajouter +</button><button class="btn alt" data-act="dkedit">Modifier</button></div>`}
@@ -204,7 +206,7 @@ function dkBar(){let b=$('#dkbar');const d=DKPICK&&deckOf(DKPICK);
  if(!d||/^decks/.test(decodeURIComponent(route))){b?.remove();if(!d)DKPICK=null;document.body.classList.remove('dkpick');dkBack();return}
  document.body.classList.add('dkpick');dkBack();
  if(!b){b=document.createElement('div');b.id='dkbar';document.body.append(b)}
- const n=d.cards.reduce((a,c)=>a+c.q,0);
+ const n=dMain(d);
  b.innerHTML=`<span class="ic">${ICD.deck}</span><span class="t"><b>${esc(d.name)}</b><small>${n}${DSIZE[d.tcg]?' / '+DSIZE[d.tcg]:''}</small></span><button class="ok" data-act="dkdone">Terminé</button>`;dkPlace();dkMarks()}
 /* la barre du deck prend la place exacte du menu du bas (masqué pendant la construction) */
 function dkPlace(){const b=$('#dkbar'),k=$('#dock');if(!b||!k)return;const r=k.getBoundingClientRect();if(!r.height)return;Object.assign(b.style,{left:r.left+'px',width:r.width+'px',top:r.top+'px',height:r.height+'px',bottom:'auto',right:'auto'})}
