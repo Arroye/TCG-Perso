@@ -374,15 +374,22 @@ async function metaGet(k){if(META[k])return META[k];try{META[k]=await xget('meta
 async function metaDeck(k,i){const key=k+':'+i;if(METAD[key])return METAD[key];const M=await metaGet(k),a=M?.arch?.[i];if(!a)return null;let cards=[];
  if(k==='pokemon')cards=a.list.map(c=>({k:dKey(k,c),id:c.id,lid:c.lid,name:c.name,img:c.img||'',cat:c.cat,q:c.q,...(c.unk?{np:1}:{})}));
  else{const all=await xIndex(k).catch(()=>[]);for(const c of a.list){const L=all.filter(x=>String(x.lid).toUpperCase()===c.lid.toUpperCase()),b=L.find(x=>!/_p\d/.test(x.id)&&!/parall/i.test(x.name))||L[0];
-   cards.push(b?{k:dKey(k,b,b.lid),id:b.id,lid:b.lid,name:dName(b.name),img:b.img,cat:b.cat||c.cat,q:c.q,p:b.pn??null}:{k:k+':'+c.lid,id:k+':'+c.lid,lid:c.lid,name:c.name,img:'',cat:c.cat,q:c.q,unk:1})}}
- return METAD[key]={id:'meta-'+k+'-'+i,tcg:k,name:a.name,cards,meta:a}}
+   cards.push(b?{k:dKey(k,b,b.lid),id:b.id,lid:b.lid,name:dName(b.name),img:b.img,cat:b.cat||c.cat,q:c.q,p:b.pn??null,...(/leader/i.test(b.cat||c.cat||'')&&b.col?{col:String(b.col).replace(/\s*\/\s*/g,'/')}:{})}:{k:k+':'+c.lid,id:k+':'+c.lid,lid:c.lid,name:c.name,img:'',cat:c.cat,q:c.q,unk:1})}}
+ const cv=metaCover(k,a,cards),ld=k==='onepiece'&&cards.find(c=>c.k===cv&&!c.unk);
+ return METAD[key]={id:'meta-'+k+'-'+i,tcg:k,name:ld?ld.name.replace(/\s*\(.*\)$/,'').replace(/\.(?=\w\.)/g,' ').replace(/\.(?=\S)/g,'. ').replace(/\s+\./g,'.')+(ld.col?' '+ld.col:''):String(a.name).replace(/\.(?=\w\.)/g,' ').replace(/\.(?=\S)/g,'. ').replace(/\s+\./g,'.'),cards,meta:a,cover:cv}}
+/* vitrine d'un deck méta : le Pokémon qui donne son nom au deck (sa version ex de préférence), sinon le Leader ;
+   fixe, pour ne pas changer quand les prix arrivent */
+function metaCover(k,a,cards){if(k!=='pokemon')return (cards.find(c=>/leader/i.test(c.cat||''))||cards[0])?.k;
+ const P=cards.filter(c=>/pok/i.test(c.cat||'')),ws=String(a.name).split(/\s+/).filter(w=>w.length>2&&!/^(de|du|des|la|le)$/i.test(w));
+ for(const w of ws){const n=norm(w),L=P.filter(c=>norm(c.name).includes(n));if(L.length)return (L.find(c=>/\bex\b|-ex/i.test(c.name))||L[L.length-1]).k}
+ return (P.find(c=>/\bex\b|-ex/i.test(c.name))||P[0]||cards[0])?.k}
 async function metaList(){title('Decks');const ks=['pokemon','onepiece'].filter(k=>myTcgs().includes(k)||k===MTCG);if(!ks.includes(MTCG))MTCG=ks[0]||'pokemon';
  app.innerHTML=`<div class="view scroll dkw">${dkViewTabs()}<div class="dsort"><span>TCG</span>${['pokemon','onepiece'].map(k=>`<button data-act="mtcg" data-k="${k}" aria-pressed="${MTCG===k}">${esc(TCG[k].n)}</button>`).join('')}</div><div id="mtl" class="cl"><p class="hint">Chargement…</p></div></div>`;
  const k=MTCG,M=await metaGet(k);if(route!=='decks'||DKV!=='meta'||MTCG!==k)return;const box=$('#mtl');if(!box)return;
  if(!M?.arch?.length){box.innerHTML='<p class="hint">Pas encore de données pour ce TCG.</p>';return}
  const draw=async()=>{const rows=[];for(let i=0;i<M.arch.length;i++){const a=M.arch[i],d=await metaDeck(k,i);rows.push({a,d,i})}
   if(route!=='decks'||DKV!=='meta'||MTCG!==k||!$('#mtl'))return;
-  $('#mtl').innerHTML=rows.map(({a,d,i})=>{const s=d?dStats(d):null,ok=s&&s.have>=s.tot,img=d?dHero(d):'';return `<button class="dcard" data-go="decks-meta-${k}-${i}"><span class="dkr mrow"><b class="rk">${i+1}</b>${img?`<img alt="" loading="lazy" src="${esc(img)}">`:'<span class="ph"></span>'}<span><b>${esc(a.name)}</b><small>${String(a.share).replace('.',',')} % · ${a.wins} victoire${a.wins>1?'s':''}</small>${s?`<span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span>`:''}</span>${s?`<span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?eur(s.miss):''}</small></span>`:'<span></span>'}</span></button>`}).join('')+`<p class="hint" style="text-align:center">Limitless TCG · ${M.days} jours · ${M.decks} listes</p>`};
+  $('#mtl').innerHTML=rows.map(({a,d,i})=>{const s=d?dStats(d):null,ok=s&&s.have>=s.tot,img=d?dHero(d):'';return `<button class="dcard" data-go="decks-meta-${k}-${i}"><span class="dkr mrow"><b class="rk">${i+1}</b>${img?`<img alt="" loading="lazy" src="${esc(img)}">`:'<span class="ph"></span>'}<span><b>${esc(d?.name||a.name)}</b><small>${String(a.share).replace('.',',')} % · ${a.wins} victoire${a.wins>1?'s':''}</small>${s?`<span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span>`:''}</span>${s?`<span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?eur(s.miss):''}</small></span>`:'<span></span>'}</span></button>`}).join('')+`<p class="hint" style="text-align:center">Limitless TCG · ${M.days} jours · ${M.decks} listes</p>`};
  await draw()}
 async function metaPage(sub){const m=/^(\w+)-(\d+)$/.exec(sub);if(!m){go('decks');return}const d=await metaDeck(m[1],+m[2]);if(!d){go('decks');return}if(route!=='decks-meta-'+sub)return;
  title(d.name);const a=d.meta;
@@ -400,7 +407,7 @@ async function metaPage(sub){const m=/^(\w+)-(\d+)$/.exec(sub);if(!m){go('decks'
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
  const H={dkv:()=>{DKV=el.dataset.k;render()},mtcg:()=>{MTCG=el.dataset.k;render()},
   mtcard:()=>{const d=METAD[route.slice(11).replace(/-(\d+)$/,':$1')],L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i,null)},
-  mtcopy:()=>{const d=METAD[route.slice(11).replace(/-(\d+)$/,':$1')];if(!d)return;const n={id:uid(),tcg:d.tcg,name:d.name,cards:d.cards.map(c=>({...c})),u:Date.now()};DKL().push(n);save();DKV='mine';go('decks-'+n.id);toast('Deck copié dans tes decks.')}};
+  mtcopy:()=>{const d=METAD[route.slice(11).replace(/-(\d+)$/,':$1')];if(!d)return;const n={id:uid(),tcg:d.tcg,name:d.name,cards:d.cards.map(c=>({...c})),cover:d.cover,u:Date.now()};DKL().push(n);save();DKV='mine';go('decks-'+n.id);toast('Deck copié dans tes decks.')}};
  if(H[a]){ev.stopImmediatePropagation();ev.preventDefault();H[a]()}},true);
 /* popularité en tournoi dans la fiche jeu */
 function popKey(c){const t=DET[c.id]||{},k=tcgOf(c.id,S.cards[c.id]);if(k==='onepiece')return String(t.lid||c.lid||'').toUpperCase();if(k==='pokemon'){const sc=setCode(t.set||String(c.id).replace(/-[^-]+$/,''));return sc?sc+'-'+String(t.lid||c.lid||'').replace(/^0+/,''):''}return ''}

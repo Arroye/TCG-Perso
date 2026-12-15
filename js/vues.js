@@ -195,7 +195,7 @@ let searchQ='',searchT,searchSeq=0,SRES=[],ST='all';
 const XIDX={};
 /* index d'un TCG à listes locales : toutes ses extensions chargées une fois */
 async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const all=[];
- await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name})});
+ await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name,cat:c.cat,col:c.x?.col})});
  return XIDX[k]=all}
 function vSearch(){
  title(FRIEND?'Chez '+FRIEND.pseudo:'Recherche');tools(FRIEND?'':`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf0" hidden></label>`);
