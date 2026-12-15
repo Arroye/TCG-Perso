@@ -263,8 +263,22 @@ function gfDraw(){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},e=
   <div class="wr">${(g.weak||[]).length?`<div>Faiblesse<b>${g.weak.map(w=>enChip(w.t,w.v)).join(' ')}</b></div>`:'<div>Faiblesse<b>—</b></div>'}${(g.res||[]).length?`<div>Résistance<b>${g.res.map(w=>enChip(w.t,w.v)).join(' ')}</b></div>`:''}<div>Retraite<b>${g.ret?Array.from({length:g.ret},()=>enDot('Incolore')).join(''):'0'}</b></div></div>`
  :g?.eff?`<div class="ghd">Effet</div><div class="atk"><p>${esc(g.eff)}</p></div>`
  :t.eff?`<div class="ghd">Effet</div><div class="atk"><p>${esc(t.eff)}</p></div>`
- :`<p class="hint">${k==='pokemon'?'Chargement de la carte…':'Le texte de cette carte arrivera avec une prochaine mise à jour.'}</p>`}
- <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`)}
+ :k==='pokemon'?'<p class="hint">Chargement…</p>':''}
+ <div class="ghd" id="gfvh"${VERS[gfVKey(k,c,t)]?.length>1?'':' hidden'}>Autres versions</div><div class="gfv" id="gfv">${gfVersHTML(k,c,t)}</div>
+ <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`);gfVersLoad(k,c,t)}
+/* les autres versions de la même carte, pour choisir celle qu'on met dans le deck */
+const VERS={};
+const gfVKey=(k,c,t)=>k+':'+(k==='onepiece'?String(t.lid||c.lid||'').toUpperCase():norm(dName(t.name||c.name)));
+function gfVersHTML(k,c,t){const L=VERS[gfVKey(k,c,t)];if(!L||L.length<2)return '';const d=GF.deckId&&deckOf(GF.deckId);
+ return L.map((v,i)=>{const x=d?.cards.find(y=>y.k===dKey(k,v,v.lid)),on=v.id===c.id;return `<button data-act="gfver" data-i="${i}" aria-pressed="${on}" aria-label="${esc(v.name)} ${esc(v.lid||'')}"><img alt="" loading="lazy" src="${esc(cImg(v.id,v.img,'low'))}">${x?`<i>×${x.q}</i>`:''}<small>${esc(v.set||v.lid||'')}</small></button>`}).join('')}
+async function gfVersLoad(k,c,t){const key=gfVKey(k,c,t);if(VERS[key])return;VERS[key]=[];let L=[];
+ try{if(k==='pokemon'){const nm=dName(t.name||c.name);const r=await api('/cards?name='+encodeURIComponent(nm));L=(r||[]).filter(x=>norm(x.name)===norm(nm)).map(x=>({id:x.id,lid:x.localId,name:x.name,img:pkImg(x),set:x.id.replace(/-[^-]+$/,'').toUpperCase()})).reverse()}
+  else{const all=await xIndex(k),lid=String(t.lid||c.lid||'').toUpperCase(),nm=norm(dName(t.name||c.name));L=all.filter(x=>k==='onepiece'?String(x.lid).toUpperCase()===lid:norm(dName(x.name))===nm).map(x=>({id:x.id,lid:x.lid,name:x.name,img:x.img,set:/parall/i.test(x.name)?'Parallèle':(x.set||x.lid)}))}}catch(e){}
+ if(!L.some(x=>x.id===c.id))L.unshift({id:c.id,lid:t.lid||c.lid,name:t.name||c.name,img:t.img||c.img});
+ VERS[key]=L.slice(0,60);if(GF&&$('#gfv')){$('#gfv').innerHTML=gfVersHTML(k,GF.list[GF.i],DET[GF.list[GF.i].id]||{});$('#gfvh').hidden=VERS[key].length<2;$('#gfv [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}}
+function gfVer(i){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},k=tcgOf(c.id,S.cards[c.id]),L=VERS[gfVKey(k,c,t)];const v=L?.[i];if(!v)return;
+ const nl=F.list.slice();nl[F.i]={id:v.id,name:v.name,lid:v.lid,img:v.img};GF.list=nl;gfDraw();
+ (async()=>{try{if(k==='pokemon'){if(!DET[v.id]?.g){delete DET[v.id];await detail(v.id)}}else await deckDetail(k,{id:v.id,lid:v.lid})}catch(e){}if(GF&&GF.list[GF.i].id===v.id)gfDraw()})()}
 function gfQ(dd){const F=GF,d=F&&deckOf(F.deckId);if(!d)return;const c=F.list[F.i],dc=dCardOf(c);let x=d.cards.find(y=>y.k===dc.k);
  if(dd>0){const no=dCanAdd(d,dc);if(no){toast(no);return}if(!x){x=Object.assign(dc,{q:0});d.cards.push(x)}x.q++;if(DKPICK)DKUNDO.push(dc.k)}else if(x){x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x)}
  d.u=Date.now();save(true);Drive?.schedule?.();gfDraw();if(DKPICK)dkBar()}
@@ -307,4 +321,5 @@ function dRulesHTML(d){if(!d.cards.length)return '';const W=dRules(d);
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
  if(a==='gfq'){ev.stopImmediatePropagation();gfQ(+el.dataset.d)}
+ else if(a==='gfver'){ev.stopImmediatePropagation();gfVer(+el.dataset.i)}
  else if(a==='gfmarket'){ev.stopImmediatePropagation();const F=GF;closeSheet();if(F)openCard(F.list,F.i)}},true);

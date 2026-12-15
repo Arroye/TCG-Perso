@@ -833,3 +833,10 @@ body.dkpick #dock{visibility:hidden}
 .slot .dkm b{display:block;width:12px;height:3px;border-radius:2px;background:#c8102e}
 .slot .dkm:active{scale:.9}
 #back.dkx{color:#c8102e!important}#back.dkx svg{filter:none!important}
+.gfv{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}.gfv::-webkit-scrollbar{display:none}
+.gfv:empty{display:none}
+.gfv button{flex:none;width:78px;display:grid;gap:3px;justify-items:center;position:relative;padding:0;scroll-snap-align:center}
+.gfv img{width:78px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:var(--soft);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.gfv button[aria-pressed=true] img{outline:3px solid #2d2926;outline-offset:2px}
+.gfv small{font-size:10.5px;color:var(--xmut);font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gfv i{position:absolute;right:4px;top:4px;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:9px;background:#2d2926;color:#f6ead2}
