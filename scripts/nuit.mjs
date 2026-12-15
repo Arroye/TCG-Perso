@@ -880,6 +880,68 @@ if (only.startsWith('audit:')) {
   for (const m of miss) report.push('  sans image : ' + m);
 }
 // diagnostic des produits scellés Cardmarket : « cm-probe » (rien n'est modifié)
+/* ---------- decks méta et popularité des cartes (Limitless TCG, 30 derniers jours) ---------- */
+async function meta() {
+  const L = 'https://play.limitlesstcg.com/api', since = Date.now() - 30 * 864e5, dir = path.join(ROOT, 'meta');
+  await fs.mkdir(dir, { recursive: true });
+  // codes d'extension Pokémon TCG Live → extensions TCGdex (table de l'appli)
+  const src = await fs.readFile(path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'js', 'base.js'), 'utf8');
+  const PCD = JSON.parse(/const PCD=(\[.*?\]);/s.exec(src)[1]); const CODE = {}; for (const [, , Ls] of PCD) for (const [k, , ids] of Ls) CODE[k] = ids;
+  const SETS = {};
+  const pkSet = async id => SETS[id] ??= (await getJSON('https://api.tcgdex.net/v2/fr/sets/' + encodeURIComponent(id)).catch(() => null))?.cards || [];
+  const EN = { Grass: 'Plante', Fire: 'Feu', Water: 'Eau', Lightning: 'Électrique', Psychic: 'Psy', Fighting: 'Combat', Darkness: 'Obscurité', Metal: 'Métal', Fairy: 'Fée' };
+  async function pkCard(c) {
+    for (const id of CODE[c.set] || []) { const b = (await pkSet(id)).find(x => String(x.localId).replace(/^0+/, '').toLowerCase() === String(c.number).replace(/^0+/, '').toLowerCase()); if (b) return { id: b.id, lid: b.localId, name: b.name, img: b.image || '' }; }
+    const m = /^(\w+) Energy$/.exec(c.name); if (m && EN[m[1]]) return { id: 'pokemon:energie-' + m[1].toLowerCase(), lid: '', name: `Énergie ${EN[m[1]]} de base`, img: '', unk: 1 };
+    return { id: 'pokemon:' + c.set + '-' + c.number, lid: c.set + ' ' + c.number, name: c.name, img: '', unk: 1 };
+  }
+  for (const [game, tcg, minP] of [['PTCG', 'pokemon', 32], ['OP', 'onepiece', 24]]) {
+    try {
+      const T = [];
+      for (let page = 1; page <= 8 && T.length < 60; page++) {
+        const r = await getJSON(`${L}/tournaments?game=${game}${game === 'PTCG' ? '&format=STANDARD' : ''}&limit=50&page=${page}`).catch(() => []);
+        if (!r?.length) break;
+        for (const t of r) if (Date.parse(t.date) >= since && t.players >= minP) T.push(t);
+        if (Date.parse(r[r.length - 1].date) < since) break;
+        await sleep(400);
+      }
+      const decks = [];
+      for (const t of T.slice(0, 60)) {
+        const st = await getJSON(`${L}/tournaments/${t.id}/standings`).catch(() => []);
+        for (const x of st || []) if (x.decklist && x.deck?.id) decks.push({ t, x });
+        await sleep(400);
+      }
+      if (decks.length < 30) { report.push(`Méta ${tcg} : trop peu de listes (${decks.length})`); continue; }
+      const cardsOf = x => game === 'PTCG' ? ['pokemon', 'trainer', 'energy'].flatMap(k => (x.decklist[k] || []).map(c => ({ ...c, cat: { pokemon: 'Pokémon', trainer: 'Dresseur', energy: 'Énergie' }[k] })))
+        : [...(x.decklist.leader ? [{ ...x.decklist.leader, count: 1, cat: 'LEADER' }] : []), ...['character', 'event', 'stage'].flatMap(k => (x.decklist[k] || []).map(c => ({ ...c, cat: { character: 'PERSONNAGE', event: 'ÉVÉNEMENT', stage: 'LIEU' }[k] })))];
+      // popularité : part des listes qui jouent la carte (Pokémon par nom anglais, One Piece par numéro), et nombre moyen
+      const key = c => game === 'PTCG' ? c.name.toLowerCase() : `${c.set}-${c.number}`;
+      const pop = {}, prints = {};
+      for (const { x } of decks) { const seen = {}; for (const c of cardsOf(x)) { const k = key(c); seen[k] = (seen[k] || 0) + (c.count || 1); (prints[k] ??= new Set()).add(`${c.set}-${c.number}`); } for (const [k, q] of Object.entries(seen)) { (pop[k] ??= [0, 0]); pop[k][0]++; pop[k][1] += q; } }
+      const cards = {};
+      for (const [k, [n, q]] of Object.entries(pop)) { if (n / decks.length < 0.01) continue; const v = [Math.round(n / decks.length * 1000) / 10, Math.round(q / n * 10) / 10]; for (const pr of prints[k]) cards[pr] = v; }
+      // archétypes : part, top 8, victoires ; liste type = meilleure place dans le plus gros tournoi
+      const A = {};
+      for (const d of decks) { const a = A[d.x.deck.id] ??= { id: d.x.deck.id, name: d.x.deck.name, n: 0, top8: 0, wins: 0, best: null }; a.n++; if (d.x.placing <= 8) a.top8++; if (d.x.placing === 1) a.wins++;
+        const sc = (d.x.placing || 999) / Math.log2(d.t.players + 1); if (!a.best || sc < a.bestSc) { a.best = d; a.bestSc = sc; } }
+      const arch = Object.values(A).sort((a, b) => b.n - a.n).slice(0, 12);
+      for (const a of arch) {
+        const list = [];
+        for (const c of cardsOf(a.best.x)) {
+          let r;
+          if (game === 'PTCG') r = await pkCard(c);
+          else { const lid = `${c.set}-${c.number}`; r = { id: '', lid, name: c.name, img: '' }; }
+          const o = list.find(y => (y.id && y.id === r.id) || (!r.id && y.lid === r.lid)); if (o) o.q += c.count || 1; else list.push({ ...r, q: c.count || 1, cat: c.cat });
+        }
+        Object.assign(a, { share: Math.round(a.n / decks.length * 1000) / 10, from: { t: a.best.t.name, date: a.best.t.date.slice(0, 10), place: a.best.x.placing, players: a.best.t.players }, list });
+        delete a.best; delete a.bestSc;
+      }
+      await writeJSON(path.join(dir, tcg + '.json'), { tcg, updated: ymd(), days: 30, decks: decks.length, tournaments: T.length, arch, cards });
+      report.push(`Méta ${tcg} : ${T.length} tournois, ${decks.length} listes, ${arch.length} decks, ${Object.keys(cards).length} cartes suivies`);
+    } catch (e) { report.push(`Méta ${tcg} : erreur ${e.message}`); }
+  }
+}
+if (only === 'meta') await meta();
 if (only === 'meta-probe') {
   const L = 'https://play.limitlesstcg.com/api', cut = (o, n = 1500) => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 120 ? v.slice(0, 120) + '…' : v).slice(0, n);
   try { const g = await getJSON(L + '/games'); report.push('Limitless · jeux : ' + cut((g || []).map(x => ({ id: x.id, name: x.name, formats: x.formats && Object.keys(x.formats).slice(0, 6) })), 2500)); } catch (e) { report.push('Limitless games : ' + e.message); }
@@ -1004,6 +1066,7 @@ if (only === 'all' || only === 'data' || only === 'prices') {
   await narutoPrices(want).catch(e => report.push('Naruto · prix : erreur ' + e.message));
 }
 if (only === 'all' || only === 'data' || only === 'prices' || only === 'packs') await cmOnePiece().catch(e => report.push('One Piece · prix Cardmarket : erreur ' + e.message));
+if (only === 'all') await meta().catch(e => report.push('Méta : erreur ' + e.message));
 if (only === 'all' || only === 'data' || only === 'prices' || only === 'packs') await packTable().catch(e => report.push('Prix des boosters : erreur ' + e.message));
 if (g && (only === 'all' || only === 'prices')) {
   await prices(g.S);
