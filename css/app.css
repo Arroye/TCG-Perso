@@ -862,3 +862,10 @@ body.dkpick #dock{visibility:hidden}
 .ghd .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .ghd .n{float:right;letter-spacing:0;text-transform:none;font-weight:600}
 .reset{justify-self:center;font-size:14px;font-weight:700;color:#6b625a;padding:10px;background:none;border:0}
+
+/* autres versions : flèches et versions non possédées en grisé */
+.gfvw{position:relative;min-width:0;max-width:100%;overflow:hidden}.gfvw:has(.gfv:empty){display:none}
+.gfvw .gfv{padding-left:30px;padding-right:30px;scroll-padding:0 30px}
+.gfa{position:absolute;top:calc(50% - 26px);z-index:2;width:30px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:rgba(45,41,38,.82);color:#f6ead2;padding:0}
+.gfa.l{left:0}.gfa.r{right:0}
+.gfv button.no img{filter:grayscale(1) opacity(.55)}

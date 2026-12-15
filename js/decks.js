@@ -294,18 +294,19 @@ function gfDraw(){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},e=
  :t.eff?`<div class="ghd">Effet</div><div class="atk"><p>${esc(t.eff)}</p></div>`
  :k==='pokemon'?'<p class="hint">Chargement…</p>':''}
  ${popHTML(c)}
- <div class="ghd" id="gfvh"${VERS[gfVKey(k,c,t)]?.length>1?'':' hidden'}>Autres versions</div><div class="gfv" id="gfv">${gfVersHTML(k,c,t)}</div>
+ <div class="ghd" id="gfvh"${VERS[gfVKey(k,c,t)]?.length>1?'':' hidden'}>Autres versions</div><div class="gfvw"><button class="gfa l" data-act="gfvs" data-d="-1" aria-label="Versions précédentes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><div class="gfv" id="gfv">${gfVersHTML(k,c,t)}</div><button class="gfa r" data-act="gfvs" data-d="1" aria-label="Versions suivantes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
  <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`);gfVersLoad(k,c,t)}
 /* les autres versions de la même carte, pour choisir celle qu'on met dans le deck */
 const VERS={};
+function gfvCenter(){const g=$('#gfv'),b=g?.querySelector('[aria-pressed=true]');if(g&&b)g.scrollLeft=b.offsetLeft-(g.clientWidth-b.offsetWidth)/2}
 const gfVKey=(k,c,t)=>k+':'+(k==='onepiece'?String(t.lid||c.lid||'').toUpperCase():norm(dName(t.name||c.name)));
 function gfVersHTML(k,c,t){const L=VERS[gfVKey(k,c,t)];if(!L||L.length<2)return '';const d=GF.deckId&&deckOf(GF.deckId);
- return L.map((v,i)=>{const x=d?.cards.find(y=>y.k===dKey(k,v,v.lid)),on=v.id===c.id;return `<button data-act="gfver" data-i="${i}" aria-pressed="${on}" aria-label="${esc(v.name)} ${esc(v.lid||'')}"><img alt="" loading="lazy" src="${esc(cImg(v.id,v.img,'low'))}">${x?`<i>×${x.q}</i>`:''}<small>${esc(v.set||v.lid||'')}</small></button>`}).join('')}
+ return L.map((v,i)=>{const x=d?.cards.find(y=>y.k===dKey(k,v,v.lid)),on=v.id===c.id,own=qty(S.cards[v.id])>0;return `<button data-act="gfver" data-i="${i}" aria-pressed="${on}"${own?'':' class="no"'} aria-label="${esc(v.name)} ${esc(v.lid||'')}"><img alt="" loading="lazy" src="${esc(cImg(v.id,v.img,'low'))}">${x?`<i>×${x.q}</i>`:''}<small>${esc(v.set||v.lid||'')}</small></button>`}).join('')}
 async function gfVersLoad(k,c,t){const key=gfVKey(k,c,t);if(VERS[key])return;VERS[key]=[];let L=[];
  try{if(k==='pokemon'){const nm=dName(t.name||c.name);const r=await api('/cards?name='+encodeURIComponent(nm));L=(r||[]).filter(x=>norm(x.name)===norm(nm)).map(x=>({id:x.id,lid:x.localId,name:x.name,img:pkImg(x),set:x.id.replace(/-[^-]+$/,'').toUpperCase()})).reverse()}
   else{const all=await xIndex(k),lid=String(t.lid||c.lid||'').toUpperCase(),nm=norm(dName(t.name||c.name));L=all.filter(x=>k==='onepiece'?String(x.lid).toUpperCase()===lid:norm(dName(x.name))===nm).map(x=>({id:x.id,lid:x.lid,name:x.name,img:x.img,set:/parall/i.test(x.name)?'Parallèle':(x.set||x.lid)}))}}catch(e){}
  if(!L.some(x=>x.id===c.id))L.unshift({id:c.id,lid:t.lid||c.lid,name:t.name||c.name,img:t.img||c.img});
- VERS[key]=L.slice(0,60);if(GF&&$('#gfv')){$('#gfv').innerHTML=gfVersHTML(k,GF.list[GF.i],DET[GF.list[GF.i].id]||{});$('#gfvh').hidden=VERS[key].length<2;$('#gfv [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}}
+ VERS[key]=L.slice(0,60);if(GF&&$('#gfv')){$('#gfv').innerHTML=gfVersHTML(k,GF.list[GF.i],DET[GF.list[GF.i].id]||{});$('#gfvh').hidden=VERS[key].length<2;gfvCenter()}}
 function gfVer(i){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},k=tcgOf(c.id,S.cards[c.id]),L=VERS[gfVKey(k,c,t)];const v=L?.[i];if(!v)return;
  const nl=F.list.slice();nl[F.i]={id:v.id,name:v.name,lid:v.lid,img:v.img};GF.list=nl;gfDraw();
  (async()=>{try{if(k==='pokemon'){if(!DET[v.id]?.g){delete DET[v.id];await detail(v.id)}}else await deckDetail(k,{id:v.id,lid:v.lid})}catch(e){}if(GF&&GF.list[GF.i].id===v.id)gfDraw()})()}
@@ -352,6 +353,7 @@ function dRulesHTML(d){if(!d.cards.length)return '';const W=dRules(d);
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
  if(a==='gfq'){ev.stopImmediatePropagation();gfQ(+el.dataset.d)}
  else if(a==='gfver'){ev.stopImmediatePropagation();gfVer(+el.dataset.i)}
+ else if(a==='gfvs'){ev.stopImmediatePropagation();const g=$('#gfv');if(g)g.scrollBy({left:+el.dataset.d*g.clientWidth*.8,behavior:'smooth'})}
  else if(a==='gfmarket'){ev.stopImmediatePropagation();const F=GF;closeSheet();if(F)openCard(F.list,F.i)}},true);
 
 /* ---------- decks méta (Limitless TCG) ---------- */
