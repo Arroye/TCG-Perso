@@ -90,8 +90,16 @@ function rhCard(c, set) {
     pn: first(cmN?.trend, cmN?.eur, cmN?.avg, cmN?.low, cm.eur),
     pf: first(cmF?.trend, cmF?.eur, cmF?.avg, cmF?.low, cm.eur_foil),
     foil: fin.length ? fin.some(f => /foil/i.test(f)) : true,
-    nonfoil: fin.length ? fin.some(f => !/foil/i.test(f)) : true
+    nonfoil: fin.length ? fin.some(f => !/foil/i.test(f)) : true,
+    x: rbText(c)
   };
+}
+/* texte de jeu Riftbound (fiche « jeu » des decks) : on prend ce que la source donne, sous ses différents noms */
+function rbText(c) {
+  const t = v => v == null ? '' : String(Array.isArray(v) ? v.join(', ') : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const x = { cost: t(c.energy ?? c.cost ?? c.mana_cost), pow: t(c.might ?? c.power), dom: t(c.domains ?? c.domain ?? c.colors), tags: t(c.tags ?? c.subtypes ?? c.supertypes), eff: t(c.oracle_text ?? c.rules_text ?? c.text ?? c.effect ?? c.description) };
+  for (const k of Object.keys(x)) if (!x[k]) delete x[k];
+  return Object.keys(x).length ? x : undefined;
 }
 async function riftbound() {
   const dir = path.join(ROOT, 'riftbound');
@@ -119,6 +127,7 @@ async function riftbound() {
   out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'RiftHunt', sets: out });
   report.push(`Riftbound : ${out.length} extensions, ${out.reduce((a, s) => a + s.total, 0)} cartes`);
+  try { const one = listOf(await getJSON(`${RH}/cards/search?q=${encodeURIComponent('set:' + (out[0]?.id || 'ogn'))}&unique=prints`))[0]; report.push('Riftbound · champs source : ' + Object.keys(one || {}).join(',').slice(0, 400)); } catch (e) {}
 }
 
 
@@ -199,7 +208,9 @@ async function naruto(owned) {
       let k = lid, i = 2; while (seen.has(k)) k = lid + '-' + i++;
       seen.add(k);
       const nm = [c.Title, c.Version].filter(Boolean).join(' – ');
-      cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r) });
+      const nt = v => v == null ? '' : String(Array.isArray(v) ? v.join(', ') : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const nx = { cost: nt(c.Chakra ?? c.Cost ?? c.ChakraCost), pow: nt(c.Power ?? c.Strength), kw: nt(c.Keywords ?? c.Keyword), eff: nt(c.Effect ?? c.Text ?? c.Ability ?? c.Description) }; for (const q of Object.keys(nx)) if (!nx[q]) delete nx[q];
+      cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r), ...(Object.keys(nx).length ? { x: nx } : {}) });
     }
     for (const c of cards) { const o = (prev.cards || []).find(x => x.id === c.id); if (o) Object.assign(c, { pn: o.pn ?? null, pf: o.pf ?? null, ...(o.vt ? { vt: o.vt, vs: o.vs } : {}) }); }
     if (!cards.length) continue;
@@ -214,7 +225,7 @@ async function naruto(owned) {
   }
   out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'galerie officielle Naruto Mythos', sets: out });
-  report.push(`Naruto : ${out.map(s => s.id + ' ' + s.total).join(', ')} cartes`);
+  report.push(`Naruto : ${out.map(s => s.id + ' ' + s.total).join(', ')} cartes · champs source : ${Object.keys(all[0] || {}).join(',').slice(0, 300)}`);
 }
 
 /* ---------- Naruto Mythos : prix ValoTCG (clé gratuite « Sandbox » : 500 crédits par mois, 1 crédit par prix) ----------
@@ -517,6 +528,7 @@ async function getText(url) {
   }
   throw new Error('échec répété ' + url);
 }
+let OPX = 0;
 const variantLabel = id => { const m = /_p(\d+)$/.exec(id); return m ? ` (parallèle${m[1] > 1 ? ' ' + m[1] : ''})` : /_r(\d+)$/.test(id) ? ' (réimpression)' : ''; };
 async function onepiece() {
   const dir = path.join(ROOT, 'onepiece');
@@ -537,7 +549,10 @@ async function onepiece() {
       const info = [...(/<div class="infoCol">([\s\S]*?)<\/div>/.exec(b)?.[1] || '').matchAll(/<span>([\s\S]*?)<\/span>/g)].map(x => unhtml(x[1]));
       const nm = unhtml(/<div class="cardName">([\s\S]*?)<\/div>/.exec(b)?.[1]);
       const src = /data-src="([^"]+)"/.exec(b)?.[1] || '';
-      cards.push({ id: 'onepiece:' + id, lid: info[0] || id, name: nm + variantLabel(id), img: src ? new URL(src.split('?')[0], OPFR + '/cardlist/').href : '', rar: info[1] || '', cat: info[2] || '', pn: null, pf: null });
+      const fld = cls => { const h = new RegExp(`<div class="${cls}">([\\s\\S]*?)<\\/div>`).exec(b)?.[1]; if (h == null) return ''; const alt = cls === 'attribute' ? (/<i>([\s\S]*?)<\/i>/.exec(h)?.[1] || /alt="([^"]+)"/.exec(h)?.[1] || '') : ''; const v = unhtml((alt || h).replace(/<h3>[\s\S]*?<\/h3>/, '')); return /^[-–]$/.test(v) ? '' : v; };
+      const x = { cost: fld('cost'), attr: fld('attribute'), pow: fld('power'), ctr: fld('counter'), col: fld('color'), type: fld('feature'), eff: fld('text'), trig: fld('trigger') };
+      for (const k of Object.keys(x)) if (!x[k]) delete x[k];
+      cards.push({ id: 'onepiece:' + id, lid: info[0] || id, name: nm + variantLabel(id), img: src ? new URL(src.split('?')[0], OPFR + '/cardlist/').href : '', rar: info[1] || '', cat: info[2] || '', pn: null, pf: null, ...(Object.keys(x).length ? { x } : {}) }); if (x.eff || x.pow) OPX++;
     }
     // image officielle du booster : page produit de la série
     let packs = [];
@@ -575,7 +590,7 @@ async function onepiece() {
   // les anciennes listes PokéWallet (identifiants op_…) sont remplacées
   for (const f of await fs.readdir(dir).catch(() => [])) if (f.endsWith('.json') && !/^(sets|images|don|vis|vis-src)\.json$/.test(f) && !out.some(s => s.id + '.json' === f)) await fs.unlink(path.join(dir, f));
   await writeJSON(path.join(dir, 'sets.json'), { updated: ymd(), source: 'site officiel One Piece Card Game', sets: out });
-  report.push(`One Piece : ${out.length} séries, ${out.reduce((a, s) => a + s.total, 0)} cartes (site officiel)`);
+  report.push(`One Piece : ${out.length} séries, ${out.reduce((a, s) => a + s.total, 0)} cartes (site officiel), ${OPX} avec texte de jeu`);
 }
 
 /* prix Cardmarket d'une carte One Piece : recherche PokéWallet par numéro */

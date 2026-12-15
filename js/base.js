@@ -1,4 +1,4 @@
-const APPV=227;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=228;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -198,7 +198,7 @@ async function xget(p){for(const b of [...new Set([DATA,'data/'])]){try{const r=
 async function xSets(k){if(XS[k])return XS[k];const c=LS.get('ctcg-x-'+k,null);if(c&&Date.now()-c.t<6*36e5)return XS[k]=c.v;
  try{const v=await xget(k+'/sets.json');XS[k]=v;cacheSet('ctcg-x-'+k,{t:Date.now(),v});return v}catch(e){if(c)return XS[k]=c.v;throw e}}
 function xDet(c,k,v){const has={n:c.nonfoil!==false,h:k==='riftbound'&&c.foil!==false,r:false};if(!has.n&&!has.h)has.n=true;
- return{id:c.id,lid:c.lid,name:c.name,img:c.img,rar:c.rar,cat:c.cat,set:v.id,setName:v.name,tcg:k,has,cm:c.pn!=null||c.pf!=null?{trend:c.pn,th:c.pf}:null,pz:{pn:c.pn,ph:c.pf??c.pn,pr:c.pn}}}
+ return{id:c.id,lid:c.lid,name:c.name,img:c.img,rar:c.rar,cat:c.cat,set:v.id,setName:v.name,tcg:k,has,cm:c.pn!=null||c.pf!=null?{trend:c.pn,th:c.pf}:null,pz:{pn:c.pn,ph:c.pf??c.pn,pr:c.pn},x:c.x||null}}
 async function xSet(k,id){const key=k+'/'+id;const v=XF[key]||(XF[key]=await xget(`${k}/${encodeURIComponent(id)}.json`));
  if(k==='onepiece'){const m=await xImgs(k);for(const c of v.cards)c.img=m[c.id]?REPO+m[c.id]:c.img}
  for(const c of v.cards)if(!DET[c.id])DET[c.id]=xDet(c,k,v);return v}

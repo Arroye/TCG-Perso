@@ -840,3 +840,4 @@ body.dkpick #dock{visibility:hidden}
 .gfv button[aria-pressed=true] img{outline:3px solid #2d2926;outline-offset:2px}
 .gfv small{font-size:10.5px;color:var(--xmut);font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gfv i{position:absolute;right:4px;top:4px;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:9px;background:#2d2926;color:#f6ead2}
+.atk .kwd{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;padding:0 6px;border-radius:5px;background:#b8322a;color:#fff;margin:0 1px;line-height:1.6}
