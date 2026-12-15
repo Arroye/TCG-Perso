@@ -122,9 +122,9 @@ function xCat(k,x){const id=String(x.id).toLowerCase(),n=String(x.name||'');
  if(k==='onepiece'){const t=String(x.kind||'').toUpperCase();return /PROMO/.test(t)||/^promo/.test(id)?'pr':/DECK/.test(t)?'deck':t==='BOOSTER'?'ext':t?'hs':/^st/.test(id)?'deck':/^(eb|prb)/.test(id)?'hs':'ext'}
  if(k==='riftbound')return /promo/i.test(n)||['pr','opp','jdg'].includes(id)?'pr':RBEXT.has(id)||(x.total||0)>=150?'ext':'hs';
  return 'ext'}
-/* date de sortie : extension pas encore sortie → visible (non accessible) 7 jours avant, sinon masquée */
+/* date de sortie : extension pas encore sortie → visible (non accessible) 15 jours avant, sinon masquée */
 const xDate=(k,x)=>String((k==='onepiece'?OPDATE[x.id]:x.date)||'').slice(0,10);
-function relOf(d){d=String(d||'').slice(0,10);if(!/^\d{4}(-\d\d){0,2}$/.test(d))return 'ok';const t=Date.parse((d+'-01-01').slice(0,10)+'T00:00:00'),n=Date.now();return t<=n?'ok':t-n<=7*864e5?'soon':'hide'}
+function relOf(d){d=String(d||'').slice(0,10);if(!/^\d{4}(-\d\d){0,2}$/.test(d))return 'ok';const t=Date.parse((d+'-01-01').slice(0,10)+'T00:00:00'),n=Date.now();return t<=n?'ok':t-n<=15*864e5?'soon':'hide'}
 function xRel(k,x){return relOf(xDate(k,x))}
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
