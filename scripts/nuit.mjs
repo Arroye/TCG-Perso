@@ -950,6 +950,11 @@ async function meta() {
   }
 }
 if (only === 'meta') await meta();
+// images à télécharger une fois (liste dans data/img-get.json) → img/src-dl/, pour retouche
+if (only === 'img-get') {
+  const L = await readJSON(path.join(ROOT, 'img-get.json'), []), out = path.resolve(ROOT, '..', 'img', 'src-dl'); await fs.mkdir(out, { recursive: true });
+  for (const x of L) { try { const r = await fetch(x.url, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status); const b = Buffer.from(await r.arrayBuffer()); await fs.writeFile(path.join(out, path.basename(x.out)), b); report.push(`Image ${x.out} : ${b.length} octets`); } catch (e) { report.push(`Image ${x.out} : erreur ${e.message}`); } }
+}
 if (only === 'meta-probe') {
   const L = 'https://play.limitlesstcg.com/api', cut = (o, n = 1500) => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 120 ? v.slice(0, 120) + '…' : v).slice(0, n);
   try { const g = await getJSON(L + '/games'); report.push('Limitless · jeux : ' + cut((g || []).map(x => ({ id: x.id, name: x.name, formats: x.formats && Object.keys(x.formats).slice(0, 6) })), 2500)); } catch (e) { report.push('Limitless games : ' + e.message); }
