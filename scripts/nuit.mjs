@@ -209,7 +209,7 @@ async function naruto(owned) {
       seen.add(k);
       const nm = [c.Title, c.Version].filter(Boolean).join(' – ');
       const nt = v => v == null ? '' : String(Array.isArray(v) ? v.join(', ') : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      const nx = { cost: nt(c.Chakra ?? c.Cost ?? c.ChakraCost), pow: nt(c.Power ?? c.Strength), kw: nt(c.Keywords ?? c.Keyword), eff: nt(c.Effect ?? c.Text ?? c.Ability ?? c.Description) }; for (const q of Object.keys(nx)) if (!nx[q]) delete nx[q];
+      const nx = { cost: nt(c.Chakra ?? c.Cost ?? c.ChakraCost), pow: nt(c.Power ?? c.Strength), kw: nt([c.Keyword1, c.Keyword2].filter(Boolean).join(', ') || c.Keywords), eff: nt(c.Effect ?? c.Text ?? c.Ability ?? c.Description) }; for (const q of Object.keys(nx)) if (!nx[q]) delete nx[q];
       cards.push({ id: `naruto:${S.id}-${k}`, lid: k, name: nm, img: c.Image || '', rar: NRAR[r] || r, cat: c.CardType === 'Mission' || ms ? 'Mission' : (c.Group || ''), pn: null, pf: null, _o: NORD.indexOf(r), ...(Object.keys(nx).length ? { x: nx } : {}) });
     }
     for (const c of cards) { const o = (prev.cards || []).find(x => x.id === c.id); if (o) Object.assign(c, { pn: o.pn ?? null, pf: o.pf ?? null, ...(o.vt ? { vt: o.vt, vs: o.vs } : {}) }); }
