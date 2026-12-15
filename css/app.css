@@ -870,3 +870,4 @@ body.dkpick #dock{visibility:hidden}
 .gfa.l{left:0}.gfa.r{right:0}
 .gfv button.no img{filter:grayscale(1) opacity(.55)}
 .gfvw.fit .gfa{display:none}.gfvw.fit .gfv{padding-left:2px;padding-right:2px}
+.gf .tags .tpop{background:rgba(184,50,42,.13);color:#9c2a23;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.gf .tags .tpop svg{flex:none}
