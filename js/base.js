@@ -1,4 +1,4 @@
-const APPV=237;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=238;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
