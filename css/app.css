@@ -874,3 +874,7 @@ body.dkpick #dock{visibility:hidden}
 /* le cadre de la version choisie dépasse de 5 px : marge pour qu'il ne soit pas coupé */
 .gfvw .gfv{padding-top:6px;padding-bottom:8px;margin:0}
 .gfvw.fit .gfv{padding-left:6px;padding-right:6px}
+/* séries Pokémon : nombre d'extensions sous le logo */
+.band .lgw{flex:none;display:grid;justify-items:center;gap:1px;position:relative}
+.band .lgc{font-size:11px;font-weight:700;color:var(--xmut,#8a8077);white-space:nowrap;line-height:1.1}
+@media(max-width:430px){.band .lgc{font-size:10.5px}}

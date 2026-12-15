@@ -146,7 +146,7 @@ async function needSeries(){
 }
 const CMPL=`<span class="cmpl">${'★'} Complète</span>`;
 function band(o){const dn=o.pct>=100;if(o.ext)return `<button class="band ext${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="tx"><b>${esc(o.name)}</b><small>${dn?CMPL:''}${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span><span class="lg">${o.logo?`<img loading="lazy" alt="${esc(o.code||o.name)}" src="${esc(o.logo)}.webp" onload="if(/pokemontcg/.test(this.src)&&this.naturalHeight>this.naturalWidth*1.2)this.onerror()" onerror="this.onerror=null;${o.pack?`this.className='lgp';this.src='${esc(o.pack)}'`:`this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))`}">`:o.pack?`<img class="lgp" alt="" src="${esc(o.pack)}">`:`<span>${esc(o.code||'')}</span>`}</span></button>`;
- return `<button class="band${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><span class="tx"><b>${esc(o.name)}</b><small>${dn?CMPL:''}${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
+ return `<button class="band${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="art${o.fit?' fit':''}" data-art="${o.fit?'':esc(o.art||'')}"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}></span>${o.cnt?`<span class="lgw"><span class="lg">${logoImg(o.logo,o.code||o.name)}</span><small class="lgc">${esc(o.cnt)}</small></span>`:`<span class="lg">${logoImg(o.logo,o.code||o.name)}</span>`}<span class="tx"><b>${esc(o.name)}</b><small>${dn?CMPL:''}${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span></button>`}
 const bandOpt=()=>({mode:'row',minW:340,rowH:innerWidth>=720?78:68,gap:10});
 const pct=(o,t)=>t?Math.min(100,Math.round(o/t*100)):0;
 /* logos des séries sans logo officiel TCGdex (réutilise ceux fournis par Adrien) */
@@ -161,7 +161,7 @@ async function vSeries(){
  pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]).filter(([g])=>!FS||g[2].some(e=>e[2].some(id=>FS.has(id)))),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
   const first=ex.find(e=>e[2].length&&setInfo(e[2][0])),x=first?setInfo(first[2][0]):null;if(x)arts.push(x);
   const sl=SERIES.list.find(r=>r.id===g[1]);
-  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],sub:`${ex.length} extension${ex.length>1?'s':''}${tot?` · ${o} / ${tot}`:''}${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`})},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte Pokémon.'}:{}));
+  return band({go:'serie-'+gi,name:g[0],code:g[0],logo:SERLOGO[g[0]]||sl?.logo,own:o,pct:pct(o,tot),art:x?.id,img:MYSER[g[0]]||(x?extArt(x):''),fit:!!MYSER[g[0]],cnt:`${ex.length} extension${ex.length>1?'s':''}`,sub:`${tot?`${o} / ${tot}`:''}${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`.replace(/^ · /,'')})},Object.assign(bandOpt(),FS?{empty:FRIEND.pseudo+' n’a pas encore de carte Pokémon.'}:{}));
  loadArts(arts);
 }
 /* illustration d'un bandeau : 1re carte secrète de l'extension (ou photo du booster) */
