@@ -124,7 +124,8 @@ function xCat(k,x){const id=String(x.id).toLowerCase(),n=String(x.name||'');
  return 'ext'}
 /* date de sortie : extension pas encore sortie → visible (non accessible) 7 jours avant, sinon masquée */
 const xDate=(k,x)=>String((k==='onepiece'?OPDATE[x.id]:x.date)||'').slice(0,10);
-function xRel(k,x){const d=xDate(k,x);if(!/^\d{4}-\d\d-\d\d$/.test(d))return 'ok';const t=Date.parse(d+'T00:00:00'),n=Date.now();return t<=n?'ok':t-n<=7*864e5?'soon':'hide'}
+function relOf(d){d=String(d||'').slice(0,10);if(!/^\d{4}(-\d\d){0,2}$/.test(d))return 'ok';const t=Date.parse((d+'-01-01').slice(0,10)+'T00:00:00'),n=Date.now();return t<=n?'ok':t-n<=7*864e5?'soon':'hide'}
+function xRel(k,x){return relOf(xDate(k,x))}
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
  title(TCG[k].n);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';

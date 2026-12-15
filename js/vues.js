@@ -185,7 +185,8 @@ async function vSerie(id){
  title(g[0]);const own=ownedBySet(),vals=valBySet(),arts=[];
  app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
  const FS=FRIEND?friendSets():null;
- pager($('#pv'),'serie-'+gi,g[2].filter(e=>!FS||e[2].some(id=>FS.has(id))),([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
+ pager($('#pv'),'serie-'+gi,g[2].filter(e=>!FS||e[2].some(id=>FS.has(id))).filter(e=>relOf(PKREL[e[0]])!=='hide'),([code,name,ids])=>{const x=ids.length?setInfo(ids[0]):null,o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids),soon=relOf(PKREL[code])==='soon';
+  if(soon)return `<button disabled class="band ext soon"><span class="tx"><b>${esc(name)}</b><span class="soonp">Sortie le ${esc(fdate(PKREL[code]))}</span></span><span class="lg">${PKLOGO[code]?logoImg('img/ext/pk-'+PKLOGO[code],code):`<span>${esc(name)}</span>`}</span></button>`;
   return band({ext:true,go:'ext-'+encodeURIComponent(code),name,code,logo:PKLOGO[code]?'img/ext/pk-'+PKLOGO[code]:extLogo(ids),pack:(MYPACKS['pokemon:'+code]||[])[0],own:o,pct:pct(o,tot),sub:ids.length?`${o} / ${tot||'?'} · ${pct(o,tot)} %${vtag(ids.reduce((a,id)=>a+(vals[id]||0),0))}`:'Pas encore de liste de cartes'})},bandOpt());
 }
 
