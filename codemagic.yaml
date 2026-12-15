@@ -53,7 +53,7 @@ workflows:
   android-cle:
     name: Android · créer la clé de signature (une seule fois)
     max_build_duration: 10
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       groups:
         - cle_android
@@ -70,7 +70,7 @@ workflows:
   android-play:
     name: Android · Google Play (fichier .aab)
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       node: 22
       java: 21
