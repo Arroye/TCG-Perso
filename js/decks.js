@@ -31,14 +31,15 @@ function dStats(d){let tot=0,have=0,miss=0,val=0,unk=0;
 function dHero(d){const V=d.cover&&d.cards.find(c=>c.k===d.cover);if(V)return cImg(V.id,V.img,'low');const L=d.cards.find(c=>/leader|légende|legend/i.test(c.cat||''))||[...d.cards].sort((a,b)=>(dPrice(b)||0)-(dPrice(a)||0))[0];return L?cImg(L.id,L.img,'low'):''}
 
 /* ---------- page « Mes decks » ---------- */
-function vDecks(sub){if(sub){deckPage(sub);return}
- title('Mes decks');const L=deckList(),T=[...new Set(L.map(d=>d.tcg))];if(DKT&&!T.includes(DKT))DKT='';
+function vDecks(sub){if(sub){if(sub.startsWith('meta-'))metaPage(sub.slice(5));else deckPage(sub);return}
+ if(DKV==='meta'){metaList();return}
+ title('Decks');const L=deckList(),T=[...new Set(L.map(d=>d.tcg))];if(DKT&&!T.includes(DKT))DKT='';
  const V=L.filter(d=>!DKT||d.tcg===DKT).sort((a,b)=>(b.u||0)-(a.u||0));
- app.innerHTML=`<div class="view scroll dkw">
+ app.innerHTML=`<div class="view scroll dkw">${dkViewTabs()}
  ${T.length>1?`<div class="dtabs"><button data-act="dkt" data-k="" aria-pressed="${!DKT}">Tous</button>${T.map(k=>`<button data-act="dkt" data-k="${k}" aria-pressed="${DKT===k}">${esc(TCG[k]?.n||k)}</button>`).join('')}</div>`:''}
  <div class="dbtns"><button class="btn" data-act="dknew">+ Nouveau deck</button><button class="btn alt" data-act="dkpaste">Coller une liste</button></div>
  ${V.length?V.map(dRow).join(''):`<div class="dempty">${ICD.deck}<p><b>Aucun deck pour l’instant.</b><br>Colle une liste trouvée sur internet ou dans Pokémon TCG Live, ou crée ton deck carte par carte depuis la fiche des cartes (« Ajouter à un deck »).</p></div>`}
- ${V.length?'<p class="hint">Le pourcentage compte les cartes que tu as déjà dans ta collection. Le prix est celui des cartes qui manquent.</p>':''}</div>`}
+</div>`}
 function dRow(d){const s=dStats(d),ok=s.have>=s.tot&&s.tot,img=dHero(d);
  return `<button class="dcard" data-go="decks-${esc(d.id)}"><span class="dkr">${img?`<img alt="" loading="lazy" src="${esc(img)}">`:`<span class="ph"></span>`}<span><b>${esc(d.name)}</b><small>${esc(TCG[d.tcg]?.n||d.tcg)} · ${dMain(d)}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''}</small><span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span></span><span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?'manque '+eur(s.miss):'à compléter'}</small></span></span></button>`}
 
@@ -53,7 +54,7 @@ async function deckPage(id){const d=deckOf(id);if(!d){go('decks');return}
   const row=r=>{const p=dPrice(r.c),m=r.h<r.c.q;return `<div class="cr2${m?' miss':''}"><button class="ci" data-act="dkcard" data-k="${esc(r.c.k)}"><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"></button><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}${r.c.chk?' · à vérifier':''}</small></span>${DKEDIT?`<span class="dstep"><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="-1" aria-label="Retirer">−</button><b>${r.c.q}</b><button data-act="dkq" data-k="${esc(r.c.k)}" data-d="1" aria-label="Ajouter">+</button></span>`:`<span class="q${m?' no':''}">${r.h}/${r.c.q}</span><span class="p${m?'':' ok'}">${p!=null?eur(m?p*(r.c.q-r.h):p):'—'}</span>`}</div>`};
   app.innerHTML=`<div class="view scroll dkw">
   <div class="dhero"><button class="dcov" data-act="dkcov" aria-label="Choisir la carte vitrine du deck"${d.cards.length?'':' disabled'}>${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}${d.cards.length?'<i>Vitrine</i>':''}</button><div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg]?.n||d.tcg)} · ${dMain(d)}${DSIZE[d.tcg]?'/'+DSIZE[d.tcg]:''} cartes ${dRulesPill(d)}</div>
-   ${d.cards.length?`<div class="ring"><div><span>J’ai</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
+   ${d.cards.length?`<div class="ring"><div><span>Possédé</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div>`:''}</div></div>
   ${DKEDIT?`<button class="btn xbig" data-act="dkedit" style="width:100%">Terminé</button><div class="dbtns d3"><button class="btn alt" data-act="dkren">Renommer</button><button class="btn alt" data-act="dkshare">Partager</button><button class="btn alt" data-act="dkdel">Supprimer</button></div>`
    :!d.cards.length?'':`<div class="dbtns"><button class="btn" data-act="dkbrowse">Ajouter +</button><button class="btn alt" data-act="dkedit">Modifier</button></div>`}
   ${(!d.cards.length)?`<div class="dadd"><div class="ghd">${d.cards.length?'Ajouter des cartes':'Ton deck est vide : ajoute des cartes'}</div><div class="dbtns"><button class="btn" data-act="dkbrowse">${ICD.deck}Parcourir</button><button class="btn alt" data-act="dkpastein">Coller une liste</button></div></div>`:''}
@@ -251,7 +252,7 @@ const ENA={Grass:'Plante',Fire:'Feu',Water:'Eau',Lightning:'Électrique',Psychic
 const enDot=t0=>{const t=ENA[t0]||t0,c=ENC[t]||'#8a8077';return `<i class="eni" style="--c:${c}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ENG[t]||ENG.Incolore}</svg></i>`};
 const enChip=(t,v)=>`<span class="enc" style="--c:${ENC[t]||'#8a8077'}">${esc(t)}${v?` ${esc(v)}`:''}</span>`;
 let GF=null;
-async function gameCard(list,i,deckId){const c=list[i];if(!c)return;GF={list,i,deckId};gfDraw();
+async function gameCard(list,i,deckId){const c=list[i];if(!c)return;GF={list,i,deckId};gfDraw();{const k0=tcgOf(c.id,S.cards[c.id]);if((k0==='pokemon'||k0==='onepiece')&&!(k0 in META))metaGet(k0).then(()=>{if(GF?.list===list)gfDraw()})}
  const k=tcgOf(c.id,S.cards[c.id]);
  try{if(k==='pokemon'){if(!DET[c.id]?.g){delete DET[c.id];await detail(c.id)}}else await deckDetail(k,{id:c.id,lid:DET[c.id]?.lid||c.lid})}catch(e){}
  if(GF&&GF.list===list&&GF.i===i)gfDraw()}
@@ -274,6 +275,7 @@ function gfDraw(){const F=GF;if(!F)return;const c=F.list[F.i],t=DET[c.id]||{},e=
  :g?.eff?`<div class="ghd">Effet</div><div class="atk"><p>${esc(g.eff)}</p></div>`
  :t.eff?`<div class="ghd">Effet</div><div class="atk"><p>${esc(t.eff)}</p></div>`
  :k==='pokemon'?'<p class="hint">Chargement…</p>':''}
+ ${popHTML(c)}
  <div class="ghd" id="gfvh"${VERS[gfVKey(k,c,t)]?.length>1?'':' hidden'}>Autres versions</div><div class="gfv" id="gfv">${gfVersHTML(k,c,t)}</div>
  <button class="mk" data-act="gfmarket">Prix et marché<span>${pz!=null?eur(pz)+' ':''}›</span></button></div>`);gfVersLoad(k,c,t)}
 /* les autres versions de la même carte, pour choisir celle qu'on met dans le deck */
@@ -333,3 +335,44 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');
  if(a==='gfq'){ev.stopImmediatePropagation();gfQ(+el.dataset.d)}
  else if(a==='gfver'){ev.stopImmediatePropagation();gfVer(+el.dataset.i)}
  else if(a==='gfmarket'){ev.stopImmediatePropagation();const F=GF;closeSheet();if(F)openCard(F.list,F.i)}},true);
+
+/* ---------- decks méta (Limitless TCG) ---------- */
+let DKV='mine',MTCG='pokemon';const META={},METAD={};
+const dkViewTabs=()=>`<div class="dtabs dview"><button data-act="dkv" data-k="mine" aria-pressed="${DKV!=='meta'}">Mes decks</button><button data-act="dkv" data-k="meta" aria-pressed="${DKV==='meta'}">Méta</button></div>`;
+async function metaGet(k){if(META[k])return META[k];try{META[k]=await xget('meta/'+k+'.json')}catch(e){META[k]=null}return META[k]}
+/* liste type → cartes de l'appli (Pokémon : déjà en français ; One Piece : par numéro, version normale) */
+async function metaDeck(k,i){const key=k+':'+i;if(METAD[key])return METAD[key];const M=await metaGet(k),a=M?.arch?.[i];if(!a)return null;let cards=[];
+ if(k==='pokemon')cards=a.list.map(c=>({k:dKey(k,c),id:c.id,lid:c.lid,name:c.name,img:c.img||'',cat:c.cat,q:c.q,...(c.unk?{np:1}:{})}));
+ else{const all=await xIndex(k).catch(()=>[]);for(const c of a.list){const L=all.filter(x=>String(x.lid).toUpperCase()===c.lid.toUpperCase()),b=L.find(x=>!/_p\d/.test(x.id)&&!/parall/i.test(x.name))||L[0];
+   cards.push(b?{k:dKey(k,b,b.lid),id:b.id,lid:b.lid,name:dName(b.name),img:b.img,cat:b.cat||c.cat,q:c.q,p:b.pn??null}:{k:k+':'+c.lid,id:k+':'+c.lid,lid:c.lid,name:c.name,img:'',cat:c.cat,q:c.q,unk:1})}}
+ return METAD[key]={id:'meta-'+k+'-'+i,tcg:k,name:a.name,cards,meta:a}}
+async function metaList(){title('Decks');const ks=['pokemon','onepiece'].filter(k=>myTcgs().includes(k)||k===MTCG);if(!ks.includes(MTCG))MTCG=ks[0]||'pokemon';
+ app.innerHTML=`<div class="view scroll dkw">${dkViewTabs()}<div class="dsort"><span>TCG</span>${['pokemon','onepiece'].map(k=>`<button data-act="mtcg" data-k="${k}" aria-pressed="${MTCG===k}">${esc(TCG[k].n)}</button>`).join('')}</div><div id="mtl" class="cl"><p class="hint">Chargement…</p></div></div>`;
+ const k=MTCG,M=await metaGet(k);if(route!=='decks'||DKV!=='meta'||MTCG!==k)return;const box=$('#mtl');if(!box)return;
+ if(!M?.arch?.length){box.innerHTML='<p class="hint">Pas encore de données pour ce TCG.</p>';return}
+ const draw=async()=>{const rows=[];for(let i=0;i<M.arch.length;i++){const a=M.arch[i],d=await metaDeck(k,i);rows.push({a,d,i})}
+  if(route!=='decks'||DKV!=='meta'||MTCG!==k||!$('#mtl'))return;
+  $('#mtl').innerHTML=rows.map(({a,d,i})=>{const s=d?dStats(d):null,ok=s&&s.have>=s.tot,img=d?dHero(d):'';return `<button class="dcard" data-go="decks-meta-${k}-${i}"><span class="dkr mrow"><b class="rk">${i+1}</b>${img?`<img alt="" loading="lazy" src="${esc(img)}">`:'<span class="ph"></span>'}<span><b>${esc(a.name)}</b><small>${String(a.share).replace('.',',')} % · ${a.wins} victoire${a.wins>1?'s':''}</small>${s?`<span class="dbar"><i class="${ok?'ok':''}" style="width:${s.pct}%"></i></span>`:''}</span>${s?`<span class="r">${s.pct} %<small class="${ok?'up':'dn'}">${ok?'complet':s.miss?eur(s.miss):''}</small></span>`:'<span></span>'}</span></button>`}).join('')+`<p class="hint" style="text-align:center">Limitless TCG · ${M.days} jours · ${M.decks} listes</p>`};
+ await draw()}
+async function metaPage(sub){const m=/^(\w+)-(\d+)$/.exec(sub);if(!m){go('decks');return}const d=await metaDeck(m[1],+m[2]);if(!d){go('decks');return}if(route!=='decks-meta-'+sub)return;
+ title(d.name);const a=d.meta;
+ const draw=()=>{if(route!=='decks-meta-'+sub)return;const s=dStats(d),img=dHero(d),rows=d.cards.map(c=>({c,h:Math.min(c.q,dOwned(d,c))})),miss=rows.filter(r=>r.h<r.c.q),okr=rows.filter(r=>r.h>=r.c.q);
+  const row=r=>{const p=dPrice(r.c),mi=r.h<r.c.q;return `<div class="cr2${mi?' miss':''}"><button class="ci" data-act="mtcard" data-k="${esc(r.c.k)}"><img alt="" loading="lazy" src="${esc(cImg(r.c.id,r.c.img,'low'))}"></button><span><b>${esc(r.c.name)}</b><small>${esc(r.c.lid||'')}</small></span><span class="q${mi?' no':''}">${r.h}/${r.c.q}</span><span class="p${mi?'':' ok'}">${p!=null?eur(mi?p*(r.c.q-r.h):p):'—'}</span></div>`};
+  const sec=(h,L)=>L.length?`<div class="ghd">${h}</div><div class="cl">${L.map(row).join('')}</div>`:'';
+  const G={};for(const r of (DKS==='manque'?okr:rows)){const g=r.c.cat||'Cartes';(G[g]=G[g]||[]).push(r)}
+  const body=DKS==='prix'?sec('Du plus cher au moins cher',[...rows].sort((x,y)=>(dPrice(y.c)??-1)-(dPrice(x.c)??-1))):DKS==='nom'?sec('De A à Z',[...rows].sort((x,y)=>x.c.name.localeCompare(y.c.name,'fr'))):DKS==='qte'?sec('Par nombre d’exemplaires',[...rows].sort((x,y)=>y.c.q-x.c.q)):(DKS==='manque'?sec(`Il te manque (${miss.reduce((t,r)=>t+r.c.q-r.h,0)})`,miss):'')+Object.entries(G).map(([g,L])=>sec(esc(g.charAt(0)+g.slice(1).toLowerCase()),L)).join('');
+  app.innerHTML=`<div class="view scroll dkw"><div class="dhero">${img?`<img alt="" src="${esc(img)}">`:'<span class="ph"></span>'}<div><h2>${esc(d.name)}</h2><div class="m">${esc(TCG[d.tcg].n)} · ${String(a.share).replace('.',',')} % · ${a.wins} victoire${a.wins>1?'s':''}</div>
+  <div class="ring"><div><span>Possédé</span><b>${s.have} / ${s.tot}</b></div><div><span>Il manque</span><b class="${s.have>=s.tot?'up':'dn'}">${s.have>=s.tot?'rien':eur(s.miss)}</b></div><div><span>Valeur</span><b>${eur(s.val)}</b></div></div></div></div>
+  <button class="btn xbig" data-act="mtcopy" style="width:100%">Copier dans mes decks</button>
+  <div class="dsort"><span>Trier par</span>${[['manque','Manquantes'],['type','Type'],['prix','Prix'],['nom','Nom'],['qte','Nombre']].map(([k,l])=>`<button data-act="dksort" data-k="${k}" aria-pressed="${DKS===k}">${l}</button>`).join('')}</div>
+  ${body}<p class="hint" style="text-align:center">${esc(a.from.place===1?'1er':a.from.place+'e')} sur ${a.from.players} · ${esc(a.from.t)} · ${fdate(a.from.date)}</p></div>`};
+ draw();const need=d.cards.filter(c=>!c.unk&&!c.np&&(!DET[c.id]||(d.tcg==='pokemon'&&!DET[c.id].g)));if(need.length){await pool(need,6,async c=>{try{await deckDetail(d.tcg,c)}catch(e){}});for(const c of d.cards){const t=DET[c.id];if(t?.cat)c.cat=t.cat;if(t&&!c.img)c.img=t.img}draw()}}
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+ const H={dkv:()=>{DKV=el.dataset.k;render()},mtcg:()=>{MTCG=el.dataset.k;render()},
+  mtcard:()=>{const d=METAD[route.slice(11).replace(/-(\d+)$/,':$1')],L=d?.cards||[],i=L.findIndex(c=>c.k===el.dataset.k);if(i>=0)gameCard(L.map(c=>({id:c.id,name:c.name,lid:c.lid,img:c.img})),i,null)},
+  mtcopy:()=>{const d=METAD[route.slice(11).replace(/-(\d+)$/,':$1')];if(!d)return;const n={id:uid(),tcg:d.tcg,name:d.name,cards:d.cards.map(c=>({...c})),u:Date.now()};DKL().push(n);save();DKV='mine';go('decks-'+n.id);toast('Deck copié dans tes decks.')}};
+ if(H[a]){ev.stopImmediatePropagation();ev.preventDefault();H[a]()}},true);
+/* popularité en tournoi dans la fiche jeu */
+function popKey(c){const t=DET[c.id]||{},k=tcgOf(c.id,S.cards[c.id]);if(k==='onepiece')return String(t.lid||c.lid||'').toUpperCase();if(k==='pokemon'){const sc=setCode(t.set||String(c.id).replace(/-[^-]+$/,''));return sc?sc+'-'+String(t.lid||c.lid||'').replace(/^0+/,''):''}return ''}
+function popHTML(c){const k=tcgOf(c.id,S.cards[c.id]),M=META[k];if(!M)return '';const v=M.cards?.[popKey(c)];
+ return `<div class="ghd">En tournoi</div><div class="atk pop">${v?`<div class="pr"><span>Jouée dans <b>${String(v[0]).replace('.',',')} %</b> des decks</span><span>${String(v[1]).replace('.',',')} en moyenne</span></div><span class="dbar"><i style="width:${Math.min(100,v[0])}%;background:#b8322a"></i></span>`:'<span class="hint">Peu jouée en tournoi</span>'}<small>Limitless TCG · ${M.days} jours</small></div>`}

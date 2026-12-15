@@ -31,7 +31,7 @@ document.addEventListener('click',ev=>{
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
    if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
-   else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles'||r==='achats')go('tableau');else if(r.startsWith('reglages-')||r==='amis'||r.startsWith('ami-'))go('reglages');else if(r.startsWith('decks-')){DKEDIT=false;DKQ='';go('decks')}else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
+   else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles'||r==='achats')go('tableau');else if(r.startsWith('reglages-')||r==='amis'||r.startsWith('ami-'))go('reglages');else if(r.startsWith('decks-')){DKEDIT=false;DKQ='';if(r.startsWith('decks-meta-'))DKV='meta';go('decks')}else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='oset')openSet(el.dataset.k,+el.dataset.d);
  else if(a==='tcgtog')tcgToggle(el.dataset.k);
  else if(a==='npref'){const k=el.dataset.k,v=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',v);setNPref(k,v);if(v&&NPERM!=='granted')pushAsk().then(()=>{const p=$('#npan');if(p)p.outerHTML=notifPanel()})}
