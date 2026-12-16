@@ -1,0 +1,51 @@
+/* nouvel accueil (essai) */
+.h2{display:flex;flex-direction:column;gap:14px;padding-bottom:28px}
+.h2 .h2sp{height:128px;flex:none}
+.h2 .panel{display:block;border-radius:20px;padding:0;width:100%;text-align:left;color:var(--ink);box-shadow:var(--rel,0 1px 3px rgba(0,0,0,.12)),0 6px 18px -10px rgba(60,40,20,.35)}
+.h2 .h2val{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:10px 14px;cursor:pointer}
+.h2 .h2val .k{font-size:12px;color:var(--sumi2,var(--muted));display:flex;align-items:center;gap:4px}
+.h2 .h2eye{border:0;background:none;padding:4px;margin:-4px 0;color:inherit;display:grid}
+.h2 .h2val .v{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:24px;line-height:1.15;margin:1px 0;white-space:nowrap}
+.h2 .h2val .p{font-size:13px;font-weight:700;color:var(--up)}.h2 .h2val .p.dn{color:var(--down)}
+.h2 .h2val .p small{color:var(--muted);font-weight:600}
+.h2 .h2val svg.sk{width:100%;height:46px;border-left:1px solid var(--line);padding-left:10px}
+.h2 .h2h{display:flex;align-items:center;gap:10px;margin:6px 2px -2px}
+.h2 .h2h h3{font-family:"Shippori Mincho B1",serif;font-size:21px;font-weight:800;margin:0;color:var(--ink)}
+.h2 .h2h i{flex:1;height:1px;background:var(--line)}
+.h2 .h2h button{border:0;background:none;font-size:14px;font-weight:700;color:var(--sumi2,var(--muted));padding:4px}
+.h2 .h2g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.h2 .h2g.n1 .h2t,.h2 .h2g.n3 .h2t:last-child{grid-column:1/-1}
+.h2 .h2t{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:14px 8px 14px 14px;min-height:84px;position:relative;overflow:hidden;isolation:isolate}
+.h2 .h2t .br{position:absolute;left:4px;top:4px;width:92px;height:84px;background:var(--c);-webkit-mask:url(../img/zen/art/trait-tuile.webp) left top/contain no-repeat;mask:url(../img/zen/art/trait-tuile.webp) left top/contain no-repeat;opacity:.7;z-index:-1;pointer-events:none}
+.h2 .h2t .co{position:absolute;right:-6px;bottom:-6px;width:96px;height:82px;background:right bottom/contain no-repeat;opacity:.28;z-index:-1;pointer-events:none}
+.h2 .h2t[data-go=pokemon] .co{opacity:.16}
+.h2 .h2t .lg{width:44px;height:44px;display:grid;place-items:center;margin-left:4px}
+.h2 .h2t .lg svg,.h2 .h2t .lg img{max-width:44px;max-height:44px;width:auto;height:auto}
+.h2 .h2t b{font-family:"Shippori Mincho B1",serif;font-size:clamp(14.5px,3.9vw,16.5px);white-space:nowrap;font-weight:800;display:block;line-height:1.15}
+.h2 .h2t small{font-size:12.5px;color:var(--muted);font-weight:600;display:block;white-space:nowrap}
+.h2 .h2t small.v{color:var(--sumi2,var(--ink));font-weight:700}
+.h2 .h2t .ch{color:var(--muted);display:grid}.h2 .h2t .ch svg{width:16px;height:16px}
+.h2 .h2q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:2px}
+.h2 .h2q>button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:var(--ink);font-size:13px;font-weight:600}
+.h2 .h2q .o{width:58px;height:58px;border-radius:50%;display:grid;place-items:center}
+.h2 .h2q svg{width:25px;height:25px}
+.h2 .h2b{position:relative;height:150px;margin-top:-4px;border:0;background:none;padding:0;width:100%;display:block}
+.h2 .h2b .fan{position:absolute;left:-26px;bottom:-60px;width:330px;height:210px;-webkit-mask:linear-gradient(#000 40%,transparent 72%);mask:linear-gradient(#000 40%,transparent 72%);pointer-events:none}
+.h2 .h2b .fan>span{position:absolute;bottom:0;left:50%;width:108px;transform-origin:50% 100%}
+.h2 .h2b .fan img,.h2 .h2b .fan svg{width:100%;display:block;filter:drop-shadow(0 6px 10px rgba(40,25,10,.3))}
+.h2 .h2b .fan.n3>span:nth-child(1){transform:translateX(-112%) rotate(-10deg) scale(.9)}
+.h2 .h2b .fan.n3>span:nth-child(2){transform:translateX(-50%);z-index:2}
+.h2 .h2b .fan.n3>span:nth-child(3){transform:translateX(12%) rotate(10deg) scale(.9)}
+.h2 .h2b .fan.n2>span:nth-child(1){transform:translateX(-88%) rotate(-7deg)}
+.h2 .h2b .fan.n2>span:nth-child(2){transform:translateX(-12%) rotate(7deg)}
+.h2 .h2b .fan.n1>span{transform:translateX(-50%)}
+.h2 .h2b .vide{position:absolute;left:20px;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.h2 .h2b .vide svg{width:90px;height:auto}
+.h2 .h2b .chip{position:absolute;right:0;bottom:44px;padding:10px 14px;border-radius:16px;text-align:center;font-size:13.5px;font-weight:700;width:auto;display:block}
+.h2 .h2b .chip svg{vertical-align:-3px;margin-right:5px}
+.h2 .h2b .chip small{display:block;font-size:15px;font-family:"Shippori Mincho B1",serif;font-weight:800;margin-top:3px}
+html.zen .h2 .panel{background:linear-gradient(rgba(251,248,241,.42),rgba(251,248,241,.42)),var(--gl,transparent)!important}
+.h2 .h2t[data-k=pokemon] .co{background-image:url(../img/zen/art/coin-pokemon.webp)}
+.h2 .h2t[data-k=onepiece] .co{background-image:url(../img/zen/art/coin-onepiece.webp)}
+.h2 .h2t[data-k=naruto] .co{background-image:url(../img/zen/art/coin-naruto.webp)}
+.h2 .h2t[data-k=riftbound] .co{background-image:url(../img/zen/art/coin-riftbound.webp)}

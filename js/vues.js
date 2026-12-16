@@ -59,7 +59,8 @@ function render(){
  friendBar();
  $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
  const r=decodeURIComponent(route);
- if(r==='accueil')vHome();
+ if(r==='nouvel-accueil'){S.ui=S.ui||{};S.ui.home2=!S.ui.home2;save(true);toast(S.ui.home2?'Nouvel accueil activé':'Accueil actuel rétabli');location.replace('#accueil');return}
+ if(r==='accueil'){if(S.ui?.home2&&!FRIEND)vHome2();else vHome()}
  else if(r==='pokemon')vSeries();
  else if(r.startsWith('serie-'))vSerie(r.slice(6));
  else if(r.startsWith('ext-'))vExt(r.slice(4));
