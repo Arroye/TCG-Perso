@@ -1,7 +1,7 @@
 /* aperçu Zen : tuiles en verre — l'arrière-plan est redessiné dans chaque tuile, légèrement grossi autour de son centre.
    Accueil : grande illustration qui défile avec la page. Autres pages : papier sans illustration, fixe derrière le contenu. */
 (()=>{const Z=1.14,RW=1170,RH=2532,
- SEL='.h2 .panel,.tcg,.hs,.rel,.bcase,.gdock,.panel,.band,.brow,.rw,.dv,.wg,.scanbig,.pgv.binder,.mbox,.sheet,.mytcg>button',
+ SEL='.mrow,.h2 .panel,.tcg,.hs,.rel,.bcase,.gdock,.panel,.band,.brow,.rw,.dv,.wg,.scanbig,.pgv.binder,.mbox,.sheet,.mytcg>button',
  HOME='img/zen/art/fond3.webp',PAGE='img/zen/art/fond-page.webp';let raf=0;
  const isHome=()=>{const h=decodeURIComponent(location.hash.slice(1));return !h||h==='accueil'};
  const run=()=>{raf=0;const home=isHome(),R=document.documentElement;R.classList.toggle('zhome',home);R.classList.toggle('zpage',!home);

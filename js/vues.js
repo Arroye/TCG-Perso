@@ -78,6 +78,7 @@ function render(){
  else if(r==='amis')vFriends();
  else if(r.startsWith('ami-'))vFriend(r.slice(4));
  else if(r.startsWith('tcg-'))vXSets(r.slice(4));
+ else if(r.startsWith('mine-'))vMine(r.slice(5));
  else if(/^x-[a-z]+-/.test(r)){const k=r.split('-')[1];vXSet(k,r.slice(3+k.length))}
  else vHome();
 }
@@ -156,7 +157,7 @@ async function vSeries(){
  title('Pokémon');tools(TB.search);
  if(!await needSeries()||route!=='pokemon')return;
  const own=ownedBySet(),vals=valBySet();
- app.innerHTML='<div class="view"><div class="grow" id="pv"></div></div>';
+ app.innerHTML=`<div class="view">${mineRow('pokemon')}<div class="grow" id="pv"></div></div>`;
  const arts=[];
  const FS=FRIEND?friendSets():null;
  pager($('#pv'),'series',PCD.map((g,gi)=>[g,gi]).filter(([g])=>!FS||g[2].some(e=>e[2].some(id=>FS.has(id)))),([g,gi])=>{const ex=g[2],ids=ex.flatMap(e=>e[2]),o=ids.reduce((a,id)=>a+(own[id]||0),0),tot=extTot(ids);
@@ -427,7 +428,7 @@ function quickAdd(c){
 }
 function pocket(c,i,ctx){
  const e=S.cards[c.id],q=qty(e),img=c.img||DET[c.id]?.img;const gq=q?gradeOf(c.id):null;
- return `<button class="pk ${q?'own':'miss'}${gq?' gd':''}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${gq?slabHTML(gq):''}${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?WSH:''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
+ return `<button class="pk ${q?'own':'miss'}${gq?' gd':''}" data-open="${i}" data-ctx="${ctx}" aria-label="${esc(c.name)}"><span class="slot">${gq?slabHTML(gq):''}${cImg(c.id,img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,img,'low'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||this.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:this.closest('[aria-label]').getAttribute('aria-label')}))">`:`<span class="nm">${esc(c.name)}</span>`}${e?.w?WSH:''}<span class="bdg">${e?.h?`<i class="b-h">${I.star}</i>`:''}${e?.r?`<i class="b-r">${I.rev}</i>`:''}</span></span><span class="ln"><span>${CUR?.mine&&ctx==='v'&&e?.pn!=null?eur(e.pn):esc(c.lid||'')}</span>${q?`<b>${q}</b>`:''}</span></button>`;
 }
 function vSet(id){const p=pcdOf(id);if(p){location.replace('#ext-'+encodeURIComponent(p.code));return}vExt(id)}
 async function vExt(code){
@@ -468,21 +469,21 @@ async function vExt(code){
  if(CUR&&CUR.id===key){CUR.loading=false;setHead();drawSet()}
 }
 function filtered(){
- let L=CUR.cards.map(c=>{const d=DET[c.id];return d?Object.assign({},c,{rar:d.rar,cat:d.cat,p:d.pz.pn}):c});
+ let L=CUR.cards.map(c=>{const d=DET[c.id],e=S.cards[c.id];return d?Object.assign({},c,{rar:d.rar,cat:d.cat,p:d.pz.pn??e?.pn}):e?Object.assign({},c,{rar:e.rar,cat:e.cat,p:e.pn}):c});
  if(F.show==='own')L=L.filter(c=>qty(S.cards[c.id]));
  if(F.show==='miss')L=L.filter(c=>!qty(S.cards[c.id]));
  if(F.show==='ownw')L=L.filter(c=>qty(S.cards[c.id])||S.cards[c.id]?.w);
  if(F.rar)L=L.filter(c=>c.rar===F.rar);
  if(F.cat)L=L.filter(c=>c.cat===F.cat);
- if(F.sort==='price')L.sort((a,b)=>(b.p??-1)-(a.p??-1));else if(F.sort==='rar')L.sort((a,b)=>rarIdx(b.rar)-rarIdx(a.rar));
+ if(F.sort==='price')L.sort((a,b)=>(b.p??-1)-(a.p??-1));else if(F.sort==='rar')L.sort((a,b)=>rarIdx(b.rar)-rarIdx(a.rar)||(b.p??-1)-(a.p??-1));else if(F.sort==='date')L.sort((a,b)=>mineDate(b.id)-mineDate(a.id));
  return L;
 }
 function setHead(){
  if(!CUR||!$('#svals'))return;
  const own=CUR.cards.filter(c=>qty(S.cards[c.id])).length,tot=CUR.cards.length||CUR.set?.total||0,pct=tot?Math.round(own/tot*100):0;
  const value=CUR.cards.reduce((s,c)=>s+val(S.cards[c.id]),0);
- $('#svals').textContent=`${own} / ${tot}`;$('#sbar').style.width=pct+'%';
- const nf=(F.show!==FDEF().show)+!!F.rar+!!F.cat+(F.sort!=='num');
+ $('#svals').textContent=CUR.mine?`${own} carte${own>1?'s':''}`:`${own} / ${tot}`;$('#sbar').style.width=pct+'%';
+ const nf=(F.show!==FDEF().show)+!!F.rar+!!F.cat+(F.sort!==(CUR.mine?'price':'num'));
  // filtre « Manquantes » : ce que coûterait de compléter l'extension (prix connus des cartes manquantes)
  if(F.show==='miss'){const miss=CUR.cards.filter(c=>!qty(S.cards[c.id])),pr=miss.map(c=>DET[c.id]?.pz?.pn??c.pn??DET[c.id]?.cm?.trend).filter(v=>v!=null),sum=pr.reduce((a,b)=>a+b,0),np=miss.length-pr.length;
   $('#sflt').textContent=`Compléter : ${eur(sum)}${np?` (+${np} sans prix)`:''}`}
@@ -497,13 +498,13 @@ function drawSet(){
  pager($('#bd'),'set-'+CUR.id,VIEW,(c,i)=>pocket(c,i,'v'),{mode:'card',ratio:88/63,extra:18,gap:8,empty:'Aucune carte avec ces filtres.'});
 }
 function filterSheet(){
- const rars=[...new Set(CUR.cards.map(c=>DET[c.id]?.rar).filter(Boolean))].sort((a,b)=>rarIdx(a)-rarIdx(b));
- const cats=[...new Set(CUR.cards.map(c=>DET[c.id]?.cat).filter(Boolean))];
+ const rars=[...new Set(CUR.cards.map(c=>DET[c.id]?.rar||S.cards[c.id]?.rar).filter(Boolean))].sort((a,b)=>rarIdx(a)-rarIdx(b));
+ const cats=[...new Set(CUR.cards.map(c=>DET[c.id]?.cat||S.cards[c.id]?.cat).filter(Boolean))];
  const seg=(f,opts)=>`<div class="seg">${opts.map(([k,l])=>`<button data-f="${f}" data-v="${k}" aria-pressed="${F[f]===k}">${l}</button>`).join('')}</div>`;
  sheet(`<h2>Filtres</h2>
   <div style="display:grid;gap:8px"><span class="lab">Afficher</span>${seg('show',[['all','Toutes'],['own','Possédées'],['miss','Manquantes']])}${seg('show',[['ownw','Possédées et souhaits']])}
 </div>
-  <div style="display:grid;gap:8px"><span class="lab">Trier par</span>${seg('sort',[['num','Numéro'],['price','Prix'],['rar','Rareté']])}</div>
+  <div style="display:grid;gap:8px"><span class="lab">Trier par</span>${seg('sort',CUR.mine?[['price','Prix'],['date','Date'],['rar','Rareté']]:[['num','Numéro'],['price','Prix'],['rar','Rareté']])}</div>
   <div class="form"><label>Rareté<select data-fs="rar"><option value="">Toutes</option>${rars.map(r=>`<option ${F.rar===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
   <label>Catégorie<select data-fs="cat"><option value="">Toutes</option>${cats.map(r=>`<option ${F.cat===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label></div>
   <div class="row"><button class="btn alt" data-act="freset">Réinitialiser</button><button class="btn" data-act="sclose">Voir les cartes</button></div>
@@ -536,7 +537,7 @@ function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
  document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
  document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
 function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i,scan:SCANRES&&list===SRES};$('#modal').hidden=false;drawModal()}
-function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-'))setHead();if(route==='souhaits'||route==='tableau')render()}
+function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-')||route.startsWith('mine-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
 async function drawModal(dir){
@@ -755,7 +756,7 @@ function drawOpen(){
  const q=OPEN.q.trim(),nq=norm(q);OPEN.view=q?OPEN.cards.filter(c=>norm(c.name).includes(nq)||String(c.lid)===q):OPEN.cards;
  pager($('#ov'),'open',OPEN.view,c=>{const P=PICK[c.id],k=pq(P);
   const own=qty(S.cards[c.id])>0;
-  return `<button class="pk${k?' pick':own?' own':' miss'}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${k&&!own?'<span class="nw">Nouvelle !</span>':''}${cImg(c.id,c.img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${esc(c.lid||'')}</span></span></button>`},
+  return `<button class="pk${k?' pick':own?' own':' miss'}" data-pick="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="slot">${k&&!own?'<span class="nw">Nouvelle !</span>':''}${cImg(c.id,c.img,'low')?`<img loading="lazy" alt="" src="${esc(cImg(c.id,c.img,'low'))}">`:`<span class="nm">${esc(c.name)}</span>`}${k?`<span class="bdg">${P.h?`<i class="b-h">${I.star}</i>`:''}${P.r?`<i class="b-r">${I.rev}</i>`:''}</span><span class="pkc">${k}</span><span class="pkm" data-unpick="${esc(c.id)}" role="button" aria-label="Retirer une">−</span>`:''}</span><span class="ln"><span>${CUR?.mine&&ctx==='v'&&e?.pn!=null?eur(e.pn):esc(c.lid||'')}</span></span></button>`},
   {mode:'card',ratio:88/63,extra:18,gap:8,empty:'Aucune carte trouvée.'});
  pickCount();
 }
@@ -882,7 +883,7 @@ function vWish(){
   <div class="seg tc">${Object.keys(TCG).map(k=>`<button data-wt="${k}" aria-pressed="${k===WT}" aria-label="${esc(TCG[k].n)}">${tcgIc(k)}<span>${esc(TCG[k].n.replace(' Mythos',''))}</span></button>`).join('')}</div>
   <div class="seg"><button data-wk="c" aria-pressed="${WK==='c'}">Cartes${C.length?' · '+eur(tc):''}</button><button data-wk="b" aria-pressed="${WK==='b'}">Boosters${P.length?' · '+eur(tp):''}</button></div>
   <div class="grow" id="pv"></div></div>`;
- if(WK==='c')pager($('#pv'),'souhaits-'+WT,C,(c,i)=>pocket(c,i,'w').replace('pk miss','pk').replace(/<span class="ln">.*?<\/span><\/button>$/,`<span class="ln"><span>${esc(c.lid||'')}</span><span style="color:var(--hd)">${eur(c.e.pn)}</span></span></button>`).replace('<span class="slot">',`<span class="slot">${alertHit(c.e)?`<span class="alr">${I.bell}Prix atteint</span>`:c.e.tg!=null?`<span class="alr off">${I.bell}${eur(c.e.tg)}</span>`:''}`),
+ if(WK==='c')pager($('#pv'),'souhaits-'+WT,C,(c,i)=>pocket(c,i,'w').replace('pk miss','pk').replace(/<span class="ln">.*?<\/span><\/button>$/,`<span class="ln"><span>${CUR?.mine&&ctx==='v'&&e?.pn!=null?eur(e.pn):esc(c.lid||'')}</span><span style="color:var(--hd)">${eur(c.e.pn)}</span></span></button>`).replace('<span class="slot">',`<span class="slot">${alertHit(c.e)?`<span class="alr">${I.bell}Prix atteint</span>`:c.e.tg!=null?`<span class="alr off">${I.bell}${eur(c.e.tg)}</span>`:''}`),
   {mode:'card',ratio:88/63,extra:18,gap:8,empty:FRIEND?'Aucune carte souhaitée dans ce jeu.':WT==='naruto'?'Ouvre une carte de ton classeur Naruto et touche le cœur.':'Ouvre une carte et touche le cœur pour l’ajouter ici.'});
  else pager($('#pv'),'wpacks-'+WT,P,p=>`<button class="rw" data-act="wp" data-id="${esc(p.id)}"><span class="pk2">${packArt(p)}</span><span class="tx"><b>${esc(p.ext)}</b><small>${esc(TCG[p.tcg]?.n||'')}</small></span><span class="pr"><span>${p.tg!=null?(wpHit(p)?'<span style="color:var(--orange)">Prix atteint</span>':'Cible '+eur(p.tg)):'Prix actuel'}</span><b>${p.cur!=null?eur(p.cur):'—'}</b></span></button>`.replace('class="rw"',wpHit(p)?'class="rw hit"':'class="rw"'),
   {mode:'row',minW:340,rowH:62,gap:8,empty:FRIEND?'Aucun booster souhaité dans ce jeu.':'Touche + pour ajouter un booster que tu veux.'});

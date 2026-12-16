@@ -133,7 +133,7 @@ async function vXSets(k){
  if(decodeURIComponent(route)!=='tcg-'+k)return;
  if(!d?.sets?.length){vSoon(k);return}
  const own=ownedBySet(),vals=valBySet();
- app.innerHTML=`<div class="view"><div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
+ app.innerHTML=`<div class="view">${mineRow(k)}<div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
  const FS=FRIEND?friendSets():null,ALL=xSorted(k).filter(x=>!FS||FS.has(x.id)).filter(x=>xRel(k,x)!=='hide');
  const cats=XCATS.filter(c=>ALL.some(x=>xCat(k,x)===c[0]));if(!cats.some(c=>c[0]===XTAB[k]))XTAB[k]=cats[0]?.[0]||'ext';
  if(cats.length>1)$('#pv').insertAdjacentHTML('beforebegin',`<div class="xseg">${cats.map(([c,l])=>`<button data-act="xtab" data-k="${k}" data-c="${c}" aria-pressed="${XTAB[k]===c}">${l}</button>`).join('')}</div>`);

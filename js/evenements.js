@@ -31,6 +31,7 @@ document.addEventListener('click',ev=>{
  if(a==='back'){if(M)closeModal();else if(!$('#sheetw').hidden)closeSheet();else{const r=decodeURIComponent(route);
    if(r.startsWith('ext-')){const p=PCDX[r.slice(4)];go(p?'serie-'+p.g:'pokemon')}
    else if(/^x-[a-z]+-/.test(r))go('tcg-'+r.split('-')[1]);
+   else if(r.startsWith('mine-')){const k=r.slice(5);go(k==='pokemon'?'pokemon':'tcg-'+k)}
    else if(r.startsWith('serie-'))go('pokemon');else if(r==='doubles'||r==='achats')go('tableau');else if(r.startsWith('reglages-')||r==='amis'||r.startsWith('ami-'))go('reglages');else if(r.startsWith('decks-prep-'))go('decks-'+r.slice(11));else if(r.startsWith('decks-')){DKEDIT=false;DKQ='';if(r.startsWith('decks-meta-'))DKV='meta';go('decks')}else if(r.startsWith('ouvrir-'))go('boosters');else go('accueil')}}
  else if(a==='oset')openSet(el.dataset.k,+el.dataset.d);
  else if(a==='tcgtog')tcgToggle(el.dataset.k);
