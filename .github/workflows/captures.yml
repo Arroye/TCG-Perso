@@ -1,0 +1,21 @@
+name: Captures App Store
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.49 && npx playwright install --with-deps chromium
+      - run: node scripts/captures.mjs
+      - name: Publier sur la branche captures
+        run: |
+          cd captures
+          git init -q && git checkout -q -b captures
+          git config user.name "captures" && git config user.email "captures@users.noreply.github.com"
+          git add -A && git commit -qm "Captures $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" captures
