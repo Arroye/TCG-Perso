@@ -30,7 +30,7 @@ function vSettings(sub){
 `],
   aide:['Aide et à propos',()=>`<div class="panel" style="display:grid;gap:10px"> <p class="note">Pokémon : TCGdex · Riftbound : RiftHunt · One Piece : PokéWallet · Naruto Mythos : guide de collection officiel. Prix de référence : Cardmarket.</p>
  <p class="note">Classeur TCG est une application de fan, non officielle, sans lien avec The Pokémon Company, Nintendo, Bandai, Shūeisha, Riot Games ni Cardmarket. Les noms, logos et visuels des cartes appartiennent à leurs propriétaires respectifs.</p>
- <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`]};
+ <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p data-vtap class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`]};
  if(sub==='rangements'){rgPage();return}
  if(P[sub]){title(P[sub][0]);app.innerHTML=`<div class="view scroll reg" style="gap:12px">${P[sub][1]()}</div>`;cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});return}
  title('Plus');
@@ -46,7 +46,7 @@ function vSettings(sub){
  <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
  <p class="note" style="text-align:center;margin:0">Prix mis à jour chaque nuit${S.night?` · dernier relevé le ${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`:''}.</p>
- <p class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;
+ <p data-vtap class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{

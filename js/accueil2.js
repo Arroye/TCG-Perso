@@ -34,3 +34,5 @@ function vHome2(){cutOldLogos();
   <button class="h2b" data-go="boosters" aria-label="Mes boosters">${P.length?`<span class="fan n${P.length}">${P.map(x=>`<span>${packArt(x)}</span>`).join('')}</span>`:`<span class="vide">${ART.booster}<small>Ajoute tes boosters</small></span>`}<span class="panel chip">${gift}${T.sq} en stock${T.sc&&!hid?`<small>${eur(T.sc)}</small>`:''}</span></button>
  </div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="h2eye"]');if(!b)return;e.stopPropagation();e.preventDefault();S.ui=S.ui||{};S.ui.h2hide=!S.ui.h2hide;save(true);vHome2()},true);
+/* 5 touchers rapides sur « Version » (page Plus) : active ou désactive le nouvel accueil sur ce compte */
+let H2TAP=[];document.addEventListener('click',e=>{if(!e.target.closest('[data-vtap]'))return;const t=Date.now();H2TAP=H2TAP.filter(x=>t-x<2500);H2TAP.push(t);if(H2TAP.length>=5){H2TAP=[];go('nouvel-accueil')}});
