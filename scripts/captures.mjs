@@ -18,17 +18,17 @@ const SETS=[['ext-MEG',.62],['ext-PFL',.55],['ext-ASC',.45],['ext-DLR',.35],['x-
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 for(const[r,f]of SETS){await go(r);
  const res=await pg.evaluate(([f,s])=>{let x=s;const R=()=>(x=(x*16807)%2147483647)/2147483647;if(!CUR?.cards?.length)return {n:0,s:x};let n=0,p=0;
-  for(const c of CUR.cards){if(c.cat==='DON!!')continue;if(R()>f)continue;const e=entry(c),t=DET[c.id];e.n=1;if(R()<.18)e.h=1;e.u=Date.now()-Math.floor(R()*30)*864e5;if(t){snap(t);}if(e.pn!=null)p++;n++}
+  for(const c of CUR.cards){if(c.cat==='DON!!')continue;if(R()>f)continue;const t=DET[c.id];if((t?.pz?.pn||0)>120)continue;const e=entry(c);e.n=1;if(R()<.18)e.h=1;e.u=Date.now()-Math.floor(R()*30)*864e5;if(t){snap(t);}if(e.pn!=null)p++;n++}
   save(true);return {n,p,s:x,tot:CUR.cards.length}},[f,seed]);seed=res.s;L(r,res)}
 // 2) souhaits : les cartes les plus chères non possédées des extensions vues
 await pg.evaluate(()=>{});
 for(const r of ['ext-MEG','ext-PFL','x-onepiece-OP-09']){await go(r);
- const w=await pg.evaluate(()=>{const L=CUR.cards.filter(c=>!qty(S.cards[c.id])).map(c=>[c,DET[c.id]?.pz?.pn||0]).sort((a,b)=>b[1]-a[1]).slice(0,4);for(const[c]of L){const e=entry(c);e.w=true;const t=DET[c.id];if(t)snap(t)}save(true);return L.length});L('souhaits',r,w)}
+ const w=await pg.evaluate(()=>{const L=CUR.cards.filter(c=>!qty(S.cards[c.id])).map(c=>[c,DET[c.id]?.pz?.pn||0]).filter(x=>x[1]<260).sort((a,b)=>b[1]-a[1]).slice(0,4);for(const[c]of L){const e=entry(c);e.w=true;const t=DET[c.id];if(t)snap(t)}save(true);return L.length});L('souhaits',r,w)}
 // 3) boosters, rangements, historique de valeur, deck
 const st=await pg.evaluate(async()=>{const now=Date.now();
- S.sealed=[{id:'b1',tcg:'pokemon',ext:'Méga-Évolution',sid:'me01',qty:3,u:now},{id:'b2',tcg:'onepiece',ext:'Les Nouveaux Empereurs',sid:'OP-09',qty:4,u:now},{id:'b3',tcg:'riftbound',ext:'Origins',sid:'ogn',qty:2,u:now},{id:'b4',tcg:'pokemon',ext:'Flammes Fantasmagoriques',sid:'me02',qty:2,u:now},{id:'b5',tcg:'naruto',ext:'Konoha Shidō',sid:'KSH',qty:1,u:now}];
+ const PZ=await pkPrices();S.sealed=[['pokemon','Méga-Évolution','MEG',3],['onepiece','Les Nouveaux Empereurs','OP-09',4],['riftbound','Origins','ogn',2],['pokemon','Flammes Fantasmagoriques','PFL',2],['pokemon','Héros Transcendants','ASC',1]].map(([tcg,ext,sid,qty],i)=>{const n={id:'b'+i,tcg,ext,sid,qty,cur:null,curAt:null,u:now-i*864e5};const v=PZ[tcg+':'+sid];if(v!=null)setCur(n,v);return n});
  S.rgs=[{id:'rg1',name:'Classeur rouge',col:'#b8322a',u:now},{id:'rg2',name:'Boîte à decks',col:'#2d2926',u:now},{id:'rg3',name:'Classeur Méga',col:'#c08a2a',u:now}];
- const T=totals();S.hist=S.hist||{};const H=[];let v=T.cv*.78;for(let i=60;i>=0;i--){const d=new Date(now-i*864e5);v=v*(1+(Math.sin(i*1.7)*.012)+.0045);H.push([d.toISOString().slice(0,10),Math.round(v*100)/100])}
+ const T=totals();S.hist=S.hist||{};const H=[];let v=T.cv*.78;for(let i=60;i>=0;i--){const d=new Date(now-i*864e5);v=v*(1+Math.sin(i*.45)*.006+Math.sin(i*1.3)*.003+.004);H.push([d.toISOString().slice(0,10),Math.round(v*100)/100])}
  const k=T.cv/H.at(-1)[1];S.hist.cv=H.map(([d,x])=>[d,Math.round(x*k*100)/100]);
  const d=await metaDeck('pokemon',0);let deck=null;if(d){deck={id:'deck1',tcg:d.tcg,name:d.name,cards:d.cards.map(c=>({...c})),cover:d.cover,u:now};S.decks=[deck]}
  // exemplaires rangés pour les cartes du deck possédées
