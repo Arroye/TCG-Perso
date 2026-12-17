@@ -180,7 +180,8 @@ body.eye .pk.miss .slot img{filter:none;opacity:.92}
 .lbl .b-h,.lbl .b-r{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;vertical-align:-4px;margin-right:6px}
 .lbl i svg{width:12px;height:12px}
 .wsh{position:absolute;top:4px;left:4px;width:17px;height:17px;line-height:0}.wsh svg{width:100%;height:100%;fill:#e5484d;stroke:#fff;stroke-width:2.4;stroke-linejoin:round;paint-order:stroke}
-.ln{height:16px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--muted);padding:0 2px}
+.ln{height:16px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--muted);padding:0 2px;gap:4px}
+.ln>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ln b{color:#fff;background:var(--green);border-radius:8px;padding:0 6px;font-size:11px;line-height:16px}
 .pk.pick .slot img{filter:none;opacity:1}
 .pk.pick .slot{box-shadow:0 0 0 3px var(--orange)}
