@@ -14,6 +14,7 @@ function vSettings(sub){
  const th=(()=>{try{return localStorage.getItem('ctcg-theme')||'auto'}catch(e){return 'auto'}})();
  const P={
   compte:['Mon compte',()=>`${accountPanel()}`],
+  inscrits:['Inscriptions',()=>adminHTML()],
   jeux:['Mes TCG',()=>` <div class="panel" style="display:grid;gap:8px"><h2 style="font-size:18px">Mes TCG</h2><p class="note" style="margin:0">Les jeux que tu collectionnes, affichés en tuiles sur l’accueil.</p><div class="mytcg">${Object.entries(TCG).map(([k,v])=>`<button data-act="tcgtog" data-k="${k}" aria-pressed="${myTcgs().includes(k)}"><span class="ic">${tcgIc(k)}</span><b>${esc(v.n)}</b><i></i></button>`).join('')}</div></div>
 `],
   rangements:['Rangements',null],
@@ -32,7 +33,7 @@ function vSettings(sub){
  <p class="note">Classeur TCG est une application de fan, non officielle, sans lien avec The Pokémon Company, Nintendo, Bandai, Shūeisha, Riot Games ni Cardmarket. Les noms, logos et visuels des cartes appartiennent à leurs propriétaires respectifs.</p>
  <p class="note"><a href="confidentialite.html">Confidentialité</a> · <a href="aide.html">Aide et contact</a> · <a href="#" data-act="tutoreset">Revoir le mini tuto</a></p><p data-vtap class="note" style="margin:4px 0 0;opacity:.6">Version ${APPV}</p></div>`]};
  if(sub==='rangements'){rgPage();return}
- if(P[sub]){title(P[sub][0]);app.innerHTML=`<div class="view scroll reg" style="gap:12px">${P[sub][1]()}</div>`;cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});return}
+ if(P[sub]){title(P[sub][0]);app.innerHTML=`<div class="view scroll reg" style="gap:12px">${P[sub][1]()}</div>`;if(sub==='inscrits'&&!ADMST)loadAdmin().then(()=>{if(route==='reglages-inscrits')render()});cloudState();$('#bkd')?.addEventListener('toggle',e=>{if(e.target.open)loadBackups()},{once:true});return}
  title('Plus');
  const nr=rgList().length,np=typeof NPERM!=='undefined'&&NPERM==='granted',nf=(typeof FRIENDS!=='undefined'?FRIENDS||[]:[]),fp=nf.filter(f=>f.status==='pending'&&f.incoming).length,fa=nf.filter(f=>f.status==='accepted').length;
  const row=(k,ic,col,lab,sm)=>`<button class="gr" data-go="reglages-${k}"><span class="gi" style="background:${col}">${ICX[ic]}</span>${esc(lab)}${sm?`<small>${esc(sm)}</small>`:''}<span class="chev">${ICX.chev}</span></button>`;
@@ -42,11 +43,12 @@ function vSettings(sub){
  <div class="grp"><button class="gr" data-go="amis"><span class="gi" style="background:#b8322a">${ICX.users}</span>Amis${fp?`<b class="gbdg">${fp}</b>`:''}${fa?`<small>${fa} ami${fa>1?'s':''}</small>`:''}<span class="chev">${ICX.chev}</span></button><a class="gr" href="https://discord.gg/vhRTmKnsK" target="_blank" rel="noopener"><span class="gi" style="background:#5865f2">${I.discord||ICX.users}</span>Serveur Discord<span class="chev">${ICX.chev}</span></a></div>
  <div class="ghd">Collection</div>
  <div class="grp">${row('jeux','grid','#8a6a3c','Mes TCG',String(myTcgs().length))}${row('rangements','box','#a0683a','Rangements',nr?String(nr):'')}<button class="gr" data-go="achats"><span class="gi" style="background:#4f6b5a">${ICX.swap}</span>Achats et ventes<span class="chev">${ICX.chev}</span></button></div>
+ <div id="admg"></div>
  <div class="ghd">Appli</div>
  <div class="grp">${row('apparence','brush','#6d5a8a','Apparence','')}${row('notifications','bell','#c08a2a','Notifications',np?'activées':'')}${row('donnees','dl','#3f6b8a','Mes données','')}</div>
  <div class="grp">${row('aide','help','#7a7068','Aide et à propos','')}</div>
  <p class="note" style="text-align:center;margin:0">Prix mis à jour chaque nuit${S.night?` · dernier relevé le ${esc(new Date(S.night.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`:''}.</p>
- <p data-vtap class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;
+ <p data-vtap class="note" style="text-align:center;opacity:.6;margin:-8px 0 0">Version ${APPV}</p></div>`;adminSlot();
 }
 function readImg(file,max,cb){
  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
