@@ -1,0 +1,34 @@
+name: Discord
+# Publie les nouveautés et les prochaines sorties sur le Discord « Classeur TCG » (scripts/discord.mjs).
+# Ajouté le 18 décembre 2026 à la demande d'Adrien. Un passage par jour vers 9 h 23 (Paris) pour les rappels J-7 et J.
+on:
+  push:
+    branches: [main]
+    paths: ['data/nouveautes.json', 'data/releases.json']
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: releve
+  cancel-in-progress: false
+jobs:
+  discord:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/discord.mjs
+        env:
+          DISCORD_WEBHOOK_NOUVEAUTES: ${{ secrets.DISCORD_WEBHOOK_NOUVEAUTES }}
+          DISCORD_WEBHOOK_SORTIES: ${{ secrets.DISCORD_WEBHOOK_SORTIES }}
+      - name: Noter ce qui a été publié
+        run: |
+          git config user.name "discord" && git config user.email "discord@users.noreply.github.com"
+          git add data/discord-etat.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Discord : publications notées"
+          git pull -q --rebase origin main && git push -q origin main

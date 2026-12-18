@@ -1,0 +1,16 @@
+{
+ "list": [
+  {
+   "id": "v252-collection",
+   "version": 252,
+   "titre": "Toute ma collection",
+   "texte": "Une nouvelle ligne en haut de chaque jeu : toutes tes cartes réunies dans un seul classeur.",
+   "points": [
+    "Les cartes les plus chères en premier",
+    "Tri par prix, date d’obtention ou rareté",
+    "Choix d’une rareté précise",
+    "Pour Pokémon, One Piece, Riftbound et Naruto Mythos"
+   ]
+  }
+ ]
+}
