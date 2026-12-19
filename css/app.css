@@ -925,3 +925,6 @@ body.dkpick #dock{visibility:hidden}
 .admk b{font-size:22px;font-weight:800}
 .admk small{font-size:11.5px;color:var(--muted);font-weight:600}
 .admu{justify-content:space-between}.admu span{display:grid;gap:2px;min-width:0}.admu em{font-style:normal;color:var(--xmut);font-size:12.5px;font-weight:500}.admu small{margin-left:auto;color:var(--muted);font-size:12.5px;max-width:none}
+
+/* partager ma collection : 3 styles d'image au choix */
+.shpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.shpick button{padding:0;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}.shpick img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
