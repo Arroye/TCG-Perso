@@ -60,6 +60,7 @@ function accountPanel(){
   <div class="fr" style="border:0;padding:0">${avatar(p.pseudo)}<span class="tx"><b>${esc(p.pseudo||'…')}</b><small>${dl?`${I.discord.replace('<svg','<svg style="display:inline-block;width:15px;height:15px;vertical-align:-3px;color:#5865F2"')} Discord lié${p.discord_name?' : '+esc(p.discord_name):''}`:esc(ME.email||'')}</small></span></div>
   ${dl?'':`<button class="btn full dsc" data-act="dlink">${I.discord}Lier mon Discord</button>`}
   <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="hidev" ${p.hide_value?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--hd)">Masquer la valeur de ma collection à mes amis</label>
+  <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="hides" ${p.hide_seen?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--hd)">Masquer ma dernière connexion à mes amis</label>
   <details><summary style="${sm}">Modifier mon pseudo</summary>
   <form id="proff" class="form" style="margin-top:6px">
    <label class="full">Pseudo (visible par tes amis)<input name="pseudo" value="${esc(p.pseudo||'')}" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.\\-]{3,20}"></label>
@@ -95,7 +96,10 @@ async function profSubmit(d){
 /* ---------- amis ---------- */
 async function loadFriends(){if(!ME)return FRIENDS=null;try{await sbInit();const {data,error}=await SBC.rpc('my_friends');if(error)throw error;FRIENDS=data||[]}catch(e){FRIENDS=FRIENDS||null}friendPill();return FRIENDS}
 function friendPill(){const b=$('#dka');if(!b)return;b.querySelector('.pill')?.remove();const n=(FRIENDS||[]).filter(f=>f.status==='pending'&&f.incoming).length;if(n)b.insertAdjacentHTML('beforeend',`<i class="pill">${n}</i>`)}
-const avatar=p=>`<span class="av" style="background:${PCOL[hue(p)%PCOL.length]}">${esc(String(p||'?').slice(0,1).toUpperCase())}</span>`;
+const avatar=(p,vu)=>`<span class="av" style="background:${PCOL[hue(p)%PCOL.length]}">${esc(String(p||'?').slice(0,1).toUpperCase())}${vu?`<i class="vu${vuAge(vu)<60?' on':vuAge(vu)<10080?' sem':''}"></i>`:''}</span>`;
+/* dernière connexion d'un ami (ouverture de l'appli, notée au plus toutes les 30 min) */
+const vuAge=d=>(Date.now()-new Date(d))/6e4;
+function vuAmi(d){const m=vuAge(d);return m<60?'En ligne récemment':m<1440?`Vu il y a ${Math.round(m/60)} h`:m<2880?'Vu hier':m<43200?`Vu il y a ${Math.round(m/1440)} j`:'Vu il y a + d’un mois'}
 async function vFriends(){
  title('Amis');tools(TB.discord);
  if(!SB_URL){app.innerHTML='<div class="view"><p class="empty">Les amis arrivent bientôt.</p></div>';return}
@@ -107,7 +111,7 @@ async function vFriends(){
   <form id="addf" class="panel form" style="display:grid;gap:8px"><label class="full">Ajouter un ami<input name="p" required placeholder="Son pseudo dans l’appli" autocomplete="off"></label><button class="btn full" type="submit">Envoyer la demande</button></form>
   ${inc.length?`<h2 style="font-size:16px">Demandes reçues</h2>${inc.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>veut t’ajouter en ami</small></span><span class="acts"><button class="btn" data-act="facc" data-id="${f.fid}">Accepter</button><button class="btn alt" data-act="fref" data-id="${f.fid}">Refuser</button></span></div>`).join('')}`:''}
   <h2 style="font-size:16px">Mes amis</h2>
-  ${ok.length?ok.map(f=>`<button class="fr" data-go="ami-${esc(f.user_id)}">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small data-tx="${esc(f.user_id)}">${f.discord_name?'Discord : '+esc(f.discord_name):'Voir sa collection et les échanges possibles'}</small></span>${I.next}</button>`).join(''):'<p class="note" style="margin:0">Pas encore d’ami : envoie une demande avec son pseudo.</p>'}
+  ${ok.length?ok.map(f=>`<button class="fr" data-go="ami-${esc(f.user_id)}">${avatar(f.pseudo,f.vu)}<span class="tx"><b>${esc(f.pseudo)}</b><small data-tx="${esc(f.user_id)}">${[f.vu?vuAmi(f.vu):'',f.discord_name?(f.vu?'':'Discord : ')+esc(f.discord_name):''].filter(Boolean).join(' · ')||'Voir sa collection et les échanges possibles'}</small></span>${I.next}</button>`).join(''):'<p class="note" style="margin:0">Pas encore d’ami : envoie une demande avec son pseudo.</p>'}
   ${out.length?`<h2 style="font-size:16px">En attente</h2>${out.map(f=>`<div class="fr">${avatar(f.pseudo)}<span class="tx"><b>${esc(f.pseudo)}</b><small>demande envoyée</small></span><span class="acts"><button class="btn alt" data-act="fdel" data-id="${f.fid}">Annuler</button></span></div>`).join('')}`:''}
   <p class="note" style="margin:0">Ton pseudo : <b>${esc(PROF?.pseudo||'…')}</b> · donne-le à tes amis pour qu’ils t’ajoutent.</p>
  </div>`;

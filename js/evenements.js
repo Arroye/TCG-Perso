@@ -147,6 +147,7 @@ document.addEventListener('click',ev=>{const lb=ev.target.closest('label');if(!l
  ev.preventDefault();ev.stopPropagation();scanLive(SCANIN[inp.id])},true);
 document.addEventListener('change',ev=>{
  const el=ev.target;
+ if(el.id==='hides'&&ME){const v=el.checked;SBC.from('profiles').update({hide_seen:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_seen=v;toast(v?'Dernière connexion masquée à tes amis.':'Tes amis voient ta dernière connexion.')}});return}
  if(el.id==='hidev'&&ME){const v=el.checked;SBC.from('profiles').update({hide_value:v}).eq('id',ME.id).then(({error})=>{if(error){el.checked=!v;toast(AERR(error))}else{if(PROF)PROF.hide_value=v;toast(v?'Valeur masquée à tes amis.':'Tes amis voient la valeur de ta collection.')}});return}
  if(SCANIN[el.id]&&el.files[0]){const f=el.files[0];el.value='';SCANIN[el.id](f);return}
  if(el.dataset.trade){const s=TRADE[el.dataset.trade];if(el.checked)s[el.value]=1;else delete s[el.value];if(FRIEND==null&&route.startsWith('ami-'))tradeBal(decodeURIComponent(route).slice(4));return}
