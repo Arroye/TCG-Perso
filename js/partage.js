@@ -1,5 +1,5 @@
 /* Inviter un ami (lien de l'appli) et partager sa collection (image au format story, 3 styles au choix) */
-const SITEURL='https://arroye.github.io/TCG-Perso/',SHFOOT='Dispo sur App Store et Android';
+const SITEURL='https://arroye.github.io/TCG-Perso/',SHFOOT='Bientôt sur App Store et Android';
 async function shareInvite(){const text='Je range mes cartes Pokémon, One Piece, Riftbound et Naruto dans Classeur TCG :';
  try{if(navigator.share){await navigator.share({title:'Classeur TCG',text,url:SITEURL});return}}catch(e){if(e?.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+' '+SITEURL);toast('Lien copié : colle-le à ton ami.')}catch(e){toast(SITEURL)}}
