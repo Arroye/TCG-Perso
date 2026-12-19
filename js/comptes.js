@@ -15,7 +15,7 @@ async function sbInit(){
  return SBC}
 const dIdent=()=>(ME?.identities||[]).find(i=>i.provider==='discord');
 /* compte connecté ou déconnecté : profil, amis, synchro (une seule fois par changement) */
-function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIENDS=null;NPREF=null;if(ME)pushInit();
+function setUser(u){const was=ME?.id;ME=u;if(ME?.id===was)return;PROF=null;FRIENDS=null;NPREF=null;if(ME){pushInit();setTimeout(admPing,1500)}
  if(ME){loadProf().then(()=>{if(route==='reglages'||route==='amis')render()});setTimeout(()=>Drive.sync(),0);loadFriends()}
  else{if(FRIEND)exitFriend();Drive.show(Drive.cid()?'need':'off');friendPill()}
  if(route==='reglages'||route==='amis'||route.startsWith('ami-'))render()}
