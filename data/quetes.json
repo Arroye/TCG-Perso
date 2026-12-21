@@ -1,0 +1,14 @@
+{"list":[
+ {"id":"saitou-galerie","tcg":"pokemon","titre":"La forêt de Kouki Saitou","ext":"Zénith Suprême · Galerie","cols":3,"video":null,
+  "cartes":[
+   {"id":"swsh12.5gg-GG26","nom":"Riolu","img":"img/quetes/saitou/gg26.webp"},
+   {"id":"swsh12.5gg-GG27","nom":"Tylton","img":"img/quetes/saitou/gg27.webp"},
+   {"id":"swsh12.5gg-GG28","nom":"Skelénox","img":"img/quetes/saitou/gg28.webp"},
+   {"id":"swsh12.5gg-GG29","nom":"Keunotor","img":"img/quetes/saitou/gg29.webp"},
+   {"id":"swsh12.5gg-GG30","nom":"Pikachu","img":"img/quetes/saitou/gg30.webp"},
+   {"id":"swsh12.5gg-GG31","nom":"Tortipouss","img":"img/quetes/saitou/gg31.webp"},
+   {"id":"swsh12.5gg-GG32","nom":"Paras","img":"img/quetes/saitou/gg32.webp"},
+   {"id":"swsh12.5gg-GG33","nom":"Medhyèna","img":"img/quetes/saitou/gg33.webp"},
+   {"id":"swsh12.5gg-GG34","nom":"Wattouat","img":"img/quetes/saitou/gg34.webp"}
+  ]}
+]}

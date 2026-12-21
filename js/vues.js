@@ -59,6 +59,8 @@ function render(){
  friendBar();
  $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
  const r=decodeURIComponent(route);
+ if(r==='quetes-essai'){S.ui=S.ui||{};S.ui.quetes=!S.ui.quetes;save(true);toast(S.ui.quetes?'Quêtes activées':'Quêtes désactivées');location.replace(S.ui.quetes?'#quetes':'#reglages');return}
+ if(r==='quetes'||r.startsWith('quetes-')){vQuetes(r.slice(7));return}
  if(r==='nouvel-accueil'){S.ui=S.ui||{};S.ui.home2=!S.ui.home2;save(true);toast(S.ui.home2?'Nouvel accueil activé':'Accueil actuel rétabli');location.replace('#accueil');return}
  if(r==='accueil'){if(S.ui?.home2&&!FRIEND)vHome2();else vHome()}
  else if(r==='pokemon')vSeries();
@@ -292,6 +294,8 @@ async function scanCard(file,next){if(!next)SCANN=new Set();
    // code d'extension imprimé (ex. MEG) + nom et/ou numéro
    for(const k of codes.slice(0,3))for(const id of PCDX[k].ids){try{const d=await api('/sets/'+encodeURIComponent(id));
     for(const x of d.cards||[]){const c={id:x.id,lid:x.localId,name:x.name,img:x.image||offUrl(id,x.localId)},nf=nameFrac(c),nm=nums.has(+String(x.localId).replace(/\D/g,''));if(nf===1||nm&&n)add(c,4*nf+(nm?3:0)+2)}}catch(e){}}
+   // Galerie Galar (Zénith Suprême) : numéro « GG26/GG70 » imprimé en bas
+   {const gg=/\bG[G6]\s?(\d{2})\s*\/\s*G[G6]\s?70\b/i.exec(all)||/\bGG\s?(\d{2})\b/.exec(all);if(gg){const id='swsh12.5gg-GG'+gg[1];try{const d=await api('/cards/'+encodeURIComponent(id));const c={id:d.id,lid:d.localId,name:d.name,img:d.image||`https://images.pokemontcg.io/swsh12pt5gg/GG${gg[1]}_hires.png`};add(c,10+3*nameFrac(c))}catch(e){}}}
    // rien par le numéro : le nom, dans les cartes françaises
    const tw=[...new Set((top2.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]{2,}/g)||[]).map(x=>x.replace(/[.’'-]+$/,'')).filter(x=>x.length>=4&&!SCANSTOP.has(norm(x))))],qw=[...tw,...words.filter(x=>!tw.includes(x))];
    if(!found.size&&qw.length){const hits=await Promise.all(qw.slice(0,6).map(w=>api('/cards?name='+encodeURIComponent(w)).catch(()=>[])));
@@ -536,7 +540,7 @@ function gyroInit(){if(GYRO||!tiltOn())return;GYRO=true;
 function tiltInit(){gyroInit();if(TILT!==null)return;TILT=false;
  document.addEventListener('pointermove',e=>{const m=e.target.closest?.('#mbox .mimg');if(!m)return;const r=m.getBoundingClientRect();tiltSet((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)})
  document.addEventListener('touchmove',e=>{const m=e.target.closest?.('#mbox .mimg'),t=e.touches[0];if(!m||!t)return;const r=m.getBoundingClientRect();tiltSet((t.clientX-r.left)/r.width*2-1,(t.clientY-r.top)/r.height*2-1)},{passive:true})}
-function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i,scan:SCANRES&&list===SRES};$('#modal').hidden=false;drawModal()}
+function openCard(list,i){if(BGPICK){pickBg(list[i]);return}tiltInit();M={list,i,scan:SCANRES&&list===SRES};$('#modal').hidden=false;drawModal();if(M.scan&&typeof qScan==='function')qScan(list[i])}
 function closeModal(){$('#modal').hidden=true;M=null;if(PAGER)PAGER.draw();if(route.startsWith('ext-')||route.startsWith('x-')||route.startsWith('mine-'))setHead();if(route==='souhaits'||route==='tableau')render()}
 function moveModal(d){if(!M)return;const n=M.i+d;if(n<0||n>=M.list.length)return;M.i=n;drawModal(d)}
 function fxIn(sel,cls,html,ms){if(RM())return;const m=$('#mbox '+sel);if(!m)return;const e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');e.innerHTML=html;m.appendChild(e);setTimeout(()=>e.remove(),ms)}
