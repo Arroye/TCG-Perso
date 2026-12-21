@@ -110,15 +110,23 @@ async function riftbound() {
     if (!code) continue;
     let url = s.search_uri || `${RH}/cards/search?q=${encodeURIComponent('set:' + code)}&unique=prints`;
     const cards = [];
+    let total = 0;
     try {
       for (let p = 0; url && p < 20; p++) {
         const j = await getJSON(url);
+        if (!p) total = +j.total_cards || 0;
         listOf(j).forEach(c => cards.push(rhCard(c, code)));
         url = j.has_more && j.next_page ? new URL(j.next_page, RH).href : null;
         await sleep(300);
       }
     } catch (e) { if (!/404/.test(e.message)) log('  ! Riftbound', code, e.message); }
     if (!cards.length) continue;
+    // une page manquée (limite de requêtes) ne doit pas effacer la moitié de l'extension : on garde le fichier précédent
+    if (total && cards.length < total) {
+      const old = await readJSON(path.join(dir, code + '.json'), null);
+      log('  ! Riftbound', code, `${cards.length}/${total} cartes reçues`);
+      if (old?.cards?.length > cards.length) { const art = old.cards.find(c => /showcase|epic/i.test(c.rar) && c.img) || old.cards.find(c => c.img); out.push({ id: code, name: RBFR[code] || s.name, date: s.released_at || s.release_date || '', total: old.cards.length, art: art?.img || '' }); continue; }
+    }
     cards.sort((a, b) => a.lid.localeCompare(b.lid, 'fr', { numeric: true }));
     const art = cards.find(c => /showcase|epic/i.test(c.rar) && c.img) || cards.find(c => c.img);
     await writeJSON(path.join(dir, code + '.json'), { id: code, tcg: 'riftbound', name: RBFR[code] || s.name, updated: ymd(), cards });

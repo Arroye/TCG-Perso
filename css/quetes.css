@@ -9,6 +9,8 @@
 .qh b,.qr{color:#b8322a;font-size:18px}
 .qcur>small,.qrow small,.qdone small{color:#8a8178;font-weight:600;font-size:13px}
 .qgrid{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:5px;width:min(100%,300px);margin:10px auto 14px}
+.qgrid small{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(31,28,26,.82);color:#f4eee2;font:800 11px Manrope,sans-serif;padding:2px 7px;border-radius:9px;white-space:nowrap;pointer-events:none}
+.qgrid[style*="--n:2"] small{font-size:13px;padding:3px 9px}
 .qgrid span{position:relative;aspect-ratio:63/88;border-radius:6px;overflow:hidden;background:#e8dfcf}
 .qgrid img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(1.15) contrast(.7);opacity:.35}
 .qgrid .ok img{filter:none;opacity:1}
