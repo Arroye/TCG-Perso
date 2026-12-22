@@ -12,7 +12,9 @@ function adminHTML(){const a=ADMST;if(!a)return '<div class="panel"><p class="no
  <div class="grp">${admList(a).map(u=>`<div class="gr admu"><span>${esc(u.pseudo||'(sans pseudo)')}<em>${admWhen(u.created_at)}</em></span><small>${u.vu?`vu ${admWhen(u.vu)}`:'jamais vu'}</small></div>`).join('')||'<div class="gr">Aucun compte</div>'}</div>
  <button class="btn alt" data-act="admref">Actualiser</button></div>`}
 async function adminSlot(){const el=$('#admg');if(!el)return;const a=await loadAdmin();const e2=$('#admg');if(!e2)return;
- e2.innerHTML=a?`<div class="ghd">Administration</div><div class="grp"><button class="gr" data-go="reglages-inscrits"><span class="gi" style="background:#2f6f6a">${ICX.users}</span>Inscriptions<small>${a.total}${a.semaine?` · +${a.semaine}`:''}</small><span class="chev">${ICX.chev}</span></button></div>`:''}
+ e2.innerHTML=a?`<div class="ghd">Administration</div><div class="grp"><button class="gr" data-go="reglages-inscrits"><span class="gi" style="background:#2f6f6a">${ICX.users}</span>Inscriptions<small>${a.total}${a.semaine?` · +${a.semaine}`:''}</small><span class="chev">${ICX.chev}</span></button>${S.ui?.quetes?'':`<button class="gr" data-act="qadm"><span class="gi" style="background:#b8322a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4m0 0c4-3 8 3 16 0v10c-8 3-12-3-16 0"/></svg></span>Quêtes<span class="chev">${ICX.chev}</span></button>`}</div>`:''}
+/* Quêtes (essai) : activables depuis l'appli par un admin, sans passer par #quetes-essai */
+document.addEventListener('click',e=>{if(!e.target.closest('[data-act="qadm"]'))return;S.ui=S.ui||{};S.ui.quetes=true;save(true);go('quetes')});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-admtri]');if(t){ADMTRI=t.dataset.admtri;localStorage.setItem('ctcg-admtri',ADMTRI);if(route==='reglages-inscrits')render();return}
  if(!e.target.closest('[data-act="admref"]'))return;await loadAdmin();if(route==='reglages-inscrits')render()});
 /* dernière connexion : note l'ouverture de l'appli (au plus toutes les 30 min) */
