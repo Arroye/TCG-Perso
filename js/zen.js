@@ -2,7 +2,7 @@
    Accueil : grande illustration qui défile avec la page. Autres pages : papier sans illustration, fixe derrière le contenu. */
 (()=>{const Z=1.14,RW=1170,RH=2532,
  SEL='.mrow,.h2 .panel,.tcg,.hs,.rel,.bcase,.gdock,.panel,.band,.brow,.rw,.dv,.wg,.scanbig,.pgv.binder,.mbox,.sheet,.mytcg>button',
- HOME='img/zen/art/fond3.webp',PAGE='img/zen/art/fond-page.webp';let raf=0;
+ HOME=new URL('img/zen/art/fond3.webp',location.href).href,PAGE=new URL('img/zen/art/fond-page.webp',location.href).href;/* adresses complètes : une url() relative dans --gl se lirait depuis css/ */let raf=0;
  const isHome=()=>{const h=decodeURIComponent(location.hash.slice(1));return !h||h==='accueil'};
  const run=()=>{raf=0;const home=isHome(),R=document.documentElement;R.classList.toggle('zhome',home);R.classList.toggle('zpage',!home);
   const vw=R.clientWidth,vh=innerHeight;let ix,iy,IW,IH,img;
