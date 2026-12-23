@@ -20,10 +20,21 @@ function vQuetes(sub){title('Quêtes');
  const done=QDATA.filter(qDone),cur=QDATA.filter(q=>!qDone(q)),faites=sub==='faites';
  const seg=`<div class="qseg"><button data-go="quetes" aria-pressed="${!faites}">En cours</button><button data-go="quetes-faites" aria-pressed="${faites}">Accomplies${done.length?' · '+done.length:''}</button></div>`;
  if(faites){app.innerHTML=`<div class="view scroll qv">${seg}${done.length?`<div class="qdone">${done.map(q=>`<button class="panel" data-go="quetes-fin-${esc(q.id)}"><span class="qmini">${qGrid(q,true)}${q.video?'<b class="qplay"></b>':''}</span><b>${esc(q.titre)}</b><small>${esc(q.ext)}</small></button>`).join('')}</div>`:'<p class="empty">Aucune quête accomplie</p>'}</div>`;return}
- const sel=cur.find(q=>q.id===sub)||cur[0];
- const row=q=>{const n=qGot(q).length;return `<button class="panel qrow" data-go="quetes-${esc(q.id)}">${tcgIc(q.tcg)}<span><b>${esc(q.titre)}</b><small>${esc(q.ext)}</small></span><b class="${n?'qr':''}">${n}/${q.cartes.length}</b></button>`};
- app.innerHTML=`<div class="view scroll qv">${seg}${sel?`<div class="panel qcur"><div class="qh"><h3>${esc(sel.titre)}</h3><b>${qGot(sel).length}/${sel.cartes.length}</b></div><small>${esc(sel.ext)}</small>${qGrid(sel,0,1)}<label class="btn qbtn">Scanner une carte<input type="file" accept="image/*" capture="environment" id="qscan" data-tcg="${esc(sel.tcg)}" hidden></label></div>`:'<p class="empty">Toutes les quêtes sont accomplies</p>'}
-  ${cur.filter(q=>q!==sel).map(row).join('')}</div>`;if(sel)qPrices(sel)}
+ const pct=q=>qGot(q).length/q.cartes.length,ord=L=>L.slice().sort((a,b)=>pct(b)-pct(a));
+ const tile=q=>{const n=qGot(q).length;return `<button class="panel qtile" data-go="quetes-${esc(q.id)}" data-q="${esc((q.titre+' '+q.ext+' '+q.cartes.map(c=>c.nom).join(' ')).toLowerCase())}"><span class="qmini">${qGrid(q)}</span><b>${esc(q.titre)}</b><span class="qtn"><small>${q.cartes.length} cartes</small><em class="${n?'qr':''}">${n}/${q.cartes.length}</em></span></button>`};
+ /* page d'un jeu (« 7 › ») : toutes ses quêtes en cours, avec recherche */
+ if(sub.startsWith('jeu-')){const k=sub.slice(4),L=ord(cur.filter(q=>q.tcg===k));title(TCG[k]?.n||'Quêtes');
+  app.innerHTML=`<div class="view scroll qv"><label class="qsearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="qsearch" type="search" placeholder="Rechercher"></label><div class="qtiles">${L.map(tile).join('')}</div><p class="empty" id="qnone" hidden>Aucune quête</p></div>`;
+  $('#qsearch').addEventListener('input',e=>{const v=e.target.value.trim().toLowerCase();let n=0;document.querySelectorAll('.qtiles .qtile').forEach(t=>{const ok=!v||t.dataset.q.includes(v);t.hidden=!ok;n+=ok});$('#qnone').hidden=!!n});return}
+ /* fiche d'une quête */
+ const sel=cur.find(q=>q.id===sub);
+ if(sel){app.innerHTML=`<div class="view scroll qv"><div class="panel qcur"><div class="qh"><h3>${esc(sel.titre)}</h3><b>${qGot(sel).length}/${sel.cartes.length}</b></div><small>${esc(sel.ext)}</small>${qGrid(sel,0,1)}<label class="btn qbtn">Scanner une carte<input type="file" accept="image/*" capture="environment" id="qscan" data-tcg="${esc(sel.tcg)}" hidden></label></div></div>`;qPrices(sel);return}
+ /* accueil des quêtes : la plus avancée, puis un rayon par jeu */
+ const top=ord(cur).find(q=>qGot(q).length);
+ const hero=top?`<button class="panel qhero" data-go="quetes-${esc(top.id)}"><span class="qmini">${qGrid(top)}</span><span><small class="qk2">À terminer</small><b>${esc(top.titre)}</b><span class="qtn"><small>${esc(top.ext)}</small><em class="qr">${qGot(top).length}/${top.cartes.length}</em></span><span class="qprog"><span style="width:${pct(top)*100}%"></span></span></span></button>`:'';
+ const rows=Object.keys(TCG).map(k=>{const L=ord(cur.filter(q=>q.tcg===k));if(!L.length)return'';
+  return `<button class="qsec" data-go="quetes-jeu-${k}">${tcgIc(k)}<b>${esc(TCG[k].n)}</b><small>${L.length} ›</small></button><div class="qcar">${L.map(tile).join('')}</div>`}).join('');
+ app.innerHTML=`<div class="view scroll qv">${seg}${cur.length?hero+rows:'<p class="empty">Toutes les quêtes sont accomplies</p>'}</div>`}
 /* carte reconnue au scan : elle avance la quête où elle figure */
 async function qScan(card){if(!S.ui?.quetes||!card?.id)return;const L=await qLoad();
  for(const q of L){const c=q.cartes.find(x=>x.id===card.id);if(!c)continue;S.quetes=S.quetes||{};const g=S.quetes[q.id]=S.quetes[q.id]||{};if(g[c.id])continue;

@@ -37,3 +37,32 @@
 .qfin .qbtn{margin:22px auto 0;max-width:330px}
 .qlater{background:none;border:0;color:#a69d92;font:700 15px Manrope,sans-serif;margin-top:14px;padding:8px}
 html.zen .qfin .qbtn,.qfin .qbtn{background:#f4eee2!important;color:#1f1c1a!important}
+/* menu des quêtes : « À terminer » puis un rayon par jeu */
+.qv>*{flex-shrink:0}
+.qtile{padding:8px;border:0;text-align:left;font:inherit;color:inherit;display:grid;gap:2px;align-content:start}
+.qtile .qmini .qgrid,.qhero .qmini .qgrid{gap:1px;width:100%;margin:0 0 6px}
+.qtile>b{font:800 14px Manrope,sans-serif;line-height:1.2}
+.qtn{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.qtn small{color:#8a8178;font:600 12px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtn em{font:800 13px Manrope,sans-serif;font-style:normal;color:#8a8178;flex:none}.qtn em.qr{color:#b8322a;font-size:13px}
+.qcar{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.qcar::-webkit-scrollbar{display:none}
+.qcar .qtile{flex:0 0 140px;scroll-snap-align:start}
+.qsec{display:flex;align-items:center;gap:8px;border:0;background:none;padding:6px 2px 0;font:inherit;color:inherit;text-align:left}
+.qsec .tic,.qsec svg{width:24px;height:24px;object-fit:contain}
+.qsec b{flex:1;font:800 18px "Shippori Mincho B1",serif}.qsec small{color:#8a8178;font:700 14px Manrope,sans-serif}
+.qhero{display:flex;gap:12px;align-items:center;padding:12px;border:0;text-align:left;font:inherit;color:inherit}
+.qhero>.qmini{width:96px;flex:none}.qhero .qmini .qgrid{margin:0}
+.qhero>span:last-child{flex:1;display:grid;gap:4px;min-width:0}
+.qhero b{font:800 18px "Shippori Mincho B1",serif;line-height:1.2}
+.qk2{color:#b8322a;font:800 12px Manrope,sans-serif;letter-spacing:1px;text-transform:uppercase}
+.qprog{display:block;height:5px;border-radius:3px;background:rgba(31,28,26,.1);overflow:hidden}.qprog span{display:block;height:100%;background:#b8322a}
+.qtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qtiles .qtile[hidden]{display:none}
+.qsearch{position:relative;display:block;color:#8a8178}
+.qsearch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;z-index:1}
+.qsearch input{width:100%;box-sizing:border-box;padding:11px 12px 11px 40px!important;font:600 16px Manrope,sans-serif;border-radius:12px!important}
+.qtile .qmini,.qhero .qmini{aspect-ratio:1.15;overflow:hidden;border-radius:8px;margin-bottom:6px}
+.qtile .qmini .qgrid,.qhero .qmini .qgrid{height:100%;grid-auto-rows:1fr;margin:0}
+.qtile .qmini .qgrid span,.qhero .qmini .qgrid span{aspect-ratio:auto}
+.qhero .qmini{margin:0}
