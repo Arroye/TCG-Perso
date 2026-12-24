@@ -491,6 +491,7 @@ function setHead(){
  // filtre « Manquantes » : ce que coûterait de compléter l'extension (prix connus des cartes manquantes)
  if(F.show==='miss'){const miss=CUR.cards.filter(c=>!qty(S.cards[c.id])),pr=miss.map(c=>DET[c.id]?.pz?.pn??c.pn??DET[c.id]?.cm?.trend).filter(v=>v!=null),sum=pr.reduce((a,b)=>a+b,0),np=miss.length-pr.length;
   $('#sflt').textContent=`Compléter : ${eur(sum)}${np?` (+${np} sans prix)`:''}`}
+ else if(CUR.mine){$('#sflt').textContent=eur(value);if(nf)$('#svals').textContent+=` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`}/* « Toute ma collection » : valeur en grand, compte en petit */
  else $('#sflt').textContent=eur(value)+(nf?` · ${VIEW.length} affichée${VIEW.length>1?'s':''}`:'');
  $('#fbtn')?.classList.toggle('on',nf>0);
  const ld=$('#ld');ld.hidden=!CUR.loading;ld.firstChild.style.width=(CUR.cards.length?Math.round(CUR.done/CUR.cards.length*100):8)+'%';

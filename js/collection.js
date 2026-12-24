@@ -9,7 +9,7 @@ function vMine(k){if(!TCG[k]){go('accueil');return}
  tools((setTools().match(/<button class="ib" id="fbtn"[\s\S]*?<\/button>/)||[''])[0]);title('Toute ma collection');
  CUR={id,tcg:k,mine:true,cards:mineCards(k),loading:false,done:0,set:{name:'Toute ma collection'}};CUR.done=CUR.cards.length;
  const rars=[...new Set(CUR.cards.map(c=>DET[c.id]?.rar||S.cards[c.id]?.rar).filter(Boolean))].sort((a,b)=>rarIdx(b)-rarIdx(a));
- app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1"><span class="sub" id="svals"></span><span class="pg" style="flex:1;min-width:60px;visibility:hidden"><i id="sbar"></i></span><span class="sub m" id="sflt"></span></div>
+ app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1 mval"><span class="mv" id="sflt"></span><span class="pg" hidden><i id="sbar"></i></span><span class="sub" id="svals"></span></div>
  <div class="mtri"><div class="seg">${[['price','Prix'],['date','Date d’obtention'],['rar','Rareté']].map(([v,l])=>`<button data-f="sort" data-v="${v}" aria-pressed="${F.sort===v}">${l}</button>`).join('')}</div>
  ${rars.length>1?`<label class="mrar"><select data-fs="rar" aria-label="Rareté"><option value="">Toutes les raretés</option>${rars.map(r=>`<option ${F.rar===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label>`:''}</div>
  <div class="ld" id="ld" hidden><i></i></div><p class="qbar" id="qbar" ${QUICK?'':'hidden'}>${I.bolt}<span><b>Saisie rapide</b> : touche une carte pour l’ajouter (+1), appui long pour ouvrir sa fiche.</span></p><div class="grow" id="bd"></div></div>`;

@@ -928,3 +928,7 @@ body.dkpick #dock{visibility:hidden}
 
 /* partager ma collection : 3 styles d'image au choix */
 .shpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.shpick button{padding:0;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}.shpick img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+/* « Toute ma collection » : la valeur en grand à gauche, le nombre de cartes en petit à droite */
+.bar1.mval{align-items:baseline;justify-content:space-between;gap:10px}
+.bar1.mval .mv{font:800 30px "Shippori Mincho B1",serif;color:#1f1c1a;line-height:1.1}
+.bar1.mval .sub{font:700 15px Manrope,sans-serif;color:#8a8178;text-align:right}
