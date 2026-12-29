@@ -59,7 +59,7 @@ function render(){
   {const w=$('#dkw'),n=FRIEND?0:Object.values(S.cards||{}).filter(alertHit).length+(S.wpacks||[]).filter(wpHit).length;if(w){let b=w.querySelector('.dkb');if(n){if(!b){b=document.createElement('b');b.className='dkb';w.append(b)}b.textContent=n>9?'9+':n;w.setAttribute('aria-label',`Souhaits, ${n} sous ton prix cible`)}else{b?.remove();w.removeAttribute('aria-label')}}}}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
  friendBar();
- $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
+ $('#back').hidden=route==='accueil'&&!FRIEND;tools('');
  const r=decodeURIComponent(route);
  if(r==='quetes-essai'){S.ui=S.ui||{};S.ui.quetes=!S.ui.quetes;save(true);toast(S.ui.quetes?'Quêtes activées':'Quêtes désactivées');location.replace(S.ui.quetes?'#quetes':'#reglages');return}
  if(r==='quetes'||r.startsWith('quetes-')){if(typeof vQuetes!=='function')return;/* quetes.js pas encore chargé : il relance l'affichage */vQuetes(r.slice(7));return}

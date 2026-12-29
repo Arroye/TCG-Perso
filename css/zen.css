@@ -1,5 +1,5 @@
 /* Classeur TCG — thème « Zen » : papier, encre et vermillon, illustrations d'Adrien. Chargé après css/app.css. */
-html.zen,html.zen[data-theme],html.zen[data-theme=dark]{--paper:#f4eee2;--paper2:#fbf8f1;--sumi:#1f1c1a;--sumi2:#4a4440;--shu:#b8322a;--washi:#efe6d4;--bg:var(--paper)!important;--card:var(--paper2)!important;--hd:var(--sumi)!important;--ink:var(--sumi)!important;--muted:#8a8178!important;--line:rgba(60,45,30,.14)!important;--soft:rgba(60,45,30,.05)!important;--gold-soft:rgba(239,230,212,.72)!important;--orange:var(--shu)!important;--red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--green:var(--sumi)!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;--pinkbg:#f3e2dc!important;--trk:#e8dfcf!important;color-scheme:light!important}
+html.zen,html.zen[data-theme],html.zen[data-theme=dark]{--paper:#f4eee2;--paper2:#fbf8f1;--sumi:#1f1c1a;--sumi2:#4a4440;--shu:#b8322a;--washi:#efe6d4;--bg:var(--paper)!important;--card:var(--paper2)!important;--hd:var(--sumi)!important;--ink:var(--sumi)!important;--muted:#5f564d!important;--line:rgba(60,45,30,.14)!important;--soft:rgba(60,45,30,.05)!important;--gold-soft:rgba(239,230,212,.72)!important;--orange:var(--shu)!important;--red:var(--shu)!important;--down:var(--shu)!important;--up:#3d6b4f!important;--green:var(--sumi)!important;--teal:var(--sumi2)!important;--olive:var(--sumi2)!important;--sage:#c9bfae!important;--pinkbg:#f3e2dc!important;--trk:#e8dfcf!important;color-scheme:light!important}
 html.zen .top{background:transparent;border-bottom:0}
 html.zen #app{position:relative;z-index:1}
 html.zen h1,html.zen h2,html.zen h3{font-family:"Shippori Mincho B1","Shippori Mincho",serif;font-weight:800;letter-spacing:0}
@@ -113,7 +113,7 @@ html.zen{--rel:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 r
 /* fond : papier sans illustration, fixe derrière le contenu */
 html.zen.zpage{background:#fff}
 html.zen.zpage body{background:transparent!important}
-html.zen.zpage body::before{content:"";position:fixed;inset:0;background:url(../img/zen/art/fond-page.webp) center top/cover no-repeat;z-index:-1;pointer-events:none}
+html.zen.zpage body::before{content:"";position:fixed;inset:0;background:url(../img/zen/art/fond-page2.webp) center bottom/cover no-repeat;z-index:-1;pointer-events:none}
 /* blocs : même verre en relief que les tuiles de l'accueil */
 html.zen .band,html.zen .bt.brow,html.zen .rw.rlr,html.zen .dv,html.zen .wg,html.zen .wg.wcard,html.zen .mytcg>button{background:var(--verre)!important;border:0!important;box-shadow:var(--rel)!important}
 html.zen .pgv.binder{border:0!important;box-shadow:var(--rel)!important}
@@ -397,3 +397,9 @@ html.zen .home .tcgs.jl .tcg small i{font-style:normal}
 .sgc .ln{height:auto;text-align:left;min-height:18px;align-items:flex-start;line-height:18px;font-size:12px;color:var(--sumi2,var(--muted))}.sgc .ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.zen .home .tcgs.jl .tcg{background:linear-gradient(rgba(251,248,241,.7),rgba(251,248,241,.7)),var(--gl,transparent)!important}
 html.zen .home .tcgs.jl .tcg .ic.pic,html.zen .home .tcgs.jl .tcg .ic.pic img{height:46px!important;max-height:46px}
+
+/* onglets (Decks, Quêtes, Extensions) : même rail et même tache d'encre que les autres sélecteurs */
+html.zen :is(.qseg,.dseg,.xseg){display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(246,240,228,.5);box-shadow:var(--creux);border:0}
+html.zen :is(.qseg,.dseg,.xseg)>button{flex:1 1 auto;min-height:40px;padding:0 4px;border:0;border-radius:10px;background:none;box-shadow:none;color:var(--sumi2);font:700 13.5px Manrope,sans-serif;position:relative;isolation:isolate}
+html.zen :is(.qseg,.dseg,.xseg)>button[aria-pressed=true]{color:#fbf8f1;background:none;box-shadow:none}
+html.zen :is(.qseg,.dseg,.xseg)>button[aria-pressed=true]::before{content:"";position:absolute;inset:-1px -2px;background:url(../img/zen/art/menu-actif.webp?v=2) center/100% 100% no-repeat;opacity:.88;z-index:-1}
