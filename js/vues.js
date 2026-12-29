@@ -3,7 +3,7 @@
 const PAGE={};
 function pager(el,key,items,cell,o){
  // o: {mode:'card'|'tile'|'row', minW, ratio, extra, gap}
- el.innerHTML=`<div class="pager"><div class="pgv"></div><div class="pgn"><button data-pg="-1" aria-label="Page précédente">${I.prev}</button><span></span><button data-pg="1" aria-label="Page suivante">${I.next}</button></div></div>`;
+ el.innerHTML=`<div class="pager"><div class="pgv"></div><div class="pgn"><button data-pg="-1" aria-label="Page précédente">${I.prev}</button><button type="button" class="pgk" aria-label="Choisir une page"><span></span></button><button data-pg="1" aria-label="Page suivante">${I.next}</button></div></div>`;
  const box=el.firstChild,v=box.firstChild,nav=box.lastChild,g=o.gap??8,bp=o.mode==='card'?16:0;if(bp)v.classList.add('binder');
  let per=1,pages=1;
  const draw=()=>{
@@ -30,6 +30,8 @@ function pager(el,key,items,cell,o){
   // page qui tourne : l'ancienne page pivote sur la reliure pendant que la nouvelle apparaît dessous
   let old=null;if(o.mode==='card'&&!RM()){box.querySelectorAll('.flip').forEach(x=>x.remove());old=v.cloneNode(true);old.classList.remove('under');old.classList.add('flip',d>0?'flipN':'flipP');Object.assign(old.style,{position:'absolute',top:v.offsetTop+'px',left:v.offsetLeft+'px',width:v.offsetWidth+'px',height:v.offsetHeight+'px'});old.insertAdjacentHTML('beforeend','<i class="fsh"></i>')}
   draw();if(old){box.appendChild(old);v.classList.remove('under');void v.offsetWidth;v.classList.add('under');old.addEventListener('animationend',()=>old.remove(),{once:true});setTimeout(()=>old.remove(),900)}};
+ nav.querySelector('.pgk').addEventListener('click',()=>{const c=PAGE[key]||0;sheet(`<h2>Page</h2><div class="pgg">${Array.from({length:pages},(_,i)=>`<button type="button" data-pgn="${i}"${i===c?' aria-current="true"':''}>${i+1}</button>`).join('')}</div>`);
+  const g=$('#sheet .pgg');g.addEventListener('click',e=>{const b=e.target.closest('[data-pgn]');if(!b)return;closeSheet();const d=+b.dataset.pgn-(PAGE[key]||0);if(d)go(d)});g.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})});
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
  let sx=0,sy=0;box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  box.addEventListener('touchend',e=>{if(DRAGGED)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
@@ -57,10 +59,10 @@ function render(){
   {const w=$('#dkw'),n=FRIEND?0:Object.values(S.cards||{}).filter(alertHit).length+(S.wpacks||[]).filter(wpHit).length;if(w){let b=w.querySelector('.dkb');if(n){if(!b){b=document.createElement('b');b.className='dkb';w.append(b)}b.textContent=n>9?'9+':n;w.setAttribute('aria-label',`Souhaits, ${n} sous ton prix cible`)}else{b?.remove();w.removeAttribute('aria-label')}}}}
  if(PAGER){PAGER.ro.disconnect();PAGER=null}
  friendBar();
- $('#back').hidden=route==='accueil'&&!FRIEND;$('#sync').hidden=false;tools('');
+ $('#back').hidden=route==='accueil'&&!FRIEND;tools('');
  const r=decodeURIComponent(route);
  if(r==='quetes-essai'){S.ui=S.ui||{};S.ui.quetes=!S.ui.quetes;save(true);toast(S.ui.quetes?'Quêtes activées':'Quêtes désactivées');location.replace(S.ui.quetes?'#quetes':'#reglages');return}
- if(r==='quetes'||r.startsWith('quetes-')){vQuetes(r.slice(7));return}
+ if(r==='quetes'||r.startsWith('quetes-')){if(typeof vQuetes!=='function')return;/* quetes.js pas encore chargé : il relance l'affichage */vQuetes(r.slice(7));return}
  if(r==='nouvel-accueil'){S.ui=S.ui||{};S.ui.home2=!S.ui.home2;save(true);toast(S.ui.home2?'Nouvel accueil activé':'Accueil actuel rétabli');location.replace('#accueil');return}
  if(r==='accueil'){if(S.ui?.home2&&!FRIEND)vHome2();else vHome()}
  else if(r==='pokemon')vSeries();
@@ -146,7 +148,7 @@ async function needSeries(){
  if(!ENS||Date.now()-ENS.t>=7*DAY)loadEN().then(()=>{if(route.startsWith('serie-')||route==='pokemon')PAGER?.draw()});
  if(SERIES)return true;
  app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
- try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view"><p class="empty">Base de cartes injoignable. Vérifie ta connexion.<br><br><button class="btn" data-act="retry">Réessayer</button></p></div>`;return false}
+ try{await loadSeries();return true}catch(e){app.innerHTML=`<div class="view">${netErr()}</div>`;return false}
 }
 const CMPL=`<span class="cmpl">${'★'} Complète</span>`;
 function band(o){const dn=o.pct>=100;if(o.ext)return `<button class="band ext${o.own?' own':''}${dn?' done':''}" data-go="${esc(o.go)}" aria-label="${esc(o.name)}"><span class="tx"><b>${esc(o.name)}</b><small>${dn?CMPL:''}${o.sub}</small><span class="pg"><i style="width:${o.pct}%"></i></span></span><span class="lg">${o.logo?`<img loading="lazy" alt="${esc(o.code||o.name)}" src="${esc(o.logo)}.webp" onload="if(/pokemontcg/.test(this.src)&&this.naturalHeight>this.naturalWidth*1.2)this.onerror()" onerror="this.onerror=null;${o.pack?`this.className='lgp';this.src='${esc(o.pack)}'`:`this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))`}">`:o.pack?`<img class="lgp" alt="" src="${esc(o.pack)}">`:`<span>${esc(o.code||'')}</span>`}</span></button>`;
@@ -401,13 +403,14 @@ async function globalSearch(q,my,sx,sr,opt){
  const mine=Object.entries(S.cards).filter(([id,e])=>(qty(e)||e.w)&&(norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq))).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
  const show=L=>sgShow(sr,L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400));
  if(mine.length)show(mine.slice());else sr.innerHTML='<p class="empty">Recherche dans les 4 jeux…</p>';
- const seen=new Set(mine.map(c=>c.id)),out=mine.slice();
+ let bad=0;const seen=new Set(mine.map(c=>c.id)),out=mine.slice();
  const add=L=>{for(const c of L)if(!seen.has(c.id)){seen.add(c.id);out.push(c)}};
  await Promise.all([
-  q.length>=3?api('/cards?name='+encodeURIComponent(q)).then(r=>add((r||[]).map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''})))).catch(()=>{}):null,
+  q.length>=3?api('/cards?name='+encodeURIComponent(q)).then(r=>add((r||[]).map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''})))).catch(()=>{bad=1}):null,
   SERIES?null:loadSeries().catch(()=>{}),loadEN(),
-  ...['onepiece','naruto','riftbound'].map(k=>xIndex(k).then(all=>add(all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,150))).catch(()=>{}))]);
+  ...['onepiece','naruto','riftbound'].map(k=>xIndex(k).then(all=>add(all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,150))).catch(()=>{bad=1}))]);
  if(my!==searchSeq||!$('#sr'))return;
+ if(!out.length&&bad){SRES=[];sr.innerHTML=netErr();return}
  if(!out.length){SRES=[];sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>';return}
  show(out)}
 async function runSearch(){
@@ -428,7 +431,7 @@ async function runSearch(){
   try{const all=await xIndex(ST);if(my!==searchSeq||!$('#sr'))return;const nq=norm(q);
    SRES=all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,300);
    if(SRES.length)sgShow(sr,SRES);else sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>'}
-  catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Listes de cartes injoignables pour le moment.</p>'}
+  catch(e){if($('#sr'))sr.innerHTML=netErr()}
   return}
  if(!SERIES)try{await loadSeries()}catch(e){}
  const sets=q.length>=2?Object.values(PCDX).filter(p=>norm(p.name).includes(norm(q))).slice(0,12):[];
@@ -439,7 +442,7 @@ async function runSearch(){
  try{const r=await api('/cards?name='+encodeURIComponent(q));if(my!==searchSeq||!$('#sr'))return;
   SRES=r.map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''}));
   if(SRES.length)sgShow(sr,SRES);else sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>';
- }catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Recherche impossible pour le moment.</p>'}
+ }catch(e){if($('#sr'))sr.innerHTML=netErr()}
 }
 
 /* ---------- classeur d'une extension ---------- */
@@ -526,7 +529,7 @@ function setHead(){
 function drawSet(){
  if(!CUR||!$('#bd'))return;
  VIEW=filtered();setHead();
- if(!CUR.cards.length){$('#bd').innerHTML='<p class="empty">Chargement du classeur…</p>';return}
+ if(!CUR.cards.length){$('#bd').innerHTML=CUR.loading?'<p class="empty">Chargement du classeur…</p>':netErr();return}
  pager($('#bd'),'set-'+CUR.id,VIEW,(c,i)=>pocket(c,i,'v'),{mode:'card',ratio:88/63,extra:18,gap:8,empty:'Aucune carte avec ces filtres.'});
 }
 function filterSheet(){

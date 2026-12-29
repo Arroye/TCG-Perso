@@ -38,7 +38,7 @@ function vSettings(sub){
  const nr=rgList().length,np=typeof NPERM!=='undefined'&&NPERM==='granted',nf=(typeof FRIENDS!=='undefined'?FRIENDS||[]:[]),fp=nf.filter(f=>f.status==='pending'&&f.incoming).length,fa=nf.filter(f=>f.status==='accepted').length;
  const row=(k,ic,col,lab,sm)=>`<button class="gr" data-go="reglages-${k}"><span class="gi" style="background:${col}">${ICX[ic]}</span>${esc(lab)}${sm?`<small>${esc(sm)}</small>`:''}<span class="chev">${ICX.chev}</span></button>`;
  app.innerHTML=`<div class="view scroll reg regm">
- <div class="grp">${row('compte','user','#2d2926','Mon compte',ME?(PROF?.pseudo||'connecté'):'non connecté')}</div>
+ <div class="grp">${ME?row('compte','user','#2d2926','Mon compte','@').replace('<small>@</small>',Drive.state()):row('compte','user','#2d2926','Mon compte','non connecté')}</div>
  <div class="ghd">Communauté</div>
  <div class="grp"><button class="gr" data-go="amis"><span class="gi" style="background:#b8322a">${ICX.users}</span>Amis${fp?`<b class="gbdg">${fp}</b>`:''}${fa?`<small>${fa} ami${fa>1?'s':''}</small>`:''}<span class="chev">${ICX.chev}</span></button><a class="gr" href="https://discord.gg/vhRTmKnsK" target="_blank" rel="noopener"><span class="gi" style="background:#5865f2">${I.discord||ICX.users}</span>Serveur Discord<span class="chev">${ICX.chev}</span></a><button class="gr" data-act="shinv"><span class="gi" style="background:#3a9b5c">${ICX.invite}</span>Inviter un ami<span class="chev">${ICX.chev}</span></button></div>
  <div class="ghd">Collection</div>
@@ -82,8 +82,10 @@ const GH='https://api.github.com',FN='classeur-tcg.json';
 /* ancienne synchro par gist GitHub retirée : on efface le jeton GitHub qui restait dans l'appareil (la collection passe par le compte) */
 try{localStorage.removeItem('ctcg-tok');localStorage.removeItem('ctcg-gid')}catch(e){}
 const Drive={fid:LS.get('ctcg-gid',null),st:'off',t:null,busy:false,again:false,
- label(){return{off:'non configurée',busy:'synchronisation…',ok:'à jour',err:'erreur, touche le nuage pour réessayer',need:'à synchroniser'}[this.st]||this.st},
- show(s){if(s)this.st=s;$('#sync').dataset.s=this.st;const s2=$('#sync2');if(s2)s2.dataset.s=this.st;const d=$('#dst');if(d)d.textContent=this.label()},
+ label(){return{off:'non configurée',busy:'synchronisation…',ok:'à jour',err:'erreur, touche pour réessayer',need:'à synchroniser'}[this.st]||this.st},
+ /* carpe koï : visible seulement quand la synchro a échoué, jusqu'à ce qu'elle réussisse */
+ show(s){if(s)this.st=s;const b=$('#sync');b.dataset.s=this.st;if(this.st==='err')b.hidden=false;else if(this.st==='ok'||this.st==='off')b.hidden=true;const c=$('#cst');if(c&&ME)c.outerHTML=this.state();const s2=$('#sync2');if(s2)s2.dataset.s=this.st;const d=$('#dst');if(d)d.textContent=this.label()},
+ state(){const e=this.st==='err'||this.st==='need'&&!$('#sync').hidden;return `<small id="cst"${e?' class="ko"':''}>${e?'Non synchronisé':this.st==='ok'?'Synchronisé':'Synchronisation…'}</small>`},
  cid(){return ME?'compte':LS.get('ctcg-tok','')},
  async req(path,opt={}){const r=await fetch(GH+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+this.cid(),Accept:'application/vnd.github+json'},opt.body?{'Content-Type':'application/json'}:{})}));
   if(r.status===401)throw new Error('jeton');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()},
@@ -180,3 +182,5 @@ async function exportPdf(){toast('Préparation du PDF…');
  const P=S.sealed.filter(s=>!s.del);
  if(P.length)doc.autoTable({head:[['Boosters','Qté','Prix / booster','Valeur']],body:P.map(s=>[(TCG[s.tcg]?.n||'')+' · '+s.ext,String(s.qty),e2(s.cur),s.cur!=null?e2(s.cur*s.qty):'']),styles:{fontSize:9,cellPadding:4},headStyles:{fillColor:[11,15,15],textColor:[34,224,168]},columnStyles:{1:{halign:'center',cellWidth:34},2:{halign:'right',cellWidth:84},3:{halign:'right',cellWidth:74}}});
  fileOut(doc.output('blob'),colName()+'.pdf')}
+/* synchro ratée faute de réseau : nouvel essai dès qu'il revient */
+addEventListener('online',()=>{if(Drive.st==='err')Drive.sync()});
