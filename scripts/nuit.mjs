@@ -970,23 +970,18 @@ if (only === 'cn-check') {
     }
   }
 }
-// CardNexus : combien de cartes ont une annonce, en tout, en Europe et en français (totaux seulement, aucune donnée enregistrée)
+// CardNexus : diagnostic des correspondances (repères du catalogue seulement, aucun prix affiché)
 if (only === 'cn-probe') {
   const zlib = await import('node:zlib');
   const cn = u => fetch('https://public-api.cardnexus.com/v1' + u, { headers: { Authorization: 'Bearer ' + process.env.CARDNEXUS_KEY } }).then(async r => { if (!r.ok) throw new Error(u + ' : HTTP ' + r.status); return r.json(); });
   const feed = async (id, f) => { const m = await cn(`/feeds/${id}/${f}`), r = await fetch(m.url); return zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString().split('\n').filter(Boolean).map(l => JSON.parse(l)); };
-  for (const id of ['pokemon', 'onepiece', 'riftbound', 'naruto-mythos']) {
-    try {
-      const [cat, pz, ext] = await Promise.all(['catalog', 'prices', 'expansions'].map(f => feed(id, f)));
-      const P = new Map(pz.map(x => [x.productId, Object.values(x.pricesByFinish || {}).map(b => b.cardnexus).filter(Boolean)]));
-      const eu = B => B.some(b => b.regions?.eu), fr = B => B.some(b => Object.values(b.regions?.eu?.byCondition || {}).some(c => c.byLanguage?.fr));
-      for (const [lab, L] of [['cartes', cat.filter(x => x.productType === 'card')], ['cartes imprimées en français', cat.filter(x => x.productType === 'card' && x.languages?.includes('fr'))], ['boosters', cat.filter(x => x.productCategory === 'booster')]]) {
-        const B = L.map(x => P.get(x.id) || []);
-        report.push(`CardNexus ${id} · ${L.length} ${lab} : ${B.filter(b => b.length).length} avec annonce, ${B.filter(eu).length} en Europe, ${B.filter(fr).length} en français`);
-      }
-      report.push(`CardNexus ${id} · extensions : ${ext.length}, champs ${Object.keys(ext[0] || {}).join(',')} ; ex. ${ext.slice(-3).map(x => JSON.stringify(x).slice(0, 220)).join(' | ')}`);
-      const c = cat.find(x => x.productType === 'card' && x.externalIds); if (c) report.push(`CardNexus ${id} · repères d'une carte : ${JSON.stringify({ slug: c.slug, expansionSlug: c.expansionSlug, printNumber: c.printNumber, variant: c.variant, finishes: c.finishes, languages: c.languages, ids: Object.keys(c.externalIds) })}`);
-    } catch (e) { report.push(`CardNexus ${id} : erreur ${e.message}`); }
+  for (const id of ['riftbound', 'naruto-mythos', 'pokemon', 'onepiece']) {
+    const [cat, ext] = await Promise.all(['catalog', 'expansions'].map(f => feed(id, f))), C = cat.filter(x => x.productType === 'card');
+    const F = {}; for (const x of C) for (const f of x.finishes || []) F[f] = (F[f] || 0) + 1;
+    report.push(`CN ${id} finitions ${JSON.stringify(F)}`);
+    const cm = C.filter(x => x.externalIds?.cardmarket?.length); report.push(`CN ${id} : ${cm.length}/${C.length} avec identifiant Cardmarket ; ex. ${JSON.stringify(cm.slice(500, 503).map(x => [x.slug, x.externalIds.cardmarket]))}`);
+    if (!/rift|naruto/.test(id)) continue;
+    for (const e of ext) { const L = C.filter(x => x.expansionId === e.id); if (L.length) report.push(`CN ${id} ${e.code} (${e.slug}) ${L.length} : ` + L.filter((_, i) => i % Math.ceil(L.length / 9) === 0).map(x => [x.printNumber, x.variant, x.name, x.rarity, (x.finishes || []).join('+')].join('/')).join(' ; ')); }
   }
 }
 // images à télécharger une fois (liste dans data/img-get.json) → img/src-dl/, pour retouche
