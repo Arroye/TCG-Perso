@@ -6,7 +6,7 @@ function mineRow(k){const L=mineCards(k);if(!L.length)return '';
  return `<button class="mrow" data-go="mine-${k}"><span class="mst">${top.map(c=>{const u=cImg(c.id,c.img||DET[c.id]?.img,'low');return `<span>${u?`<img alt="" loading="lazy" src="${esc(u)}" onerror="this.remove()">`:''}</span>`}).join('')}</span><span class="mtx"><b>Toute ma collection</b><small>${L.length} carte${L.length>1?'s':''}${v?' · '+eur(v):''}</small></span><span class="mch">${I.chev}</span></button>`}
 function vMine(k){if(!TCG[k]){go('accueil');return}
  const id='mine-'+k;if(!CUR||CUR.id!==id){F=Object.assign(FDEF(),{show:'all',sort:'price'})}
- tools((setTools().match(/<button class="ib" id="fbtn"[\s\S]*?<\/button>/)||[''])[0]);title('Toute ma collection');
+ tools(TB.search+(setTools().match(/<button class="ib" id="fbtn"[\s\S]*?<\/button>/)||[''])[0]);title('Toute ma collection');
  CUR={id,tcg:k,mine:true,cards:mineCards(k),loading:false,done:0,set:{name:'Toute ma collection'}};CUR.done=CUR.cards.length;
  const rars=[...new Set(CUR.cards.map(c=>DET[c.id]?.rar||S.cards[c.id]?.rar).filter(Boolean))].sort((a,b)=>rarIdx(b)-rarIdx(a));
  app.innerHTML=`<div class="view" style="gap:10px"><div class="bar1 mval"><span class="mv" id="sflt"></span><span class="pg" hidden><i id="sbar"></i></span><span class="sub" id="svals"></span></div>

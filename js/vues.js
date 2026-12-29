@@ -95,25 +95,25 @@ function allRel(){/* plus de suppression : les sorties retirées auparavant (par
  const seen=new Set(mine.map(key)),auto=(AUTOREL?.list||[]).filter(r=>!gone.has(r.id)&&!seen.has(key(r)));
  return mine.concat(auto).filter(r=>r.date>=today)}
 function nextRel(){const today=ymd(),m={};for(const r of allRel().sort((a,b)=>a.date.localeCompare(b.date)))if(!m[r.tcg])m[r.tcg]=r;return Object.keys(TCG).map(k=>m[k]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date))}
+const relJ=s=>{const n=Math.round((parseYmd(s)-parseYmd(ymd()))/DAY);return n<=0?'aujourd’hui':'J-'+n};
 const sdate=s=>fdate(s).replace(/ \d{4}$/,'');
 /* couleur de la valeur sur l'accueil : vert si elle a monté depuis une semaine, rouge si elle a baissé */
 function hTrend(v){const H=(FRIEND?null:S.hist?.cv)||[];if(!H.length||!v)return '';const lim=ymd(new Date(Date.now()-7*864e5));let o=null;for(const[d,x]of H){if(d<=lim)o=x}if(o==null)o=H[0][1];if(H.length<2&&H[0][0]===ymd())return '';return v>o*1.001?'up':v<o*.999?'dn':''}
 function hPct(v){const c=hTrend(v);if(!c)return '';const H=S.hist.cv,lim=ymd(new Date(Date.now()-7*864e5));let o=H[0][1];for(const[d,x]of H)if(d<=lim)o=x;const p=(v-o)/o*100,r=Math.abs(p)<10?Math.round(p*10)/10:Math.round(p);return `<small>${p>0?'+':'−'}${String(Math.abs(r)).replace('.',',')} %</small>`}
 function vHome(){cutOldLogos();
- title('Classeur TCG');tools(FRIEND?TB.search:TB.discord+TB.dash);const T=totals();recordTotals(T);
+ title('Classeur TCG');tools(FRIEND?TB.search:TB.search+TB.dash);const T=totals();recordTotals(T);
  const pk=owned().length,nx=nextRel();
- const per={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1}
+ const per={},pv={};for(const[id,e]of owned()){const t=tcgOf(id,e);per[t]=(per[t]||0)+1;pv[t]=(pv[t]||0)+val(e)}
  const hits=Object.values(S.cards).filter(alertHit).length+S.wpacks.filter(wpHit).length;
- const tile=k=>{const c=per[k]||0,n=c?`${c} carte${c>1?'s':''}`:'Ouvrir';
+ const tile=k=>{const c=per[k]||0,v=FRIEND?.hide?0:Math.round(pv[k]||0),n=c?`${c} carte${c>1?'s':''}${v?`<i> · ${v.toLocaleString('fr-FR')} €</i>`:''}`:'Ouvrir';
   const bg=tileBg(k);
   return `<button class="tcg neon" data-k="${k}" data-go="${k==='pokemon'?'pokemon':'tcg-'+k}" aria-label="${esc(TCG[k].n)}">${tileBgHTML(k)}<span class="ic${hasLogo(k)?' pic':''}">${tcgIc(k)}</span><b>${esc(TCG[k].n)}</b><small>${n}</small></button>`};
- app.innerHTML=`<div class="view home">
+ app.innerHTML=`<div class="view scroll home">
   <div class="hgreet"><h2>${FRIEND?'Collection de '+esc(FRIEND.pseudo):'Mes collections'}</h2>${FRIEND?.hide?'<span class="note">valeur masquée</span>':`<button class="hpill ${hTrend(T.cv)}" data-go="tableau" aria-label="Valeur de la collection : ${eur(T.cv)}. Plus d’infos dans le tableau de bord">${eur(T.cv)}${hPct(T.cv)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`}</div>
   ${FRIEND?'':homeStrip()}
-  <div class="tcgs n${FRIEND?Object.keys(TCG).length:myTcgs().length}">${(FRIEND?Object.keys(TCG):myTcgs()).map(tile).join('')}</div>
+  <div class="tcgs jl">${(FRIEND?Object.keys(TCG):myTcgs()).map(tile).join('')}</div>
 
-  ${FRIEND?(()=>{const wc=Object.values(S.cards).filter(e=>e?.w).length,wb=(S.wpacks||[]).filter(p=>!p.del).length;return `<button class="rel fw" data-go="souhaits"><span class="l"><span class="lab">${I.heart}Souhaits de ${esc(FRIEND.pseudo)}</span><span>Voir ›</span></span><span class="rch"><span class="note">${wc||wb?`${wc} carte${wc>1?'s':''}${wb?` · ${wb} booster${wb>1?'s':''}`:''}`:'Aucun souhait pour le moment.'}</span></span></button>`})():`<button class="rel" data-go="journal"><span class="l"><span class="lab rlab"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Prochaines sorties</span><span>Tout voir ›</span></span>
-   <span class="rch">${nx.length?nx.map(r=>`<span class="rc" title="${esc(TCG[r.tcg].n+' · '+r.name)}">${tcgIc(r.tcg)}${esc(sdate(r.date))}</span>`).join(''):'<span class="note">Aucune sortie annoncée.</span>'}</span></button>`}
+  ${FRIEND?(()=>{const wc=Object.values(S.cards).filter(e=>e?.w).length,wb=(S.wpacks||[]).filter(p=>!p.del).length;return `<button class="rel fw" data-go="souhaits"><span class="l"><span class="lab">${I.heart}Souhaits de ${esc(FRIEND.pseudo)}</span><span>Voir ›</span></span><span class="rch"><span class="note">${wc||wb?`${wc} carte${wc>1?'s':''}${wb?` · ${wb} booster${wb>1?'s':''}`:''}`:'Aucun souhait pour le moment.'}</span></span></button>`})():`<button class="rel" data-go="journal"><span class="l"><span class="nx">${I.calp}${nx.length?'Prochaine sortie':'Prochaines sorties'}</span><span class="nx">${nx.length?`${tcgIc(nx[0].tcg)}${esc(sdate(nx[0].date))} · ${relJ(nx[0].date)}`:''}${I.chev}</span></span></button>`}
   ${FRIEND?'':`<button class="bcase big" data-go="boosters"><span class="bhead"><span class="t"><b>Mes boosters</b><small>${T.sq} en stock${T.sc?' · '+eur(T.sc):''}</small></span><span class="chev">${I.chev}</span></span><span class="bfan">${(()=>{const L=S.sealed.filter(x=>!x.del).sort((a,b)=>(!!packKey(b)||!!b.img)-(!!packKey(a)||!!a.img)||(b.cur??0)*b.qty-(a.cur??0)*a.qty||b.qty-a.qty).slice(0,7);return L.length?`<span class="bstk" style="--n:${L.length}">${L.map((x,i)=>`<span style="--i:${i}">${packArt(x)}</span>`).join('')}</span>`:`<span class="bempty">${ART.booster}<small>Ajoute tes boosters</small></span>`})()}</span></button>`}
 
  </div>`;
@@ -199,7 +199,7 @@ let searchQ='',searchT,searchSeq=0,SRES=[],ST='all';
 const XIDX={};
 /* index d'un TCG à listes locales : toutes ses extensions chargées une fois */
 async function xIndex(k){if(XIDX[k])return XIDX[k];const d=await xSets(k);const all=[];
- await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name,cat:c.cat,col:c.x?.col})});
+ await pool(d.sets,6,async x=>{const v=await xSet(k,x.id);for(const c of v.cards)all.push({id:c.id,lid:c.lid,name:c.name,img:c.img,set:x.name,sid:x.id,cat:c.cat,col:c.x?.col})});
  return XIDX[k]=all}
 function vSearch(){
  title(FRIEND?'Chez '+FRIEND.pseudo:'Recherche');tools(FRIEND?'':`<label class="ib" aria-label="Scanner une carte" title="Scanner une carte">${I.cam}<input type="file" accept="image/*" capture="environment" id="scanf0" hidden></label>`);
@@ -369,17 +369,43 @@ async function scanLive(done){
 }
 const rankC=c=>{const e=S.cards[c.id];return qty(e)?0:e?.w?1:2};
 const pkImg=c=>c.image||offUrl(String(c.id).slice(0,String(c.id).lastIndexOf('-')),c.localId)||'';
+/* résultats rangés par extension : celles où tu as des cartes d'abord, puis les plus récentes ; images et prix complétés quand l'extension arrive à l'écran */
+let SGIO=null;
+const sgSet=c=>c.id.includes(':')?(c.sid||S.cards[c.id]?.set||''):c.id.slice(0,c.id.lastIndexOf('-'));
+function sgInfo(k,id){
+ if(k==='pokemon'){const p=pcdOf(id);return {name:p?.name||setInfo(id)?.name||enOf(id)?.name||id,go:'ext-'+encodeURIComponent(p?.code||id),logo:p&&PKLOGO[p.code]?'img/ext/pk-'+PKLOGO[p.code]:extLogo(p?.ids||[id]),n:p?Object.keys(PCDX).indexOf(p.code):999}}
+ const i=xSorted(k).findIndex(x=>x.id===id),x=XS[k]?.sets.find(x=>x.id===id);return {name:x?.name||'',go:id?`x-${k}-${encodeURIComponent(id)}`:'',logo:XLOGO[k+':'+id]||'',n:i<0?999:i}}
+const sgImg=u=>u+(/\.(png|webp|jpe?g|svg)(\?|$)/i.test(u)?'':'.webp');
+const sgPrice=c=>{const e=S.cards[c.id],z=DET[c.id]?.pz;const v=FRIEND?.hide?null:e?.pn??z?.pn??z?.ph??z?.pr;return v!=null&&v>0?eur(v):''};
+function sgShow(sr,L){
+ if(PAGER){PAGER.ro.disconnect();PAGER=null}
+ const G=new Map();for(const c of L){const k=tcgOf(c.id,S.cards[c.id]),id=sgSet(c),p=k==='pokemon'?pcdOf(id):null,key=k+':'+(p?.code||id);let g=G.get(key);if(!g)G.set(key,g={k,id,L:[],r:9});g.L.push(c);g.r=Math.min(g.r,rankC(c))}
+ for(const g of G.values())g.sn=g.L.map(c=>S.cards[c.id]?.setName).find(Boolean)||g.id||TCG[g.k].n;
+ const TK=Object.keys(TCG),A=[...G.values()].map(g=>Object.assign(g,sgInfo(g.k,g.id))).sort((a,b)=>a.r-b.r||TK.indexOf(a.k)-TK.indexOf(b.k)||a.n-b.n);
+ for(const g of A)g.L.sort((a,b)=>rankC(a)-rankC(b)||String(a.lid).localeCompare(String(b.lid),'fr',{numeric:true}));
+ SRES=A.flatMap(g=>g.L);let i=0;for(const g of A){g.i=i;i+=g.L.length}
+ const cards=g=>g.L.map((c,j)=>pocket(c,g.i+j,'s').replace(/(<span class="ln"><span>)[^<]*/,(m,a)=>{const l=String(c.lid||''),v=sgPrice(c);return a+(l.length>4?esc(l)+(v?'<br>'+esc(v):''):esc([l&&'n° '+l,v].filter(Boolean).join(' · ')))})).join('');
+ const old=sr.querySelector('.sgw')?.scrollTop||0;
+ sr.innerHTML=`<div class="sgw">${A.map((g,n)=>`<section data-sg="${n}"><${g.go?`button data-go="${esc(g.go)}"`:'div'} class="sgh">${g.logo?`<img alt="" loading="lazy" src="${esc(sgImg(g.logo))}" onerror="this.remove()">`:''}<b>${esc(g.name||g.sn)}</b>${g.go?I.chev:''}</${g.go?'button':'div'}><div class="sgc">${cards(g)}</div></section>`).join('')}</div>`;
+ const w=sr.firstChild,box=n=>w.querySelector(`[data-sg="${n}"] .sgc`),draw=n=>{const b=box(n);if(b)b.innerHTML=cards(A[n])};
+ SGIO?.disconnect();SGIO=new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){SGIO.unobserve(e.target);const n=+e.target.dataset.sg,g=A[n];if(g.k!=='pokemon')continue;
+  const miss=g.L.filter(c=>!cImg(c.id,c.img,'low')),by={};for(const c of miss)(by[sgSet(c)]??=[]).push(c);
+  Promise.all(Object.entries(by).map(([id,l])=>enImgs(id,l).catch(()=>{}))).then(()=>{if(miss.some(c=>c.img)&&w.isConnected)draw(n)});
+  const np=g.L.filter(c=>!DET[c.id]&&S.cards[c.id]?.pn==null).slice(0,30);if(np.length)pool(np,4,async c=>{if(!w.isConnected)return;const t=trim(await api('/cards/'+encodeURIComponent(c.id)));DET[c.id]??=t}).then(()=>{if(w.isConnected)draw(n)})}},{root:w,rootMargin:'300px'});
+ w.querySelectorAll('section').forEach(x=>SGIO.observe(x));w.scrollTop=old;
+ PAGER={go(){},draw(){A.forEach((g,n)=>draw(n))},ro:{disconnect(){SGIO?.disconnect()}}}}
 async function globalSearch(q,my,sx,sr,opt){
  const nq=norm(q);sx.hidden=true;sx.innerHTML='';SCANRES=false;
  if(q.length<2){SRES=[];sr.innerHTML=scanHero();return}
  /* tout de suite : ce que tu possèdes ou souhaites */
  const mine=Object.entries(S.cards).filter(([id,e])=>(qty(e)||e.w)&&(norm(e.name||'').includes(nq)||norm(e.lid||'').includes(nq))).map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img}));
- const show=L=>{SRES=L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400);PAGE.search=0;pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)};
+ const show=L=>sgShow(sr,L.sort((a,b)=>rankC(a)-rankC(b)).slice(0,400));
  if(mine.length)show(mine.slice());else sr.innerHTML='<p class="empty">Recherche dans les 4 jeux…</p>';
  const seen=new Set(mine.map(c=>c.id)),out=mine.slice();
  const add=L=>{for(const c of L)if(!seen.has(c.id)){seen.add(c.id);out.push(c)}};
  await Promise.all([
-  q.length>=3?api('/cards?name='+encodeURIComponent(q)).then(r=>add((r||[]).map(c=>({id:c.id,lid:c.localId,name:c.name,img:pkImg(c)})))).catch(()=>{}):null,
+  q.length>=3?api('/cards?name='+encodeURIComponent(q)).then(r=>add((r||[]).map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''})))).catch(()=>{}):null,
+  SERIES?null:loadSeries().catch(()=>{}),loadEN(),
   ...['onepiece','naruto','riftbound'].map(k=>xIndex(k).then(all=>add(all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,150))).catch(()=>{}))]);
  if(my!==searchSeq||!$('#sr'))return;
  if(!out.length){SRES=[];sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>';return}
@@ -391,6 +417,7 @@ async function runSearch(){
  if(FRIEND){const nq=norm(q);sx.hidden=true;SCANRES=false;
   SRES=Object.entries(S.cards).filter(([id,e])=>e&&(qty(e)||e.w)&&(ST==='all'||tcgOf(id,e)===ST)&&(!nq||norm(e.name).includes(nq)||norm(e.lid).includes(nq)||norm(e.setName).includes(nq)))
    .map(([id,e])=>({id,lid:e.lid,name:e.name,img:e.img})).sort((a,b)=>rankC(a)-rankC(b)||(S.cards[b.id].pn||0)-(S.cards[a.id].pn||0));PAGE.search=0;
+  if(nq&&SRES.length){sgShow(sr,SRES);return}
   pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),Object.assign(opt,{empty:nq?'Aucune carte de '+FRIEND.pseudo+' ne correspond.':FRIEND.pseudo+' n’a pas de carte dans ce jeu.'}));return}
  if(ST==='all'){await globalSearch(q,my,sx,sr,opt);return}
  if(ST!=='pokemon'){
@@ -399,8 +426,8 @@ async function runSearch(){
   if(q.length<2){SRES=[];sr.innerHTML=scanHero();return}
   sr.innerHTML='<p class="empty">Recherche…</p>';
   try{const all=await xIndex(ST);if(my!==searchSeq||!$('#sr'))return;const nq=norm(q);
-   SRES=all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,300);PAGE.search=0;
-   pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt)}
+   SRES=all.filter(c=>norm(c.name).includes(nq)||norm(c.lid).includes(nq)).slice(0,300);
+   if(SRES.length)sgShow(sr,SRES);else sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>'}
   catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Listes de cartes injoignables pour le moment.</p>'}
   return}
  if(!SERIES)try{await loadSeries()}catch(e){}
@@ -410,8 +437,8 @@ async function runSearch(){
  if(q.length<3){SRES=[];sr.innerHTML=q.length?'<p class="empty">Tape au moins 3 lettres.</p>':scanHero();return}
  sr.innerHTML='<p class="empty">Recherche…</p>';
  try{const r=await api('/cards?name='+encodeURIComponent(q));if(my!==searchSeq||!$('#sr'))return;
-  SRES=r.map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''}));PAGE.search=0;
-  pager(sr,'search',SRES,(c,i)=>pocket(c,i,'s'),opt);
+  SRES=r.map(c=>({id:c.id,lid:c.localId,name:c.name,img:c.image||''}));
+  if(SRES.length)sgShow(sr,SRES);else sr.innerHTML='<p class="empty">Aucune carte trouvée.</p>';
  }catch(e){if($('#sr'))sr.innerHTML='<p class="empty">Recherche impossible pour le moment.</p>'}
 }
 
