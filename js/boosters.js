@@ -128,7 +128,7 @@ function relOf(d){d=String(d||'').slice(0,10);if(!/^\d{4}(-\d\d){0,2}$/.test(d))
 function xRel(k,x){return relOf(xDate(k,x))}
 async function vXSets(k){
  if(!TCG[k]){go('accueil');return}
- title(TCG[k].n);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
+ title(TCG[k].n);tools(TB.search);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  let d=null;try{d=await xSets(k)}catch(e){}
  if(decodeURIComponent(route)!=='tcg-'+k)return;
  if(!d?.sets?.length){vSoon(k);return}

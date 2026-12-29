@@ -374,3 +374,26 @@ html.zen .sclw>.sclr.prs,html.zen .sclw>.sclr:active{scale:.85;filter:none;opaci
 #dkw{position:relative}
 #dkw .dkb{position:absolute;top:2px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#b8322a;color:#fff;font:700 11.5px/19px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #f6ead2;z-index:2;animation:dkbin .35s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes dkbin{from{scale:0}}
+
+/* accueil : un jeu par ligne (logo, nom, nombre de cartes et valeur) ; la page défile si l'écran est court */
+html.zen .view.home{padding-bottom:26px;overflow-x:hidden;scrollbar-width:none}html.zen .view.home::-webkit-scrollbar{display:none}
+html.zen .home .tcgs.jl{flex:1 0 auto;grid-template-columns:1fr;grid-auto-rows:minmax(66px,1fr);gap:8px;max-height:460px}
+html.zen .home .tcgs.jl .tcg{display:grid;grid-template-columns:62px minmax(0,1fr) auto;grid-template-rows:1fr;column-gap:10px;align-items:center;justify-items:start;text-align:left;padding:6px 14px;min-height:66px}
+html.zen .home .tcgs.jl .tcg .ic{grid-row:1;grid-column:1;width:auto;height:46px!important;justify-self:center;align-self:center}
+html.zen .home .tcgs.jl .tcg .ic img,html.zen .home .tcgs.jl .tcg .ic svg{height:100%!important;width:auto;max-width:62px}
+html.zen .home .tcgs.jl .tcg b{grid-row:1;grid-column:2;font-size:17px;line-height:1.15}
+html.zen .home .tcgs.jl .tcg small{grid-row:1;grid-column:3;font-size:13px;padding:2px 8px 3px;white-space:nowrap}
+html.zen .home .tcgs.jl .tcg::after{-webkit-mask-image:linear-gradient(90deg,transparent 48%,#000 88%);mask-image:linear-gradient(90deg,transparent 48%,#000 88%)}
+html.zen .home .rel .l .nx{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--sumi2)}
+html.zen .home .rel .nx svg,html.zen .home .rel .nx .tic{width:18px;height:18px;object-fit:contain;flex:none}
+html.zen .home .tcgs.jl .tcg small i{font-style:normal}
+@media(max-width:350px){html.zen .home .tcgs.jl .tcg small i{display:none}html.zen .home .hgreet h2{font-size:18px}}
+/* recherche : résultats rangés par extension */
+.sgw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 20px;scrollbar-width:none}.sgw::-webkit-scrollbar{display:none}
+.sgh{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:6px;text-align:left;color:var(--ink)}.sgw section:first-child .sgh{margin-top:0}
+.sgh img{height:26px;max-width:84px;object-fit:contain;flex:none}.sgh b{font-size:14.5px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgh svg{width:16px;height:16px;flex:none;margin-left:auto;color:var(--sumi2,var(--muted))}
+.sgc{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(96px,min(30%,150px)),1fr));gap:10px 9px}
+.sgc .slot{flex:none;width:100%;aspect-ratio:63/88}.sgc .pk.miss .slot img{opacity:.5}
+.sgc .ln{height:auto;text-align:left;min-height:18px;align-items:flex-start;line-height:18px;font-size:12px;color:var(--sumi2,var(--muted))}.sgc .ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.zen .home .tcgs.jl .tcg{background:linear-gradient(rgba(251,248,241,.7),rgba(251,248,241,.7)),var(--gl,transparent)!important}
+html.zen .home .tcgs.jl .tcg .ic.pic,html.zen .home .tcgs.jl .tcg .ic.pic img{height:46px!important;max-height:46px}
