@@ -48,9 +48,11 @@ Ce dépôt est **public** : rien de personnel ni de secret dans les fichiers.
 - Fonction Edge `supabase/functions/push` (notifications).
 - Le connecteur Supabase de Claude Code (`.mcp.json`) est en **lecture seule** : proposer le SQL, Adrien l'exécute.
 
-## CardNexus (prix) — en attente de validation
-- API `https://public-api.cardnexus.com/v1`, clé dans le secret `CARDNEXUS_KEY` ; test : mode `cn-check` du relevé de nuit.
-- Engagements signés : logo + lien CardNexus à côté de chaque prix ; pas de revente ni de publication des données brutes (donc les prix CardNexus ne doivent **pas** aller dans le dépôt public : les stocker dans Supabase) ; pas de prix d'autres places de marché à côté. Les liens sortants Cardmarket ont déjà été retirés.
+## CardNexus (prix) — accès ouvert
+- API `https://public-api.cardnexus.com/v1`, clé d'application dans le secret `CARDNEXUS_KEY`. Aucune donnée de compte demandée ; Cardmarket/TCGplayer par CardNexus refusés.
+- Fiche carte : CardNexus s'il y a une annonce en français (la moins chère, proche du neuf d'abord), sinon Cardmarket, jamais les deux. La valeur de la collection reste calculée avec Cardmarket.
+- `scripts/nuit.mjs` (`cn` = relevé seul, `cn-test` = essai sans rien enregistrer, `cn-check` = clé) → table Supabase `cn_prix` (`supabase/cardnexus.sql`) → `js/cardnexus.js` lit une carte à la fois (`cn_carte`).
+- Engagements signés : logo + lien CardNexus à côté de chaque prix ; pas de revente ni de publication des données brutes (donc jamais de prix CardNexus dans le dépôt public) ; pas de prix d'autres places de marché à côté.
 
 ## Discord « Classeur TCG »
 - 📢 Classeur TCG (lecture seule) : 📜-règles, 📅-prochaines-sorties, 🆕-nouveautés
@@ -64,7 +66,6 @@ Ce dépôt est **public** : rien de personnel ni de secret dans les fichiers.
 - Pour annoncer une mise à jour : ajouter une entrée en tête de `data/nouveautes.json` (`id` unique, `titre`, `points`), ton simple et court, sans mentionner les fonctions réservées à Adrien.
 
 ## À faire / en attente
-- CardNexus : après validation, relancer `cn-check`, brancher les prix, déplacer les prix vers Supabase, logo à côté des prix (maquettes d'abord, logo ZIP fourni par Adrien).
 - Nouvel accueil : illustrations des coins de tuiles fournies par Adrien (`img/zen/art/coin-<tcg>.webp`, fond transparent ~520×570, motif en bas à droite).
 - Suggestions de decks Riftbound/Naruto : API TopDeck.gg (clé gratuite à créer par Adrien, attribution obligatoire).
 - Google Play : test fermé 12 testeurs / 14 jours avant la sortie publique. App Store : soumission.
