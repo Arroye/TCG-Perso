@@ -1012,14 +1012,15 @@ async function cardnexus(dry) {
         if (g === 'onepiece') { const L = (await loc(g)).flatMap(s => s.cards); info = `, ${L.filter(c => c.cm && out.has('cm:' + c.cm)).length} des ${L.length} cartes de l'appli`; }
       } else {
         const I = new Map(); for (const x of C) { const k = code.get(x.expansionId) + '|' + num(x.printNumber); (I.get(k) || I.set(k, []).get(k)).push(x); }
-        const RAR = { commune: 'common', 'peu commune': 'uncommon', rare: 'rare', secret: 'secret', mythos: 'mythos', legendary: 'legendary', shinobi: 'shinobi', chibi: 'chibi', spéciale: 'special', mission: 'mission' };
+        const RAR = { commune: 'common', 'peu commune': 'uncommon', rare: 'rare', secret: 'secret', mythos: 'mythos', legendary: 'legendary', shinobi: 'shinobi', chibi: 'chibi', spéciale: 'special', mission: 'mission', 'rare art': 'rare art', 'secret v': 'secret variant', pop: 'pop' };
         let tot = 0, rel = 0; const non = [];
         for (const s of await loc(g)) for (const c of s.cards) {
           tot++; let L;
           if (g === 'riftbound') { const w = t => norm(String(t).split(/[ ,(-]/)[0]); L = (I.get(String(s.id).toLowerCase() + '|' + num(c.lid)) || []).filter(x => w(x.name) === w(c.name)); }
           else {
-            const m = /^(M?\d+)(-M|-L|-Shinobi|-CHIBI|-SP)?(-P)?$/.exec(c.lid), base = { KSH: 'konoha-shido', SHS: 'shinobi-shiren' }[s.id], r = RAR[String(c.rar).toLowerCase()];
-            L = m && base && r ? (I.get(base + (m[3] ? '-promo' : '') + '|' + num(m[1])) || []).filter(x => !x.variant && String(x.rarity).toLowerCase() === r) : [];
+            const m = /^(M?\d+)(-M|-L|-Shinobi|-CHIBI|-SP|-RA|-SV|-POP)?(-P)?$/.exec(c.lid), base = { KSH: 'konoha-shido', SHS: 'shinobi-shiren' }[s.id], r = RAR[String(c.rar).toLowerCase()];
+            const T = e => (I.get(e + '|' + num(m[1])) || []).filter(x => (!x.variant || r === 'rare art') && String(x.rarity || (/^M/.test(m[1]) ? 'mission' : '')).toLowerCase() === r);
+            L = m && base && r ? (m[3] ? T(base + '-promo') : T(base)) : []; if (!L.length && m && base && r) L = T(base + '-promo');
           }
           if (L.length === 1) { rel++; put(c.id, L[0]); } else non.push(`${s.id} ${c.lid} ${c.rar}${L.length ? ' ×' + L.length : ''}`);
         }

@@ -198,7 +198,7 @@ async function xget(p){for(const b of [...new Set([DATA,'data/'])]){try{const r=
 async function xSets(k){if(XS[k])return XS[k];const c=LS.get('ctcg-x-'+k,null);if(c&&Date.now()-c.t<6*36e5)return XS[k]=c.v;
  try{const v=await xget(k+'/sets.json');XS[k]=v;cacheSet('ctcg-x-'+k,{t:Date.now(),v});return v}catch(e){if(c)return XS[k]=c.v;throw e}}
 function xDet(c,k,v){const has={n:c.nonfoil!==false,h:k==='riftbound'&&c.foil!==false,r:false};if(!has.n&&!has.h)has.n=true;
- return{id:c.id,lid:c.lid,name:c.name,img:c.img,rar:c.rar,cat:c.cat,set:v.id,setName:v.name,tcg:k,has,cm:c.pn!=null||c.pf!=null?{trend:c.pn,th:c.pf}:null,pz:{pn:c.pn,ph:c.pf??c.pn,pr:c.pn},x:c.x||null}}
+ return{id:c.id,cmid:c.cm||null,lid:c.lid,name:c.name,img:c.img,rar:c.rar,cat:c.cat,set:v.id,setName:v.name,tcg:k,has,cm:c.pn!=null||c.pf!=null?{trend:c.pn,th:c.pf}:null,pz:{pn:c.pn,ph:c.pf??c.pn,pr:c.pn},x:c.x||null}}
 async function xSet(k,id){const key=k+'/'+id;const v=XF[key]||(XF[key]=await xget(`${k}/${encodeURIComponent(id)}.json`));
  if(k==='onepiece'){const m=await xImgs(k);for(const c of v.cards)c.img=m[c.id]?REPO+m[c.id]:c.img}
  for(const c of v.cards)if(!DET[c.id])DET[c.id]=xDet(c,k,v);return v}
@@ -234,7 +234,7 @@ function trim(d){
  if(!has.n&&!has.h&&!has.r)has.n=true;
  const nz=x=>x>0?x:null;// l'API renvoie 0 quand il n'y a pas de prix
  const tr=cm?(nz(cm.trend)??nz(cm.avg)):null,th=cm?(nz(cm['trend-holo'])??nz(cm['avg-holo'])):null;
- return {id:d.id,lid:d.localId,name:d.name,img:CARDIMG[d.id]||d.image||'',rar:d.rarity||'',cat:d.category||'',ill:d.illustrator||'',
+ return {id:d.id,cmid:d.pricing?.cardmarket?.idProduct||null,lid:d.localId,name:d.name,img:CARDIMG[d.id]||d.image||'',rar:d.rarity||'',cat:d.category||'',ill:d.illustrator||'',
   set:d.set?.id||'',setName:d.set?.name||'',has,
   cm:cm?{trend:tr,low:cm.low??null,avg30:cm.avg30??null,avg7:cm.avg7??null,avg1:cm.avg1??null,th,upd:cm.updated||''}:null,
   pz:{pn:tr,ph:has.n?(th??tr):tr,pr:th??tr},

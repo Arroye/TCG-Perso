@@ -550,21 +550,25 @@ async function drawModal(dir){
  box.innerHTML=modalHTML(c,t);
  const im=box.querySelector('.mimg img');if(im&&dir){im.style.transform=`translateX(${dir*24}px)`;requestAnimationFrame(()=>requestAnimationFrame(()=>im.style.transform=''))}
  drawCardChart(c.id,t);
- if(!t){try{await detail(c.id);if(M&&M.list[M.i].id===c.id){box.innerHTML=modalHTML(c,DET[c.id]);drawCardChart(c.id,DET[c.id])}}catch(e){}}
+ const redo=()=>{if(M&&M.list[M.i].id===c.id){box.innerHTML=modalHTML(c,DET[c.id]);drawCardChart(c.id,DET[c.id])}};
+ if(!t){try{await detail(c.id);redo()}catch(e){}}
+ // prix CardNexus : demandé une seule fois par carte, la fiche s'affiche ensuite avec lui ou avec Cardmarket
+ if(cnOf(c.id)===undefined&&DET[c.id]){const id=c.id,cn=await cnLoad(id,DET[id]);if(!cn&&CNP[id]===undefined)CNP[id]=null;redo()}
 }
 function modalHTML(c,t){
  const e=S.cards[c.id]||{},has=t?.has||{n:true,h:true,r:true},cm=t?.cm,pz=t?.pz||{},img=t?.img||c.img,k=t?.tcg||tcgOf(c.id,e),pk=k==='pokemon';
+ const cs=t?cnOf(c.id):null,wait=t&&cs===undefined,cn=cs&&cnMain(cs,e,has)?cs:null,pv=(v,p)=>wait?null:cn?cn.p[cnV(cn,v,has)]?.[0]??null:p;
 
- const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
+ const rowC=(k,lbl,p,ic)=>`<div class="cr"><span class="lbl">${ic||''}${lbl}${p!=null&&!FRIEND?.hide?` <small>${eur(p)}${cn?CNMINI:''}</small>`:''}</span>${FRIEND?`<span class="step"><output>×${e[k]||0}</output></span>`:`<span class="step"><button data-q="${k}" data-d="-1" aria-label="Retirer ${lbl}">−</button><output>${e[k]||0}</output><button data-q="${k}" data-d="1" aria-label="Ajouter ${lbl}">+</button></span>`}</div>`;
  return `<button class="ib mclose" data-act="close" aria-label="Fermer">${I.close}</button>
  <div class="mimg">${cImg(c.id,img,'high')?`<span class="cw${gradeOf(c.id)&&qty(e)?' gslab':''}${e.h?' holo':''}${qty(e)&&(e.h||e.r||RARE.test(t?.rar||e.rar||''))?' shine idle':''}"><img alt="${esc(c.name)}" src="${esc(cImg(c.id,img,'high'))}" onload="if(this.naturalWidth==640&&this.naturalHeight==892&&/pokemontcg/.test(this.src))this.onerror()" onerror="altImg(this)||(this.parentNode.outerHTML='<div class=nm>Pas d’image</div>')">${qty(e)?slabHTML(gradeOf(c.id)):''}</span>`:`<div class="nm">${esc(c.name)}<br>Pas d’image</div>`}
   ${M.list.length>1?`<button class="nav p" data-act="prev" aria-label="Carte précédente" ${M.i?'':'hidden'}>${I.prev}</button><button class="nav n" data-act="next" aria-label="Carte suivante" ${M.i<M.list.length-1?'':'hidden'}>${I.next}</button>`:''}</div>
  <div class="mbody">
   <div class="mhd"><div><h2>${esc(t?.name||c.name)}</h2><div class="meta">${esc(t?.setName||'')} · n° ${esc(t?.lid||c.lid||'')}${t?.rar?' · '+esc(t.rar):''}${t?.cat?' · '+esc(t.cat):''}</div></div>${FRIEND?'':`<button class="mrb whb" data-act="wish" aria-pressed="${!!e.w}" aria-label="${e.w?'Retirer des souhaits':'Ajouter aux souhaits'}">${e.w?I.heartF:I.heart}</button><button class="mrb" data-act="cshare" aria-label="Partager la carte">${I.share}</button>`}</div>
-  ${has.n?rowC('n','Normale',pz.pn):''}
-  ${has.h?rowC('h',pk?'Holo':'Foil',pz.ph,`<i class="b-h">${I.star}</i>`):''}
-  ${has.r?rowC('r','Reverse',pz.pr,`<i class="b-r">${I.rev}</i>`):''}
-  ${FRIEND?.hide?'':cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`${t?(k==='naruto'?'<p class="note" style="margin:0">Pas encore de prix relevé pour cette carte (ValoTCG).</p>':''):'<p class="note" style="margin:0">Chargement des prix…</p>'}`}
+  ${has.n?rowC('n','Normale',pv('n',pz.pn)):''}
+  ${has.h?rowC('h',pk?'Holo':'Foil',pv('h',pz.ph),`<i class="b-h">${I.star}</i>`):''}
+  ${has.r?rowC('r','Reverse',pv('r',pz.pr),`<i class="b-r">${I.rev}</i>`):''}
+  ${FRIEND?.hide?'':wait?'<p class="note" style="margin:0">Chargement des prix…</p>':cn?cnBox(cn,e,has,c):cm&&!pk?`<div class="prices"><div><span>Normale</span><b>${eur(cm.trend)}</b></div>${has.h?`<div><span>Foil</span><b>${eur(cm.th)}</b></div>`:''}<div><span>Source</span><b style="font-size:13px">Cardmarket</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:cm?`<div class="prices"><div><span>Tendance</span><b>${eur(cm.trend)}</b></div><div><span>Moy. 7 j</span><b>${eur(cm.avg7)}</b></div><div><span>Moy. 30 j</span><b>${eur(cm.avg30)}</b></div></div><div class="chart" id="cchart"><svg></svg></div>`:(S.hist.c?.[c.id]||[]).length>=2?`<div class="chart" id="cchart"><svg></svg></div><p class="note" style="margin:0">Prix relevés chaque nuit${k==='naruto'?' (ValoTCG)':k==='pokemon'?'':' (Cardmarket)'}.</p>`:`${t?(k==='naruto'?'<p class="note" style="margin:0">Pas encore de prix relevé pour cette carte (ValoTCG).</p>':''):'<p class="note" style="margin:0">Chargement des prix…</p>'}`}
   ${actsHTML(c,e,t,k)}
   ${FRIEND?`<p class="note" style="margin:0">${e.w?'♥ Dans les souhaits de '+esc(FRIEND.pseudo):''}</p>`:''}
   ${M.scan&&!FRIEND?`<label class="btn scnx">${I.cam}Scanner la suivante${SCANN.size?` · ${SCANN.size} ajoutée${SCANN.size>1?'s':''}`:''}<input type="file" accept="image/*" capture="environment" id="scanf2" hidden></label>`:''}
@@ -574,6 +578,7 @@ function modalHTML(c,t){
 }
 function drawCardChart(id,t){
  const box=$('#cchart');if(!box)return;
+ const cn=cnOf(id),e=S.cards[id]||{};if(cn&&cnMain(cn,e,t?.has||{n:true,h:true,r:true})){const H=cnHist(cn,e,t?.has||{n:true,h:true,r:true});if(H.length>=2)lineChart(box.querySelector('svg'),H,'Prix CardNexus');else box.remove();return}
  if(!t?.cm){const H=(S.hist.c?.[id]||[]).slice(-60);if(H.length>=2)lineChart(box.querySelector('svg'),H,'Prix relevés chaque nuit');else box.remove();return}
  const cm=t.cm,dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
  const pts=[[dAgo(30),cm.avg30],[dAgo(7),cm.avg7],[dAgo(1),cm.avg1],...(S.hist.c[id]||[]),[ymd(),cm.trend]].filter(p=>p[1]!=null).sort((a,b)=>a[0].localeCompare(b[0]));
