@@ -970,20 +970,73 @@ if (only === 'cn-check') {
     }
   }
 }
-// CardNexus : diagnostic des correspondances (repères du catalogue seulement, aucun prix affiché)
-if (only === 'cn-probe') {
+/* ---------- CardNexus : prix des annonces en français, une fois par nuit ----------
+   Les prix vont dans Supabase (jamais dans ce dépôt public : engagement CardNexus), voir supabase/cardnexus.sql.
+   Pokémon et One Piece sont reliés par l'identifiant Cardmarket, Riftbound et Naruto par extension + numéro.
+   « cn » = relevé seul ; « cn-test » = mêmes calculs, totaux affichés, rien d'enregistré. */
+async function cardnexus(dry) {
+  const K = process.env.CARDNEXUS_KEY; if (!K) { report.push('CardNexus : secret CARDNEXUS_KEY absent'); return; }
   const zlib = await import('node:zlib');
-  const cn = u => fetch('https://public-api.cardnexus.com/v1' + u, { headers: { Authorization: 'Bearer ' + process.env.CARDNEXUS_KEY } }).then(async r => { if (!r.ok) throw new Error(u + ' : HTTP ' + r.status); return r.json(); });
-  const feed = async (id, f) => { const m = await cn(`/feeds/${id}/${f}`), r = await fetch(m.url); return zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString().split('\n').filter(Boolean).map(l => JSON.parse(l)); };
-  for (const id of ['riftbound', 'naruto-mythos', 'pokemon', 'onepiece']) {
-    const [cat, ext] = await Promise.all(['catalog', 'expansions'].map(f => feed(id, f))), C = cat.filter(x => x.productType === 'card');
-    const F = {}; for (const x of C) for (const f of x.finishes || []) F[f] = (F[f] || 0) + 1;
-    report.push(`CN ${id} finitions ${JSON.stringify(F)}`);
-    const cm = C.filter(x => x.externalIds?.cardmarket?.length); report.push(`CN ${id} : ${cm.length}/${C.length} avec identifiant Cardmarket ; ex. ${JSON.stringify(cm.slice(500, 503).map(x => [x.slug, x.externalIds.cardmarket]))}`);
-    if (!/rift|naruto/.test(id)) continue;
-    for (const e of ext) { const L = C.filter(x => x.expansionId === e.id); if (L.length) report.push(`CN ${id} ${e.code} (${e.slug}) ${L.length} : ` + L.filter((_, i) => i % Math.ceil(L.length / 9) === 0).map(x => [x.printNumber, x.variant, x.name, x.rarity, (x.finishes || []).join('+')].join('/')).join(' ; ')); }
+  const feed = async (id, f) => {
+    const r = await fetch(`https://public-api.cardnexus.com/v1/feeds/${id}/${f}`, { headers: { Authorization: 'Bearer ' + K } }); if (!r.ok) throw new Error(`${f} HTTP ${r.status}`);
+    const d = await fetch((await r.json()).url); if (!d.ok) throw new Error(`fichier ${f} HTTP ${d.status}`);
+    return zlib.gunzipSync(Buffer.from(await d.arrayBuffer())).toString().split('\n').filter(Boolean).map(l => JSON.parse(l));
+  };
+  // l'annonce française la moins chère d'une finition : proche du neuf d'abord, sinon le meilleur état disponible
+  const best = b => {
+    const C = b?.cardnexus?.regions?.eu; if (!C || C.currency !== 'EUR') return null; let n = 0, r = null;
+    for (const k of ['NM', 'LP', 'MP', 'HP', 'DMG']) { const x = C.byCondition?.[k]?.byLanguage?.fr; if (!x) continue; n += x.listingCount || 0; if (!r && x.low > 0) r = [x.low, k]; }
+    return r && [r[0], n, r[1]];
+  };
+  const fin = (g, P) => {
+    const B = {}; for (const [f, b] of Object.entries(P || {})) { const v = best(b); if (v) B[f] = v; }
+    const o = {}, rest = Object.entries(B).find(([f]) => f !== 'Standard' && f !== 'Foil')?.[1];
+    if (g === 'pokemon' || g === 'riftbound') { if (B.Standard) o.n = B.Standard; if (B.Foil) o.h = B.Foil; if (B['Reverse Holo']) o.r = B['Reverse Holo']; }
+    else { const v = B.Standard || rest || B.Foil; if (v) o.n = v; }
+    return Object.keys(o).length ? o : null;
+  };
+  const num = s => String(s || '').toLowerCase().replace(/\*/g, 's').replace(/(^|[a-z])0+(?=\d)/g, '$1');
+  const loc = async g => (await Promise.all((await fs.readdir(path.join(ROOT, g))).filter(f => /\.json$/.test(f) && !/^(sets|vis|images|valotcg|don)/.test(f)).map(f => readJSON(path.join(ROOT, g, f), null)))).filter(x => Array.isArray(x?.cards));
+  for (const [g, id] of [['pokemon', 'pokemon'], ['onepiece', 'onepiece'], ['riftbound', 'riftbound'], ['naruto', 'naruto-mythos']]) {
+    try {
+      const [cat, pz, ext] = await Promise.all(['catalog', 'prices', 'expansions'].map(f => feed(id, f)));
+      const P = new Map(pz.map(x => [x.productId, x.pricesByFinish])), C = cat.filter(x => x.productType === 'card'), code = new Map(ext.map(e => [e.id, String(e.code || '').toLowerCase()]));
+      const out = new Map(); let two = 0;
+      const put = (key, x) => {
+        const p = fin(g, P.get(x.id)); if (!p) return; const n = Object.values(p).reduce((a, v) => a + v[1], 0) - (/1st|first-edition|shadowless/.test(x.slug || '') ? 1e6 : 0), o = out.get(key);
+        if (o) two++; if (!o || n > o.n) out.set(key, { n, id: key, g, u: `explore/${id}/${x.expansionSlug}/card/${x.nameSlug}-${x.id}`, p });
+      };
+      let info = '';
+      if (g === 'pokemon' || g === 'onepiece') {
+        for (const x of C) for (const i of new Set((x.externalIds?.cardmarket || []).map(y => y.id))) put('cm:' + i, x);
+        if (g === 'onepiece') { const L = (await loc(g)).flatMap(s => s.cards); info = `, ${L.filter(c => c.cm && out.has('cm:' + c.cm)).length} des ${L.length} cartes de l'appli`; }
+      } else {
+        const I = new Map(); for (const x of C) { const k = code.get(x.expansionId) + '|' + num(x.printNumber); (I.get(k) || I.set(k, []).get(k)).push(x); }
+        const RAR = { commune: 'common', 'peu commune': 'uncommon', rare: 'rare', secret: 'secret', mythos: 'mythos', legendary: 'legendary', shinobi: 'shinobi', chibi: 'chibi', spéciale: 'special', mission: 'mission' };
+        let tot = 0, rel = 0; const non = [];
+        for (const s of await loc(g)) for (const c of s.cards) {
+          tot++; let L;
+          if (g === 'riftbound') { const w = t => norm(String(t).split(/[ ,(-]/)[0]); L = (I.get(String(s.id).toLowerCase() + '|' + num(c.lid)) || []).filter(x => w(x.name) === w(c.name)); }
+          else {
+            const m = /^(M?\d+)(-M|-L|-Shinobi|-CHIBI|-SP)?(-P)?$/.exec(c.lid), base = { KSH: 'konoha-shido', SHS: 'shinobi-shiren' }[s.id], r = RAR[String(c.rar).toLowerCase()];
+            L = m && base && r ? (I.get(base + (m[3] ? '-promo' : '') + '|' + num(m[1])) || []).filter(x => !x.variant && String(x.rarity).toLowerCase() === r) : [];
+          }
+          if (L.length === 1) { rel++; put(c.id, L[0]); } else non.push(`${s.id} ${c.lid} ${c.rar}${L.length ? ' ×' + L.length : ''}`);
+        }
+        info = `, ${rel} des ${tot} cartes de l'appli reliées`; if (dry) info += ` ; non reliées : ${non.filter((_, i) => i % Math.ceil(non.length / 25) === 0).join(' ; ')} ; raretés ${[...new Set(C.map(x => x.rarity + (x.variant ? '/' + x.variant : '')))].slice(0, 40).join(', ')}`;
+      }
+      const R = [...out.values()].map(({ n, ...x }) => x);
+      if (!dry) {
+        if (R.length < 50) throw new Error(`seulement ${R.length} prix reçus, relevé ignoré`);
+        for (let i = 0; i < R.length; i += 500) await sb('rpc/cn_maj', { method: 'POST', body: JSON.stringify({ r: R.slice(i, i + 500), j: ymd() }), headers: { Prefer: '' } });
+        await sb('rpc/cn_fin', { method: 'POST', body: JSON.stringify({ jeu: g, j: ymd() }), headers: { Prefer: '' } });
+      }
+      report.push(`CardNexus ${g} : ${R.length} prix en français${info}${dry ? ` ; ${two} doublons d'identifiant` : ''}`);
+    } catch (e) { report.push(`CardNexus ${g} : ${/42883|42P01|Could not find|PGRST202/.test(e.message) ? 'script SQL pas encore installé (supabase/cardnexus.sql)' : 'erreur ' + e.message}`); }
   }
 }
+if (only === 'cn-test') await cardnexus(true);
+if ((only === 'cn' || only === 'all') && SB_URL && SB_SVC) await cardnexus(false).catch(e => report.push('CardNexus : erreur ' + e.message));
 // images à télécharger une fois (liste dans data/img-get.json) → img/src-dl/, pour retouche
 if (only === 'img-get') {
   const L = await readJSON(path.join(ROOT, 'img-get.json'), []), out = path.resolve(ROOT, '..', 'img', 'src-dl'); await fs.mkdir(out, { recursive: true });
