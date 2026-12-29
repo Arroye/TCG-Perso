@@ -43,3 +43,6 @@ async function qScan(card){if(!S.ui?.quetes||!card?.id)return;const L=await qLoa
 /* bouton « Scanner une carte » de la quête : même viseur que le scan habituel, jeu de la quête présélectionné */
 SCANIN.qscan=f=>{const k=$('#qscan')?.dataset.tcg;if(TCG[k]){SCANG=k;LS.set('ctcg-scang',k)}SCANIN.dockscan(f)};
 document.addEventListener('click',e=>{if(!e.target.closest('[data-act="qplay"]'))return;const v=$('#qvid');if(!v)return;v.hidden=false;$('.qfin .qgrid')?.setAttribute('hidden','');v.play().catch(()=>{})});
+
+/* appli ouverte ou rechargée directement sur une page de quêtes : l'affichage attendait ce fichier */
+if(/^quetes(-|$)/.test(location.hash.slice(1)))render();

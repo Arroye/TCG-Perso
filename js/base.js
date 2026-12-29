@@ -1,4 +1,4 @@
-const APPV=268;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
+const APPV=269;   // à augmenter avec sw.js à chaque mise en ligne : affiché en bas des Réglages
 /* Classeur TCG — base */
 // iOS ignore user-scalable=no : on bloque le pincement nous-mêmes
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -76,7 +76,12 @@ async function enImgs(id,cards){
  try{const r=await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(id));if(r.ok){const d=await r.json(),m={};for(const c of d.cards||[])if(c.image)m[String(c.localId).toLowerCase()]=c.image;for(const c of cards)if(!c.img&&m[String(c.lid).toLowerCase()]){c.img=m[String(c.lid).toLowerCase()];n++}}}catch(e){}
  n+=ptImgs(id,cards);await ptCheck(cards);
  return PROMO(id)?n:n+await nameImgs(id,cards)}
-async function api(path){let r=await fetch(API+path);if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+/* une demande sans réponse est abandonnée au bout de 20 s : sans ça, un réseau très lent laisse l'écran de chargement indéfiniment */
+const tmo=()=>AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{};
+/* pas de réseau : message et bouton « Réessayer » (l'écran se relance aussi tout seul au retour du réseau) */
+const netErr=()=>`<div class="empty neterr"><p>${navigator.onLine===false?'Pas de connexion.':'Cartes injoignables pour le moment.'}</p><button class="btn" type="button" data-act="retry">Réessayer</button></div>`;
+addEventListener('online',()=>{if(document.querySelector('#app .neterr'))render()});
+async function api(path){let r=await fetch(API+path,tmo());if(r.status===404&&/^\/(sets|cards)\//.test(path))r=await fetch(API.replace('/fr','/en')+path,tmo());if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* extensions de la version anglaise : logos et nombres de cartes manquants en français */
 let ENS=LS.get('ctcg-en',null);
 async function loadEN(){if(ENS&&Date.now()-ENS.t<7*DAY)return ENS;try{const L=await fetch(API.replace('/fr','/en')+'/sets').then(r=>r.json());ENS={t:Date.now(),m:Object.fromEntries(L.map(x=>[x.id,{logo:x.logo||'',total:x.cardCount?.total||0,name:x.name}]))};cacheSet('ctcg-en',ENS)}catch(e){}return ENS}
@@ -194,7 +199,7 @@ const XS={},XF={},XIMG={};
 const REPO=DATA.replace(/data\/$/,'');
 /* images One Piece récupérées la nuit (version anglaise, PokéWallet) */
 async function xImgs(k){if(k!=='onepiece'||XIMG[k])return XIMG[k]||{};try{XIMG[k]=await xget(k+'/images.json')}catch(e){XIMG[k]={}}for(const[id,e]of Object.entries(S.cards))if(XIMG[k][id]&&tcgOf(id,e)===k)e.img=REPO+XIMG[k][id];return XIMG[k]}
-async function xget(p){for(const b of [...new Set([DATA,'data/'])]){try{const r=await fetch(b+p,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}throw new Error('données')}
+async function xget(p){for(const b of [...new Set([DATA,'data/'])]){try{const r=await fetch(b+p,{cache:'no-cache',...tmo()});if(r.ok)return await r.json()}catch(e){}}throw new Error('données')}
 async function xSets(k){if(XS[k])return XS[k];const c=LS.get('ctcg-x-'+k,null);if(c&&Date.now()-c.t<6*36e5)return XS[k]=c.v;
  try{const v=await xget(k+'/sets.json');XS[k]=v;cacheSet('ctcg-x-'+k,{t:Date.now(),v});return v}catch(e){if(c)return XS[k]=c.v;throw e}}
 function xDet(c,k,v){const has={n:c.nonfoil!==false,h:k==='riftbound'&&c.foil!==false,r:false};if(!has.n&&!has.h)has.n=true;

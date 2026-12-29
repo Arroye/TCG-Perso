@@ -131,7 +131,8 @@ async function vXSets(k){
  title(TCG[k].n);tools(TB.search);app.innerHTML='<div class="view"><p class="empty">Chargement des extensions…</p></div>';
  let d=null;try{d=await xSets(k)}catch(e){}
  if(decodeURIComponent(route)!=='tcg-'+k)return;
- if(!d?.sets?.length){vSoon(k);return}
+ if(!d){app.innerHTML=`<div class="view">${netErr()}</div>`;return}
+ if(!d.sets?.length){vSoon(k);return}
  const own=ownedBySet(),vals=valBySet();
  app.innerHTML=`<div class="view">${mineRow(k)}<div class="grow" id="pv"></div><p class="note" style="margin:0;flex:none">${esc(xNote(k,d))}</p></div>`;
  const FS=FRIEND?friendSets():null,ALL=xSorted(k).filter(x=>!FS||FS.has(x.id)).filter(x=>xRel(k,x)!=='hide');
