@@ -178,8 +178,7 @@ function dkAddSheet(){const c=curCard();if(!c)return;const k=tcgOf(c.id,S.cards[
 function dkAq(id,dd){const d=deckOf(id),c=curCard();if(!d||!c)return;const dc=dCardOf(c);let x=d.cards.find(y=>y.k===dc.k);
  if(dd>0){const no=dCanAdd(d,dc);if(no){toast(no);return}if(!x){x=Object.assign(dc,{q:0});d.cards.push(x)}x.q++}else if(x){x.q--;if(x.q<=0)d.cards=d.cards.filter(y=>y!==x)}
  d.u=Date.now();save();dkAddSheet()}
-function deckBtnHTML(c,e){if(FRIEND)return '';const n=deckList().filter(d=>d.tcg===tcgOf(c.id,e)&&d.cards.some(x=>x.id===c.id||(x.lid&&x.lid===(DET[c.id]?.lid||e.lid)&&d.tcg!=='pokemon'))).length;
- return `<button class="btn alt dkb" data-act="dkadd">${ICD.deck}Ajouter à un deck${n?` <small>· dans ${n} deck${n>1?'s':''}</small>`:''}</button>`}
+const deckCount=(c,e)=>deckList().filter(d=>d.tcg===tcgOf(c.id,e)&&d.cards.some(x=>x.id===c.id||(x.lid&&x.lid===(DET[c.id]?.lid||e.lid)&&d.tcg!=='pokemon'))).length;
 
 /* ---------- carte vitrine du deck ---------- */
 function dkCover(){const d=deckOf(route.slice(6));if(!d||!d.cards.length)return;

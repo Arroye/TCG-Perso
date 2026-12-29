@@ -57,12 +57,11 @@ function rmOne(v,key){const c=curCard(),e=c&&S.cards[c.id];if(!e)return;e[v]=Mat
  if(key!=='free'){const x=XL('ex').find(y=>y.id===key);if(x){x.q--;if(x.q<=0)x.del=true;x.u=Date.now()}}
  GIDX=null;save();closeSheet();drawModal();toast('Carte retirée.')}
 
-/* ---------- fiche de la carte : ligne « Mes exemplaires » + boutons ---------- */
-function exModalHTML(c,e){
- if(FRIEND)return '';const q=qty(e),L=exOf(c.id),bought=L.filter(x=>x.p!=null).reduce((a,x)=>a+x.q,0),gr=L.filter(x=>x.g);
- const sum=[`${q} carte${q>1?'s':''}`,bought?`${bought} achetée${bought>1?'s':''}`:'',gr.length?gr.map(x=>gTxt(x.g)).slice(0,2).join(', '):''].filter(Boolean).join(' · ');
- return `${q?`<button class="exl" data-act="exlist"><span class="ic">${ICX.stack}</span><span><b>Mes exemplaires</b><small>${esc(sum)}</small></span><span class="chev">${ICX.chev}</span></button>`:''}
- <div class="ex2"><button class="btn alt" data-act="exbuy">${ICX.bag}J’ai acheté</button>${q?`<button class="btn alt" data-act="exsell">${ICX.out}J’ai vendu</button>`:''}</div>`}
+/* ---------- fiche de la carte : petites icônes d'actions sur une ligne ---------- */
+function actsHTML(c,e,t,k){
+ if(FRIEND)return '';const q=qty(e),nd=deckCount(c,e);
+ const b=(act,ic,l,n,lab)=>`<button class="act" data-act="${act}" aria-label="${lab}"><i>${ic}${n?`<em>${n}</em>`:''}</i>${l}</button>`;
+ return `<div class="acts">${b('exbuy',ICX.bag,'Acheté',0,'J’ai acheté cette carte')}${q?b('exsell',ICX.out,'Vendu',0,'J’ai vendu, échangé ou donné cette carte'):''}${b('dkadd',ICD.deck,'Deck',nd,'Ajouter à un deck'+(nd?`, déjà dans ${nd} deck${nd>1?'s':''}`:''))}${q?b('exlist',ICX.stack,'Exemplaires',q,`Mes exemplaires : ${q}`):''}${k==='onepiece'?`<a class="act" target="_blank" rel="noopener" href="https://fr.onepiece-cardgame.com/cardlist/?search=true&freewords=${encodeURIComponent(t?.lid||c.lid||'')}" aria-label="Fiche officielle"><i>${ICX.help}</i>Fiche</a>`:''}</div>`}
 const curCard=()=>M?.list?.[M.i];
 
 /* ---------- liste des exemplaires ---------- */

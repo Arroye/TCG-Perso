@@ -178,7 +178,7 @@ html.zen .mimg{background:transparent!important}
 /* fiche de carte et feuilles : beige papier de l'accueil au lieu du blanc grisé */
 html.zen .modal{background:rgba(70,45,20,.32)!important}
 html.zen .mbox .prices>div{background:rgba(251,244,230,.5)!important;box-shadow:var(--creux)!important}
-html.zen .mbox .macts button,html.zen .mbox .btn.alt{background:rgba(251,244,230,.55)!important}
+html.zen .mbox .mrb:not([aria-pressed=true]),html.zen .mbox .act i,html.zen .mbox .btn.alt{background:rgba(251,244,230,.55)!important}
 html.zen .mbox .qb,html.zen .mbox button.plus,html.zen .mbox [data-act=inc]{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .sheet .pkopt[aria-pressed=true],html.zen .sheet .chip[aria-pressed=true],html.zen .sheet .chip.on{background:var(--sumi)!important;color:#fbf8f1!important}
 html.zen .seg>button img,html.zen .seg>button svg{filter:none!important}
